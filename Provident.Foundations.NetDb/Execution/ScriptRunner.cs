@@ -60,7 +60,9 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
                 StatementResult outcome = statement.Accept(this);
                 affected += outcome.Rows;
                 if (outcome.Output is not null)
+                {
                     results.Add(outcome.Output);
+                }
             }
             catch (Exception e) when (e is InvalidOperationException or DataException or ArgumentException or ArithmeticException or InvalidCastException)
             {

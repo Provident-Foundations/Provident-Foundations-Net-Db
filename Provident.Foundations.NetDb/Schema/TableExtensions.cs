@@ -25,8 +25,13 @@ internal static class TableExtensions
     public static DataColumn? FindColumn(this DataTable table, string name)
     {
         foreach (DataColumn c in table.Columns)
+        {
             if (c.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
                 return c;
+            }
+        }
+
         return null;
     }
 
@@ -58,10 +63,16 @@ internal static class TableExtensions
     public static DataColumn[] ColumnsNamed(this DataTable table, IReadOnlyCollection<string> names)
     {
         if (names.Count == 0)
+        {
             throw new InvalidOperationException("A key or index needs at least one column.");
+        }
+
         DataColumn[] columns = names.Select(table.ColumnNamed).ToArray();
         if (columns.Distinct().Count() != columns.Length)
+        {
             throw new InvalidOperationException($"Columns ({columns.Names()}) name a column twice.");
+        }
+
         return columns;
     }
 
@@ -76,8 +87,13 @@ internal static class TableExtensions
     public static Constraint? FindConstraint(this DataTable table, string name)
     {
         foreach (Constraint c in table.Constraints)
+        {
             if (c.ConstraintName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
                 return c;
+            }
+        }
+
         return null;
     }
 
@@ -91,8 +107,12 @@ internal static class TableExtensions
     public static IEnumerable<(string Key, string Name, string[] Columns)> PlainIndexes(this DataTable table)
     {
         foreach (object key in table.ExtendedProperties.Keys)
+        {
             if (key is string k && k.StartsWith(IndexKey, StringComparison.Ordinal) && table.ExtendedProperties[k] is string[] columns)
+            {
                 yield return (k, k[IndexKey.Length..], columns);
+            }
+        }
     }
 
     /// <summary>
@@ -124,10 +144,16 @@ internal static class TableExtensions
         bool Taken(string n) => table.FindConstraint(n) is not null
                                 || table.PlainIndexes().Any(i => i.Name.Equals(n, StringComparison.OrdinalIgnoreCase));
         if (name is not null)
+        {
             return Taken(name) ? throw new InvalidOperationException($"Table '{table.TableName}' already has a key or index named '{name}'.") : name;
+        }
+
         string candidate = generated;
         for (int n = 1; Taken(candidate); n++)
+        {
             candidate = generated + n.ToString(CultureInfo.InvariantCulture);
+        }
+
         return candidate;
     }
 

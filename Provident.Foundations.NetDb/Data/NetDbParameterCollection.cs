@@ -82,7 +82,9 @@ public sealed class NetDbParameterCollection : DbParameterCollection
     public override void AddRange(Array values)
     {
         foreach (object value in values)
+        {
             Add(value);
+        }
     }
 
     /// <inheritdoc/>

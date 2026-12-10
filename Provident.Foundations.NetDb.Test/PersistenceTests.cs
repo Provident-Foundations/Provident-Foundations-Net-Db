@@ -15,7 +15,9 @@ public sealed class PersistenceTests : IDisposable
     public void Dispose()
     {
         foreach (string file in new[] { path, path + ".log", path + ".tmp", path + ".bak" })
+        {
             File.Delete(file);
+        }
     }
 
     /// <summary>
@@ -41,6 +43,7 @@ public sealed class PersistenceTests : IDisposable
     public void Reopening_KeepsTablesKeysDefaultsIndexesAndRows()
     {
         using (Database db = Open())
+        {
             db.Execute("""
                        CREATE TABLE p (id INT IDENTITY(1, 1) PRIMARY KEY, name VARCHAR(10) DEFAULT 'none');
                        CREATE TABLE c (id INT, pid INT CONSTRAINT fk REFERENCES p ON DELETE CASCADE);
@@ -48,6 +51,7 @@ public sealed class PersistenceTests : IDisposable
                        INSERT INTO p (name) VALUES ('a'), (DEFAULT);
                        INSERT INTO c VALUES (10, 1)
                        """);
+        }
 
         using Database loaded = Open();
         Assert.Equal(["1 a", "2 none"], Rows(loaded, "SELECT * FROM p"));
@@ -113,7 +117,9 @@ public sealed class PersistenceTests : IDisposable
         // A crash while appending the next record leaves part of it.
         long whole = new FileInfo(path + ".log").Length;
         using (var log = new FileStream(path + ".log", FileMode.Append))
+        {
             log.Write([40, 0, 0, 0, 1, 2, 3, 4, 5, 6]);
+        }
 
         using (Database reopened = Open())
         {
@@ -190,7 +196,10 @@ public sealed class PersistenceTests : IDisposable
             db.CheckpointInterval = TimeSpan.FromMilliseconds(20);
             db.Execute("INSERT INTO t VALUES (3)");
             for (int wait = 0; wait < 500 && new FileInfo(path + ".log").Length > 0; wait++)
+            {
                 Thread.Sleep(10);
+            }
+
             Assert.Equal(0, new FileInfo(path + ".log").Length);
 
             db.CheckpointInterval = TimeSpan.Zero;
@@ -222,12 +231,16 @@ public sealed class PersistenceTests : IDisposable
         Task reading = Task.Run(() =>
         {
             while (!done.IsCancellationRequested)
+            {
                 db.Scalar("SELECT COUNT(*) FROM t");
+            }
         }, TestContext.Current.CancellationToken);
         Task checkpointing = Task.Run(() =>
         {
             while (!done.IsCancellationRequested)
+            {
                 db.Checkpoint();
+            }
         }, TestContext.Current.CancellationToken);
 
         try

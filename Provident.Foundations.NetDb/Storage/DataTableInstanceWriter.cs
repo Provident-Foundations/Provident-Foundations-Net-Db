@@ -55,8 +55,7 @@ namespace Provident.Foundations.NetDb.Storage;
 /// Guid                         16 bytes: Guid.ToByteArray
 /// byte[]                       the bytes as-is
 /// </code>
-/// Each value is written straight to the stream; the only per-value buffer is one reused
-/// for string encoding, so writing allocates nothing per row.
+/// Values are written to the stream using a buffer that is reused for string encoding.
 /// </remarks>
 public sealed class DataTableInstanceWriter : IDisposable
 {
@@ -100,10 +99,10 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// Writes a whole file: the header, every table, then the foreign keys between them, and flushes.
     /// </summary>
     /// <remarks>
-    /// Everything that could make the file unreadable is checked before the first byte is written:
-    /// every column type, every foreign key's parent table, and every child row's parent row.
-    /// The last matters because tables outside a <see cref="DataSet"/> accept foreign keys without
-    /// enforcing them, while <see cref="DataTableInstanceReader.ReadAll"/> enforces them.
+    /// Before writing, validates column types, foreign key parent tables, and child row references.
+    /// This does not prevent later serialization or I/O failures. The foreign key check matters
+    /// because tables outside a <see cref="DataSet"/> can accept keys without enforcing them, while
+    /// <see cref="DataTableInstanceReader.ReadAll"/> enforces them.
     /// </remarks>
     /// <param name="tables">The tables, in the order <see cref="DataTableInstanceReader.ReadAll"/> will return them.</param>
     /// <param name="sequence">The sequence of the last change-log record the rows include; 0 for none.</param>
@@ -122,30 +121,44 @@ public sealed class DataTableInstanceWriter : IDisposable
         for (int t = 0; t < tables.Count; t++)
         {
             if (!position.TryAdd(tables[t], t))
+            {
                 throw new ArgumentException($"Table '{tables[t].TableName}' appears more than once.", nameof(tables));
+            }
+
             foreach (DataColumn column in tables[t].Columns)
+            {
                 CodeFromType(column.DataType);
+            }
         }
 
         var foreignKeys = new List<ForeignKeyConstraint>();
         foreach (DataTable table in tables)
+        {
             foreach (Constraint constraint in table.Constraints)
+            {
                 if (constraint is ForeignKeyConstraint foreignKey)
                 {
                     if (!position.ContainsKey(foreignKey.RelatedTable))
+                    {
                         throw new InvalidOperationException(
                             $"Foreign key '{foreignKey.ConstraintName}' on table '{table.TableName}' refers to table " +
                             $"'{foreignKey.RelatedTable.TableName}', which is not being saved.");
+                    }
+
                     CheckParentRows(foreignKey);
                     foreignKeys.Add(foreignKey);
                 }
+            }
+        }
 
         writer.Write(Magic);
         writer.Write(Version);
         writer.Write(sequence);
         writer.Write(tables.Count);
         foreach (DataTable table in tables)
+        {
             Write(table);
+        }
 
         writer.Write(foreignKeys.Count);
         foreach (ForeignKeyConstraint foreignKey in foreignKeys)
@@ -180,7 +193,9 @@ public sealed class DataTableInstanceWriter : IDisposable
         DataColumnCollection columns = table.Columns;
         int[] codes = new int[columns.Count];
         for (int c = 0; c < codes.Length; c++)
+        {
             codes[c] = CodeFromType(columns[c].DataType);
+        }
 
         writer.Write(table.TableName);
         writer.Write(table.CaseSensitive);
@@ -207,16 +222,23 @@ public sealed class DataTableInstanceWriter : IDisposable
 
         int uniqueCount = 0;
         foreach (Constraint constraint in table.Constraints)
+        {
             if (constraint is UniqueConstraint)
+            {
                 uniqueCount++;
+            }
+        }
+
         writer.Write(uniqueCount);
         foreach (Constraint constraint in table.Constraints)
+        {
             if (constraint is UniqueConstraint unique)
             {
                 writer.Write(unique.ConstraintName);
                 writer.Write(unique.IsPrimaryKey);
                 WriteColumns(unique.Columns);
             }
+        }
 
         var properties = table.ExtendedProperties.Cast<DictionaryEntry>().Where(p => p is { Key: string, Value: string or string[] }).ToList();
         writer.Write(properties.Count);
@@ -232,21 +254,33 @@ public sealed class DataTableInstanceWriter : IDisposable
             var values = (string[])property.Value!;
             writer.Write(values.Length);
             foreach (string value in values)
+            {
                 writer.Write(value);
+            }
         }
 
         int rowCount = 0;
         foreach (DataRow row in table.Rows)
+        {
             if (row.RowState != DataRowState.Deleted)
+            {
                 rowCount++;
+            }
+        }
+
         writer.Write(rowCount);
 
         foreach (DataRow row in table.Rows)
         {
             if (row.RowState == DataRowState.Deleted)
+            {
                 continue;
+            }
+
             for (int c = 0; c < codes.Length; c++)
+            {
                 WriteCell(codes[c], row[c]);
+            }
         }
     }
 
@@ -282,9 +316,14 @@ public sealed class DataTableInstanceWriter : IDisposable
             writer.Write(kind);
             writer.Write(row.Table.TableName);
             if (kind != Insert)
+            {
                 WriteCells(row, DataRowVersion.Original);
+            }
+
             if (kind != Delete)
+            {
                 WriteCells(row, DataRowVersion.Current);
+            }
         }
         writer.Flush();
     }
@@ -304,7 +343,9 @@ public sealed class DataTableInstanceWriter : IDisposable
         DataColumnCollection columns = row.Table.Columns;
         writer.Write(columns.Count);
         for (int c = 0; c < columns.Count; c++)
+        {
             WriteCell(CodeFromType(columns[c].DataType), row[c, version]);
+        }
     }
 
     /// <summary>
@@ -317,7 +358,9 @@ public sealed class DataTableInstanceWriter : IDisposable
         bool isNull = value is DBNull;
         writer.Write(isNull);
         if (!isNull)
+        {
             WriteValue(code, value);
+        }
     }
 
     /// <summary>
@@ -328,7 +371,9 @@ public sealed class DataTableInstanceWriter : IDisposable
     {
         writer.Write(columns.Length);
         foreach (DataColumn column in columns)
+        {
             writer.Write(column.Ordinal);
+        }
     }
 
     /// <summary>
@@ -355,14 +400,22 @@ public sealed class DataTableInstanceWriter : IDisposable
         {
             DataRow row = child.Rows[r];
             if (row.RowState == DataRowState.Deleted)
+            {
                 continue;
+            }
+
             bool allNull = true;
             for (int k = 0; k < key.Length; k++)
+            {
                 allNull &= (key[k] = row[childColumns[k]]) is DBNull;
+            }
+
             if (!allNull && parents.Find(key) < 0)
+            {
                 throw new InvalidOperationException(
                     $"Row {r} of table '{child.TableName}' has no parent in table '{foreignKey.RelatedTable.TableName}' " +
                     $"for foreign key '{foreignKey.ConstraintName}' (key {string.Join(", ", key.Select(v => v is DBNull ? "NULL" : v))}); the file could not be loaded.");
+            }
         }
     }
 
@@ -411,7 +464,10 @@ public sealed class DataTableInstanceWriter : IDisposable
                 string text = (string)value;
                 int max = Encoding.UTF8.GetMaxByteCount(text.Length);
                 if (buffer.Length < max)
+                {
                     buffer = new byte[System.Math.Max(max, buffer.Length * 2)];
+                }
+
                 int length = Encoding.UTF8.GetBytes(text, buffer);
                 writer.Write(length);
                 writer.Write(buffer, 0, length);

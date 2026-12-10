@@ -32,11 +32,17 @@ internal static class ResultTable
             Type type = columns[i].Type ?? (rows.Select(row => row[i]?.GetType()).OfType<Type>().Distinct().ToList() is [Type only] ? only : typeof(object));
             string baseName = columns[i].Name ?? $"Column{i + 1}", column = baseName;
             for (int n = 2; result.Columns.Contains(column); n++)
+            {
                 column = $"{baseName}{n}";
+            }
+
             result.Columns.Add(column, type);
         }
         foreach (object?[] row in rows)
+        {
             result.Rows.Add(row.Select(value => value ?? DBNull.Value).ToArray());
+        }
+
         result.AcceptChanges();
         return result;
     }

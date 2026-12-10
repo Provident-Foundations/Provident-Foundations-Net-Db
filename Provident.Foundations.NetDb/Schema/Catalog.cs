@@ -49,17 +49,20 @@ internal sealed class Catalog(DataSet set) : DisposableObjectBase
     public DataSet Set => _dataSet ?? throw new ObjectDisposedException(nameof(Catalog));
 
     /// <summary>
-    /// Gets the reference to the list of  tables, in the order they were added.
+    /// Gets the tables in the order they were added.
     /// </summary>
     /// <value>
-    /// An <see cref="IEnumerable{T}"/> of <see cref="DataTable"/> instances.
+    /// An enumerable of <see cref="DataTable"/> instances.
     /// </value>
+    /// <exception cref="ObjectDisposedException">The catalog has been disposed.</exception>
     public IEnumerable<DataTable> Tables
     {
         get
         {
             if (_tables is not null)
+            {
                 return _tables;
+            }
 
             ObjectDisposedException.ThrowIf(_dataSet is null, this);
             _tables = _dataSet.Tables.Cast<DataTable>();
@@ -97,7 +100,9 @@ internal sealed class Catalog(DataSet set) : DisposableObjectBase
         foreach (DataTable table in _dataSet.Tables)
         {
             if (table.TableName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
                 return table;
+            }
         }
 
         return null;

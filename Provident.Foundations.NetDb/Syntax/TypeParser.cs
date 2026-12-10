@@ -72,10 +72,16 @@ internal static class TypeParser
     {
         string name = sql.Next().ToUpperInvariant();
         if ((name == "CHARACTER" && sql.Accept("VARYING")) || (name == "DOUBLE" && sql.Accept("PRECISION")))
+        {
             name += name == "CHARACTER" ? " VARYING" : " PRECISION";
+        }
+
         List<string> args = sql.ReadArgs();
         if (!sql.Accept("WITH", "TIME", "ZONE"))
+        {
             sql.Accept("WITHOUT", "TIME", "ZONE");
+        }
+
         return (name, args);
     }
 }

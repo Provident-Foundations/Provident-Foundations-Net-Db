@@ -66,7 +66,10 @@ internal static class ExpressionParser
     {
         SqlExpression left = And(sql, aggregates);
         for (int line = sql.Line; sql.Accept("OR"); line = sql.Line)
+        {
             left = new BinaryExpression(line, BinaryOperator.Or, left, And(sql, aggregates));
+        }
+
         return left;
     }
 
@@ -82,7 +85,10 @@ internal static class ExpressionParser
     {
         SqlExpression left = Not(sql, aggregates);
         for (int line = sql.Line; sql.Accept("AND"); line = sql.Line)
+        {
             left = new BinaryExpression(line, BinaryOperator.And, left, Not(sql, aggregates));
+        }
+
         return left;
     }
 
@@ -136,7 +142,10 @@ internal static class ExpressionParser
 
         bool not = sql.PeekIs("NOT") && (sql.PeekIs("BETWEEN", 1) || sql.PeekIs("IN", 1) || sql.PeekIs("LIKE", 1) || sql.PeekIs("ILIKE", 1));
         if (not)
+        {
             sql.Next();
+        }
+
         SqlExpression result;
         if (sql.Accept("BETWEEN"))
         {
@@ -148,10 +157,15 @@ internal static class ExpressionParser
         {
             sql.Expect("(");
             if (sql.PeekIs("SELECT"))
+            {
                 throw sql.Error("Subqueries are not supported.");
+            }
+
             var items = new List<SqlExpression>();
             do
+            {
                 items.Add(Or(sql, aggregates));
+            }
             while (sql.Accept(","));
             sql.Expect(")");
             result = new InExpression(line, left, items);
@@ -162,7 +176,10 @@ internal static class ExpressionParser
             result = new LikeExpression(line, left, pattern, sql.Accept("ESCAPE") ? Sum(sql, aggregates) : null);
         }
         else
+        {
             return left;
+        }
+
         return not ? new UnaryExpression(line, UnaryOperator.Not, result) : result;
     }
 
@@ -225,7 +242,10 @@ internal static class ExpressionParser
         }
         SqlExpression value = Primary(sql, aggregates);
         while (sql.Accept("::"))
+        {
             value = new CastExpression(line, value, TypeParser.Parse(sql));
+        }
+
         return value;
     }
 
@@ -242,31 +262,45 @@ internal static class ExpressionParser
         int line = sql.Line;
         string token = sql.Peek();
         if (token.Length == 0)
+        {
             throw sql.Error("Expected a value but the statement ended.");
+        }
+
         if (sql.Accept("("))
         {
             if (sql.PeekIs("SELECT"))
+            {
                 throw sql.Error("Subqueries are not supported.");
+            }
+
             SqlExpression inner = Or(sql, aggregates);
             sql.Expect(")");
             return inner;
         }
         if (token[0] == '\'')
+        {
             return new Literal(line, SqlTokenReader.Unquote(sql.Next()));
+        }
+
         if (token is "N" or "n" && sql.Peek(1).StartsWith('\''))
         {
             sql.Next();
             return new Literal(line, SqlTokenReader.Unquote(sql.Next()));
         }
         if (char.IsAsciiDigit(token[0]) || (token[0] == '.' && token.Length > 1 && char.IsAsciiDigit(token[1])))
+        {
             return Number(sql);
+        }
+
         if (token.Equals("@@IDENTITY", StringComparison.OrdinalIgnoreCase))
         {
             sql.Next();
             return new FunctionCall(line, "@@IDENTITY", [], false);
         }
         if (token.Length > 1 && token[0] is '@' or ':' or '$')
+        {
             return new Parameter(line, sql.Next());
+        }
 
         if (!SqlTokenReader.IsQuoted(token))
         {
@@ -287,9 +321,14 @@ internal static class ExpressionParser
                     throw sql.Error("Subqueries are not supported.");
             }
             if (sql.PeekIs("(", 1))
+            {
                 return Call(sql, aggregates);
+            }
+
             if (SqlTokenReader.Keywords.Contains(token))
+            {
                 throw sql.Error($"Expected a value but found '{token}'.");
+            }
         }
         List<string> parts = sql.ReadNameParts();
         return new ColumnReference(line, parts.Count > 1 ? parts[^2] : null, parts[^1]);
@@ -340,7 +379,10 @@ internal static class ExpressionParser
             arms.Add(new CaseArm(when, Or(sql, aggregates)));
         }
         if (arms.Count == 0)
+        {
             throw sql.Error("CASE needs at least one WHEN.");
+        }
+
         SqlExpression? otherwise = sql.Accept("ELSE") ? Or(sql, aggregates) : null;
         sql.Expect("END");
         return new CaseExpression(line, operand, arms, otherwise);
@@ -373,7 +415,9 @@ internal static class ExpressionParser
             sql.Expect(",");
             operand = Or(sql, aggregates);
             if (sql.Accept(","))
+            {
                 Or(sql, false);
+            }
         }
         sql.Expect(")");
         return new CastExpression(line, operand, type);
@@ -395,7 +439,10 @@ internal static class ExpressionParser
         if (FunctionCall.IsAggregateName(name))
         {
             if (!aggregates)
+            {
                 throw sql.Error($"{name} cannot be used here; aggregates belong in a select list, HAVING or ORDER BY.");
+            }
+
             if (name == "COUNT" && sql.Accept("*"))
             {
                 sql.Expect(")");
@@ -403,7 +450,10 @@ internal static class ExpressionParser
             }
             bool distinct = sql.Accept("DISTINCT");
             if (!distinct)
+            {
                 sql.Accept("ALL");
+            }
+
             SqlExpression argument = Or(sql, false);
             sql.Expect(")");
             return new FunctionCall(line, name, [argument], distinct);
@@ -413,7 +463,9 @@ internal static class ExpressionParser
         if (!sql.Accept(")"))
         {
             do
+            {
                 args.Add(Or(sql, aggregates));
+            }
             while (sql.Accept(","));
             sql.Expect(")");
         }

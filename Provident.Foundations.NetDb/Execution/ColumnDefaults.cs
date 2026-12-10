@@ -23,7 +23,10 @@ internal static class ColumnDefaults
     public static object Convert(string raw, Type type, int line)
     {
         if (raw.Equals("NULL", StringComparison.OrdinalIgnoreCase))
+        {
             return DBNull.Value;
+        }
+
         try
         {
             return SqlValues.ConvertValue(SqlTokenReader.Unquote(raw), type);

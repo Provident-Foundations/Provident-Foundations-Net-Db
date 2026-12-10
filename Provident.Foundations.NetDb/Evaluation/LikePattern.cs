@@ -24,11 +24,17 @@ internal static class LikePattern
             char c = pattern[i];
             int close;
             if (escape is { Length: > 0 } && c == escape[0] && i + 1 < pattern.Length)
+            {
                 re.Append(Regex.Escape(pattern[++i].ToString()));
+            }
             else if (c == '%')
+            {
                 re.Append(".*");
+            }
             else if (c == '_')
+            {
                 re.Append('.');
+            }
             else if (c == '[' && i + 2 <= pattern.Length && (close = pattern.IndexOf(']', i + 2)) > 0)
             {
                 string set = pattern[(i + 1)..close];
@@ -37,7 +43,9 @@ internal static class LikePattern
                 i = close;
             }
             else
+            {
                 re.Append(Regex.Escape(c.ToString()));
+            }
         }
         return new Regex(re.Append(@"\z").ToString(), RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
     }

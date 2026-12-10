@@ -72,10 +72,17 @@ internal sealed class ChangeTracker(DatabaseLock gate)
         try
         {
             foreach (DataRow row in changedRows)
+            {
                 if (row.RowState is not (DataRowState.Detached or DataRowState.Unchanged))
+                {
                     row.AcceptChanges();
+                }
+            }
+
             foreach (Action action in afterCommit)
+            {
                 action();
+            }
         }
         finally
         {
@@ -100,10 +107,17 @@ internal sealed class ChangeTracker(DatabaseLock gate)
         try
         {
             foreach (DataRow row in changedRows)
+            {
                 if (row.RowState is not (DataRowState.Detached or DataRowState.Unchanged))
+                {
                     row.RejectChanges();
+                }
+            }
+
             for (int k = undo.Count - 1; k >= 0; k--)
+            {
                 undo[k]();
+            }
         }
         finally
         {
@@ -160,12 +174,20 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     private void OnRowChanging(object sender, DataRowChangeEventArgs e)
     {
         if (settling)
+        {
             return;
+        }
+
         if (!gate.HoldsWrite)
+        {
             throw new InvalidOperationException("Rows can be changed only inside Database.Write or Database.Execute.");
+        }
+
         if (e.Action is not (DataRowAction.Add or DataRowAction.Change or DataRowAction.Delete or DataRowAction.Nothing))
+        {
             throw new InvalidOperationException(
                 $"Inside Database.Write, {e.Action} cannot be undone. Changes are accepted when Write returns; delete rows with DataRow.Delete.");
+        }
     }
 
     /// <summary>
@@ -176,7 +198,9 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     private void OnRowChanged(object sender, DataRowChangeEventArgs e)
     {
         if (!settling && e.Action is DataRowAction.Add or DataRowAction.Change or DataRowAction.Delete)
+        {
             changedRows.Add(e.Row);
+        }
     }
 
     /// <summary>
@@ -190,6 +214,8 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     private void OnTableClearing(object sender, DataTableClearEventArgs e)
     {
         if (!settling)
+        {
             throw new InvalidOperationException($"Table '{e.TableName}' cannot be cleared; delete its rows with DataRow.Delete inside Database.Write.");
+        }
     }
 }

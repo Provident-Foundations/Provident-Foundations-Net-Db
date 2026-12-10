@@ -69,6 +69,7 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     {
         var compiled = new List<CompiledColumn>();
         foreach (SelectItem item in items)
+        {
             if (item.Value is ColumnReference { IsStar: true } star)
             {
                 (IEnumerable<DataColumn> columns, bool before) = Scope.Expand(star);
@@ -80,7 +81,11 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
                 compiled.Add(new CompiledColumn(item.Alias ?? column.ColumnName, Reference(column, before), column.DataType));
             }
             else
+            {
                 compiled.Add(new CompiledColumn(item.Alias, Compile(item.Value), null));
+            }
+        }
+
         return compiled;
     }
 
@@ -150,13 +155,23 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
         return g =>
         {
             if (x(g) is not { } value)
+            {
                 return null;
+            }
+
             bool unknown = false;
             foreach (Evaluator item in list)
+            {
                 if (item(g) is not { } candidate)
+                {
                     unknown = true;
+                }
                 else if (SqlValues.Compare(value, candidate) == 0)
+                {
                     return SqlValues.True;
+                }
+            }
+
             return unknown ? null : SqlValues.False;
         };
     }
@@ -171,11 +186,17 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
         return g =>
         {
             if (x(g) is not { } value || pattern(g) is not { } p)
+            {
                 return null;
+            }
+
             string text = SqlValues.Text(p);
             string? esc = escape?.Invoke(g) is { } e ? SqlValues.Text(e) : null;
             if (regex is null || text != lastPattern || esc != lastEscape)
+            {
                 (regex, lastPattern, lastEscape) = (LikePattern.ToRegex(text, esc), text, esc);
+            }
+
             return regex.IsMatch(SqlValues.Text(value)) ? SqlValues.True : SqlValues.False;
         };
     }
@@ -184,7 +205,10 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     public Evaluator Visit(FunctionCall node)
     {
         if (node.IsAggregate)
+        {
             return Aggregates.Bind(node.Name, node.Arguments.Count == 0 ? null : Compile(node.Arguments[0]), node.Distinct);
+        }
+
         Evaluator[] args = node.Arguments.Select(Compile).ToArray();
         int n = args.Length;
         return ScalarFunctions.Bind(node.Name, args, () => context.LastIdentity)
@@ -201,10 +225,15 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
         {
             object? subject = operand?.Invoke(g);
             foreach ((Evaluator when, Evaluator then) in arms)
+            {
                 if (operand is null
                         ? SqlValues.IsTrue(when(g))
                         : subject is not null && when(g) is { } candidate && SqlValues.Compare(subject, candidate) == 0)
+                {
                     return then(g);
+                }
+            }
+
             return otherwise?.Invoke(g);
         };
     }
@@ -228,7 +257,10 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     private Evaluator Reference(DataColumn column, bool before)
     {
         if (!before)
+        {
             return g => g.Length == 0 ? null : SqlValues.Value(g[0][column]);
+        }
+
         int ordinal = column.Ordinal;
         return _ => context.Before is { } values
             ? SqlValues.Value(values[ordinal]!)

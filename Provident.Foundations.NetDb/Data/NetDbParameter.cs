@@ -106,9 +106,15 @@ public sealed class NetDbParameter : DbParameter
     internal object? QueryValue()
     {
         if (Value is null or DBNull)
+        {
             return null;
+        }
+
         if (dbType is not { } type || DbTypes.ClrType(type) is not { } clr || Value.GetType() == clr)
+        {
             return Value;
+        }
+
         try
         {
             return SqlValues.To(Value, clr);

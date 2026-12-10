@@ -47,7 +47,9 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         // Rows become groups: one per row, one per GROUP BY key, or one of every row for aggregates alone.
         List<DataRow[]> groups;
         if (table is null)
+        {
             groups = where is null || SqlValues.IsTrue(where(ExpressionCompiler.NoRows)) ? [ExpressionCompiler.NoRows] : [];
+        }
         else
         {
             List<DataRow> rows = RowFilter.Matching(table, where);
@@ -61,7 +63,9 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
                     }, SqlValues.KeyComparer).Select(group => group.ToArray()).ToList();
         }
         if (having is not null)
+        {
             groups = groups.Where(group => SqlValues.IsTrue(having(group))).ToList();
+        }
 
         IEnumerable<(object?[] Values, object?[] Keys)> results = groups.Select(group =>
         {
@@ -69,6 +73,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
             return (values, order.Select(o => o.Item >= 0 ? values[o.Item] : o.Value!(group)).ToArray());
         }).ToList();
         if (order.Count > 0)
+        {
             results = results.OrderBy(r => r.Keys, Comparer<object?[]>.Create((x, y) =>
             {
                 for (int k = 0; k < order.Count; k++)
@@ -78,19 +83,29 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
                         ? (a is null ? b is null ? 0 : -1 : 1) * (order[k].NullsFirst ? 1 : -1)
                         : SqlValues.Compare(a, b) * (order[k].Descending ? -1 : 1);
                     if (c != 0)
+                    {
                         return c;
+                    }
                 }
                 return 0;
             }));
+        }
+
         if (s.Distinct)
         {
             var seen = new HashSet<object?[]>(SqlValues.KeyComparer);
             results = results.Where(r => seen.Add(r.Values));
         }
         if (offset is not null)
+        {
             results = results.Skip(RowCount(offset, "OFFSET"));
+        }
+
         if (limit is not null)
+        {
             results = results.Take(RowCount(limit, "The row limit"));
+        }
+
         return ResultTable.Build(table?.TableName ?? "Result", items, results.Select(r => r.Values).ToList());
     }
 

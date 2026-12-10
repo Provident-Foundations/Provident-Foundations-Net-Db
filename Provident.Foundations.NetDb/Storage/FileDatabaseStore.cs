@@ -102,9 +102,14 @@ internal sealed class FileDatabaseStore : IDatabaseStore
             dirty = logHasRecords;
             return;
         }
-        List<DataRow> rows = changedRows.Where(row => row.RowState is DataRowState.Added or DataRowState.Modified or DataRowState.Deleted).ToList();
+        List<DataRow> rows = changedRows
+            .Where(row => row.RowState is DataRowState.Added or DataRowState.Modified or DataRowState.Deleted)
+            .ToList();
         if (rows.Count == 0)
+        {
             return;
+        }
+
         log.Append(rows);
         dirty = true;
     }

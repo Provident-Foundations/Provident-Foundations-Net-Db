@@ -40,7 +40,10 @@ internal static class SqlValues
         {
             var hash = new HashCode();
             foreach (object? value in key)
+            {
                 hash.Add(Hash(value));
+            }
+
             return hash.ToHashCode();
         });
 
@@ -84,7 +87,10 @@ internal static class SqlValues
     public static object? And(bool? left, Func<bool?> right)
     {
         if (left == false)
+        {
             return False;
+        }
+
         bool? r = right();
         return r == false ? False : left is null || r is null ? null : True;
     }
@@ -100,7 +106,10 @@ internal static class SqlValues
     public static object? Or(bool? left, Func<bool?> right)
     {
         if (left == true)
+        {
             return True;
+        }
+
         bool? r = right();
         return r == true ? True : left is null || r is null ? null : False;
     }
@@ -137,21 +146,42 @@ internal static class SqlValues
     public static int Compare(object a, object b)
     {
         if (a is string x && b is string y)
+        {
             return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
+        }
+
         if (IsNumber(a) && IsNumber(b))
+        {
             return a.GetType() == b.GetType() ? ((IComparable)a).CompareTo(b)
                 : a is double or float || b is double or float ? ToDouble(a).CompareTo(ToDouble(b))
                 : ToDecimal(a).CompareTo(ToDecimal(b));
+        }
+
         if (a.GetType() == b.GetType())
+        {
             return a is IComparable comparable ? comparable.CompareTo(b) : throw Incomparable(a, b);
+        }
+
         if (a is string)
+        {
             return Compare(Towards(a, b), b);
+        }
+
         if (b is string)
+        {
             return Compare(a, Towards(b, a));
+        }
+
         if (a is bool && IsNumber(b))
+        {
             return Compare(a, To(b, typeof(bool)));
+        }
+
         if (b is bool && IsNumber(a))
+        {
             return Compare(To(a, typeof(bool)), b);
+        }
+
         throw Incomparable(a, b);
     }
 
@@ -170,7 +200,10 @@ internal static class SqlValues
     public static object? Comparison(BinaryOperator op, object? a, object? b)
     {
         if (a is null || b is null)
+        {
             return null;
+        }
+
         int c = Compare(a, b);
         bool holds = op switch
         {
@@ -203,20 +236,35 @@ internal static class SqlValues
     public static object? Arithmetic(BinaryOperator op, object? a, object? b)
     {
         if (a is null || b is null)
+        {
             return null;
+        }
+
         if (op == BinaryOperator.Concatenate)
+        {
             return Text(a) + Text(b);
+        }
+
         if (a is string s && b is string t)
+        {
             return op == BinaryOperator.Add ? s + t : throw new InvalidOperationException($"Operator {Symbol(op)} cannot be applied to text.");
+        }
+
         if (a is DateTime date && op is BinaryOperator.Add or BinaryOperator.Subtract && IsNumber(b))
+        {
             return date.AddDays(op == BinaryOperator.Add ? ToDouble(b) : -ToDouble(b));
+        }
+
         a = Numeric(a, b);
         b = Numeric(b, a);
         if (a is double or float || b is double or float)
         {
             double x = ToDouble(a), y = ToDouble(b);
             if (op is BinaryOperator.Divide or BinaryOperator.Modulo && y == 0)
+            {
                 throw new DivideByZeroException();
+            }
+
             return op switch
             {
                 BinaryOperator.Add => x + y,
@@ -279,14 +327,20 @@ internal static class SqlValues
     public static object? Cast(object? value, Type type, int maxLength = -1)
     {
         if (value is null)
+        {
             return null;
+        }
+
         if (type == typeof(string))
         {
             string text = Text(value);
             return maxLength >= 0 && text.Length > maxLength ? text[..maxLength] : text;
         }
         if (value is decimal or double or float && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.UInt64)
+        {
             value = value is decimal m ? System.Math.Truncate(m) : System.Math.Truncate(ToDouble(value));
+        }
+
         return To(value, type);
     }
 
@@ -311,13 +365,25 @@ internal static class SqlValues
     public static object ConvertValue(object value, Type type)
     {
         if (value is DBNull || value.GetType() == type)
+        {
             return value;
+        }
+
         if (type == typeof(string))
+        {
             return Text(value);
+        }
+
         if (type == typeof(bool) && value is "0" or "1")
+        {
             return value is "1";
+        }
+
         if (type == typeof(Guid))
+        {
             return value is string text ? Guid.Parse(text) : throw new InvalidCastException();
+        }
+
         return Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
     }
 

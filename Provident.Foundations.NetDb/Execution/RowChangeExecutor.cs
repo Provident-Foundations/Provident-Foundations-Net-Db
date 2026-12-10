@@ -43,7 +43,10 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         {
             DataTable selected = selects.Run(select);
             foreach (DataRow row in selected.Rows)
+            {
                 sources.Add(row.ItemArray.Select(value => (Evaluator?)(_ => SqlValues.Value(value!))).ToArray());
+            }
+
             width = selected.Columns.Count;
         }
         else
@@ -59,8 +62,10 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
             : all.Where(c => !c.AutoIncrement).ToArray() is var settable && settable.Length == width ? settable
             : throw new InvalidOperationException($"Table '{table.TableName}' has {all.Length} columns but the INSERT gives {width} values."));
         if (sources.Any(source => source.Length != targets.Length) || (sources.Count == 0 && width != targets.Length))
+        {
             throw new InvalidOperationException(
                 $"The INSERT names {targets.Length} columns but gives {sources.FirstOrDefault(source => source.Length != targets.Length)?.Length ?? width} values.");
+        }
 
         DataColumn? identity = all.FirstOrDefault(c => c.AutoIncrement);
         var outputs = new List<object?[]>();
@@ -68,13 +73,23 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         {
             DataRow row = table.NewRow();
             for (int i = 0; i < targets.Length; i++)
+            {
                 if (source[i] is { } value)
+                {
                     row[targets[i]] = ColumnValues.ForColumn(value(ExpressionCompiler.NoRows), targets[i]);
+                }
+            }
+
             table.Rows.Add(row);
             if (identity is not null)
+            {
                 context.LastIdentity = row[identity];
+            }
+
             if (output is not null)
+            {
                 outputs.Add(output.Select(item => item.Value([row])).ToArray());
+            }
         }
         return new StatementResult(sources.Count, output is null ? null : ResultTable.Build(table.TableName, output, outputs));
     }
@@ -99,7 +114,10 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         {
             DataColumn column = table.ColumnNamed(assignment.Column);
             if (sets.Any(set => set.Column == column))
+            {
                 throw new InvalidOperationException($"Column '{column.ColumnName}' is set twice.");
+            }
+
             sets.Add((column, compiler.CompileOptional(assignment.Value)));
         }
         List<CompiledColumn>? output = s.Output is null ? null : compiler.Compile(s.Output);
@@ -113,22 +131,32 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
             {
                 DataRow[] group = [row];
                 context.Before = output is null ? null : row.ItemArray;
-                object[] values = sets.Select(set => set.Value is null ? set.Column.DefaultValue : ColumnValues.ForColumn(set.Value(group), set.Column)).ToArray();
+                object[] values = sets.Select(set => set.Value is null
+                    ? set.Column.DefaultValue
+                    : ColumnValues.ForColumn(set.Value(group), set.Column)).ToArray();
                 row.BeginEdit();
                 try
                 {
                     for (int i = 0; i < sets.Count; i++)
+                    {
                         row[sets[i].Column] = values[i];
+                    }
+
                     row.EndEdit();
                 }
                 catch
                 {
                     if (row.HasVersion(DataRowVersion.Proposed))
+                    {
                         row.CancelEdit();
+                    }
+
                     throw;
                 }
                 if (output is not null)
+                {
                     outputs.Add(output.Select(item => item.Value(group)).ToArray());
+                }
             }
         }
         finally
@@ -159,7 +187,10 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
             foreach (DataRow row in RowFilter.Matching(table, where))
             {
                 if (row.RowState is DataRowState.Deleted or DataRowState.Detached)
+                {
                     continue; // A cascading foreign key already deleted it.
+                }
+
                 if (output is not null)
                 {
                     context.Before = row.ItemArray;

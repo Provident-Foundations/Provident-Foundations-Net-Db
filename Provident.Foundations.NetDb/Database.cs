@@ -19,7 +19,7 @@ namespace Provident.Foundations.NetDb;
 /// The database is a front for parts that each do one thing: <see cref="ScriptParser"/> turns SQL
 /// into syntax trees; a <see cref="ScriptRunner"/> carries them out; a <see cref="SchemaEditor"/>
 /// changes the schema; a <see cref="DatabaseLock"/>, <see cref="ChangeTracker"/> and
-/// <see cref="WriteCoordinator"/> make writes thread-safe and all or nothing; and an
+/// <see cref="WriteCoordinator"/> coordinate reads, writes and recovery; and an
 /// <see cref="IDatabaseStore"/> keeps the tables, in memory alone or in a file.
 /// </para>
 /// <para>
@@ -30,11 +30,11 @@ namespace Provident.Foundations.NetDb;
 /// schema method. See <see cref="ITransactionalDatabase"/>.
 /// </para>
 /// <para>
-/// Files. A database opened with <see cref="Database(string)"/> keeps its tables in that file
-/// and survives a crash without losing a committed write; see <see cref="IDurableDatabase"/>. The
-/// file's change log is held open for this database alone, so no other database, in this process
-/// or another, can open the same file meanwhile. After reopening, identity columns continue after
-/// the largest value present.
+/// Files. A database opened with <see cref="Database(string)"/> persists its tables in that file
+/// and a change log; see <see cref="IDurableDatabase"/> for recovery and durability guarantees.
+/// The change log is held open for this database alone, so no other database, in this process or
+/// another, can open the same file meanwhile. After reopening, identity columns continue after the
+/// largest value present.
 /// </para>
 /// </remarks>
 public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSchema, IDurableDatabase, IDisposable
@@ -54,7 +54,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     private readonly Lock fileGate = new();
 
     /// <summary>
-    /// Makes an empty database that lives in memory alone.
+    /// Initializes a new, empty database that lives in memory alone.
     /// </summary>
     public Database()
         : this(new MemoryStore())
@@ -62,12 +62,12 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     }
 
     /// <summary>
-    /// Opens the database kept in a file, or creates one there, for this database alone.
+    /// Initializes a new database from a file, or creates an empty database for that file.
     /// </summary>
     /// <remarks>
-    /// The file is read and its change log replayed before the constructor returns. Nothing is
-    /// written until the first change. Checkpoints then run every minute while there are changes;
-    /// see <see cref="CheckpointInterval"/>.
+    /// The file is read and its change log replayed before the constructor returns. Opening creates
+    /// the log if necessary and may remove an incomplete log tail. Checkpoints run every minute
+    /// while there are changes; see <see cref="CheckpointInterval"/>.
     /// </remarks>
     /// <param name="fileName">The file. Its change log is the same name plus <c>.log</c>.</param>
     /// <exception cref="IOException">
@@ -104,7 +104,10 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         catalog = new Catalog(set);
         var tracker = new ChangeTracker(gate);
         foreach (DataTable table in catalog.Tables)
+        {
             tracker.Watch(table);
+        }
+
         schema = new SchemaEditor(catalog, tracker);
         writes = new WriteCoordinator(gate, tracker, catalog, store, RecordCheckpointFailure);
         scheduler = new CheckpointScheduler(CheckpointIfDirty);
@@ -175,7 +178,10 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     public DataTable Table(string name)
     {
         if (!gate.HoldsAny)
+        {
             throw new InvalidOperationException("Tables can be used only inside Database.Read or Database.Write.");
+        }
+
         return catalog.Get(name);
     }
 
@@ -196,7 +202,10 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     public void Checkpoint()
     {
         if (store.FileName is null)
+        {
             throw new InvalidOperationException("This database lives in memory alone; open it with a file name to checkpoint it.");
+        }
+
         gate.RequireNone(nameof(Checkpoint));
         lock (fileGate)
         {
@@ -228,10 +237,15 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     {
         string path = Path.GetFullPath(fileName);
         if (path.Equals(FileName, StringComparison.Ordinal))
+        {
             throw new InvalidOperationException("A backup cannot replace the database's own file; use Checkpoint.");
+        }
+
         gate.RequireNone(nameof(Backup));
         lock (fileGate)
+        {
             Read(() => SnapshotFile.Write(path, catalog.Set.Tables, 0));
+        }
     }
 
     /// <inheritdoc/>
@@ -318,12 +332,20 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         try
         {
             if (!gate.IsUnavailable && store.IsDirty)
+            {
                 Checkpoint();
+            }
         }
         finally
         {
-            try { store.Dispose(); }
-            finally { gate.Dispose(); }
+            try
+            {
+                store.Dispose();
+            }
+            finally
+            {
+                gate.Dispose();
+            }
         }
     }
 
@@ -378,7 +400,9 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         try
         {
             if (!gate.IsUnavailable && store.IsDirty)
+            {
                 Checkpoint();
+            }
         }
         catch (Exception failure)
         {

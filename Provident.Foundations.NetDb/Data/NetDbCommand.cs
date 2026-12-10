@@ -10,10 +10,10 @@ namespace Provident.Foundations.NetDb.Data;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The script may hold any statements <see cref="Provident.Foundations.NetDb.Database.Execute"/> runs. A script made
-/// only of SELECTs runs alongside other readers; any other is one all-or-nothing write.
-/// <see cref="CommandType.TableDirect"/> reads every row of the table <see cref="CommandText"/>
-/// names; stored procedures do not exist.
+/// The script may hold any statements <see cref="Provident.Foundations.NetDb.Database.Execute"/> runs.
+/// A script made only of SELECTs runs alongside other readers; any other is one write. See
+/// <see cref="ITransactionalDatabase"/> for write failure behavior. <see cref="CommandType.TableDirect"/>
+/// reads every row of the table <see cref="CommandText"/> names; stored procedures do not exist.
 /// </para>
 /// <para>
 /// Statements run to completion: <see cref="CommandTimeout"/> is kept for callers but not enforced,
@@ -116,7 +116,9 @@ public sealed class NetDbCommand : DbCommand
         set
         {
             if (value is not null)
+            {
                 throw new NotSupportedException("NetDb does not support transactions across commands yet.");
+            }
         }
     }
 
@@ -219,13 +221,25 @@ public sealed class NetDbCommand : DbCommand
         bool schemaOnly = behavior.HasFlag(CommandBehavior.SchemaOnly);
         (List<DataTable> results, int affected) = Run(readOnlyRequired: schemaOnly);
         if (behavior.HasFlag(CommandBehavior.SingleResult) || behavior.HasFlag(CommandBehavior.SingleRow))
+        {
             results = results.Take(1).ToList();
+        }
+
         foreach (DataTable result in results)
+        {
             if (schemaOnly)
+            {
                 result.Rows.Clear();
+            }
             else if (behavior.HasFlag(CommandBehavior.SingleRow))
+            {
                 while (result.Rows.Count > 1)
+                {
                     result.Rows.RemoveAt(result.Rows.Count - 1);
+                }
+            }
+        }
+
         return new NetDbDataReader(results, affected, behavior.HasFlag(CommandBehavior.CloseConnection) ? Connection : null);
     }
 
@@ -248,7 +262,10 @@ public sealed class NetDbCommand : DbCommand
         List<SqlStatement> script = Script();
         bool readOnly = script.All(statement => statement.IsReadOnly);
         if (readOnlyRequired && !readOnly)
+        {
             throw new NotSupportedException("CommandBehavior.SchemaOnly is allowed only for scripts that only read, since the script still runs.");
+        }
+
         (List<DataTable> results, int affected) = database.Run(script, Values());
         return (results, readOnly ? -1 : affected);
     }
@@ -268,7 +285,10 @@ public sealed class NetDbCommand : DbCommand
     private List<SqlStatement> Script()
     {
         if (string.IsNullOrWhiteSpace(commandText))
+        {
             throw new InvalidOperationException("The command has no CommandText.");
+        }
+
         return commandType == CommandType.TableDirect
             ? [new SelectStatement(1) { Items = [new SelectItem(new ColumnReference(1, null, "*"), null)], Table = commandText.Trim() }]
             : ScriptParser.Parse(commandText);
@@ -292,9 +312,15 @@ public sealed class NetDbCommand : DbCommand
         foreach (NetDbParameter parameter in Parameters)
         {
             if (parameter.Direction != ParameterDirection.Input)
+            {
                 throw new NotSupportedException($"Parameter {parameter.ParameterName} is {parameter.Direction}; NetDb has input parameters only.");
+            }
+
             if (parameter.ParameterName.Length == 0)
+            {
                 throw new InvalidOperationException("Every parameter needs a name, such as @id; NetDb has no positional parameters.");
+            }
+
             values[parameter.ParameterName] = parameter.QueryValue();
         }
         return values;

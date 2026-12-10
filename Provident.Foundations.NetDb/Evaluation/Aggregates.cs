@@ -25,7 +25,10 @@ internal static class Aggregates
     public static Evaluator Bind(string name, Evaluator? argument, bool distinct)
     {
         if (argument is null)
+        {
             return g => g.Length;
+        }
+
         return g =>
         {
             var one = new DataRow[1];
@@ -34,15 +37,25 @@ internal static class Aggregates
             {
                 one[0] = row;
                 if (argument(one) is { } value)
+                {
                     values.Add(value);
+                }
             }
             List<object> set = distinct ? values.Distinct(SqlValues.ValueComparer).ToList() : values;
             if (name == "COUNT")
+            {
                 return set.Count;
+            }
+
             if (set.Count == 0)
+            {
                 return null;
+            }
+
             if (name is "MIN" or "MAX")
+            {
                 return set.Aggregate((x, y) => (SqlValues.Compare(x, y) <= 0) == (name == "MIN") ? x : y);
+            }
 
             // Starting from a zero of the widest kind makes integer sums longs and float sums doubles.
             object first = SqlValues.Numeric(set[0], 0);

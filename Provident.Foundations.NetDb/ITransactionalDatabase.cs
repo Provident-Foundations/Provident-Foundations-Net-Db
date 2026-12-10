@@ -9,8 +9,9 @@ namespace Provident.Foundations.NetDb;
 /// Many threads may read at once; one writes at a time, and nobody reads while it does. Rows refuse
 /// to change except inside a write. Each top-level write records how to undo every schema change it
 /// makes and leaves its row changes pending. A failure before persistence normally rolls back; a
-/// <see cref="DatabaseCommitException"/> instead reports a committed or unknown outcome and requires
-/// the database to be disposed and reopened. Inside a write, delete rows with
+/// <see cref="DatabaseCommitException"/> instead reports a committed or unknown outcome and makes
+/// the instance unavailable. A file-backed database can be disposed and reopened to inspect its
+/// recovered state; an in-memory database cannot be recovered this way. Inside a write, delete rows with
 /// <see cref="DataRow.Delete"/>; <see cref="DataRowCollection.Remove"/>, <see cref="DataTable.Clear"/>,
 /// AcceptChanges and RejectChanges cannot be undone and throw. A read or write begun inside another
 /// on the same thread joins it.

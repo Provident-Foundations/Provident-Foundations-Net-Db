@@ -47,7 +47,10 @@ internal static class ColumnValues
             throw new InvalidOperationException($"{what}, '{value}', cannot be converted to {type.Name}.", e);
         }
         if (maxLength >= 0 && converted is string s && s.Length > maxLength)
+        {
             throw new InvalidOperationException($"{what}, '{s}', is longer than {maxLength} characters.");
+        }
+
         return converted;
     }
 }

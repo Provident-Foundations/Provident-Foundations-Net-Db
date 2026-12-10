@@ -31,6 +31,8 @@ internal sealed class CheckpointScheduler(Action tick) : IDisposable
     {
         using var stopped = new ManualResetEvent(false);
         if (timer.Dispose(stopped))
+        {
             stopped.WaitOne();
+        }
     }
 }

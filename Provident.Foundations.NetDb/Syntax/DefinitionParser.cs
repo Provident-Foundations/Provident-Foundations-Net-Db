@@ -37,21 +37,33 @@ internal static class DefinitionParser
         do
         {
             if (sql.PeekIs(")"))
+            {
                 break;
+            }
+
             if (IsTableKey(sql))
             {
                 if (ParseTableKey(sql) is { } key)
+                {
                     keys.Add(key);
+                }
             }
             else if (columns.Count > 0 && StartsConstraint(sql.Peek()))
+            {
                 columns[^1] = ParseConstraints(sql, columns[^1], keys);
+            }
             else
+            {
                 columns.Add(ParseColumn(sql, keys));
+            }
         } while (sql.Accept(","));
         if (!sql.Accept(")"))
+        {
             throw sql.Error(columns.Count == 0
                 ? $"Expected ',' or ')' but found '{sql.Peek()}'."
                 : $"Expected ',' or ')' after column '{columns[^1].Name}' but found '{sql.Peek()}'.");
+        }
+
         SkipOptions(sql);
         return new CreateTableStatement(line, name, ifNotExists, columns, keys);
     }
@@ -72,11 +84,16 @@ internal static class DefinitionParser
         bool ifExists = sql.Accept("IF", "EXISTS");
         var names = new List<string>();
         do
+        {
             names.Add(sql.ReadName());
+        }
         while (sql.Accept(","));
         bool cascade = sql.Accept("CASCADE");
         if (!cascade)
+        {
             sql.Accept("RESTRICT");
+        }
+
         return new DropTableStatement(line, names, ifExists, cascade);
     }
 
@@ -112,7 +129,10 @@ internal static class DefinitionParser
                 _ => ParseRename(sql, at),
             };
             if (action is not null)
+            {
                 actions.Add(action);
+            }
+
             repeat = verb is "ADD" or "DROP" ? verb : null;
         } while (sql.Accept(","));
         return new AlterTableStatement(line, table, actions);
@@ -134,7 +154,10 @@ internal static class DefinitionParser
         bool unique = sql.Accept("UNIQUE");
         SkipClustered(sql);
         if (!sql.Accept("INDEX"))
+        {
             throw sql.Error($"Unsupported statement CREATE {sql.Peek()}.");
+        }
+
         sql.Accept("CONCURRENTLY");
         bool ifNotExists = sql.Accept("IF", "NOT", "EXISTS");
         string? name = sql.PeekIs("ON") ? null : sql.ReadName();
@@ -142,12 +165,21 @@ internal static class DefinitionParser
         sql.Accept("ONLY");
         string table = sql.ReadName();
         if (sql.Accept("USING"))
+        {
             sql.ReadName();
+        }
+
         string[] columns = sql.ReadNameList();
         if (sql.Accept("INCLUDE"))
+        {
             sql.ReadNameList();
+        }
+
         if (sql.PeekIs("WHERE"))
+        {
             throw sql.Error("Partial indexes (WHERE) are not supported.");
+        }
+
         SkipOptions(sql);
         return new CreateIndexStatement(line, name, table, unique, columns, ifNotExists);
     }
@@ -170,7 +202,10 @@ internal static class DefinitionParser
         string name = sql.ReadName();
         string? table = sql.Accept("ON") ? sql.ReadName() : null;
         if (!sql.Accept("CASCADE"))
+        {
             sql.Accept("RESTRICT");
+        }
+
         return new DropIndexStatement(line, name, table, ifExists);
     }
 
@@ -192,7 +227,10 @@ internal static class DefinitionParser
         sql.Expect("IS");
         string text = sql.Next();
         if (text[0] != '\'' && !text.Equals("NULL", StringComparison.OrdinalIgnoreCase))
+        {
             throw sql.Error($"Expected a 'quoted' comment or NULL but found '{text}'.");
+        }
+
         return kind switch
         {
             "TABLE" => new CommentStatement(line, target[^1], null),
@@ -212,7 +250,10 @@ internal static class DefinitionParser
     private static AlterTableAction? ParseAdd(SqlTokenReader sql, int line)
     {
         if (!sql.Accept("COLUMN") && IsTableKey(sql))
+        {
             return ParseTableKey(sql) is { } key ? new AddKeyAction(line, key) : null;
+        }
+
         var keys = new List<KeyDefinition>();
         return new AddColumnAction(line, ParseColumn(sql, keys), keys);
     }
@@ -231,7 +272,10 @@ internal static class DefinitionParser
         bool ifExists = sql.Accept("IF", "EXISTS");
         string name = sql.ReadName();
         if (sql.PeekIs("CASCADE"))
+        {
             throw sql.Error("DROP ... CASCADE is not supported; drop the dependent keys first.");
+        }
+
         sql.Accept("RESTRICT");
         return new DropAction(line, name, target, ifExists);
     }
@@ -252,22 +296,39 @@ internal static class DefinitionParser
         {
             ColumnType type = TypeParser.Parse(sql);
             if (sql.PeekIs("USING"))
+            {
                 throw sql.Error("ALTER COLUMN ... USING is not supported.");
+            }
+
             return new ChangeColumnTypeAction(line, column, type, null);
         }
         if (sql.Accept("SET", "NOT", "NULL"))
+        {
             return new SetNullabilityAction(line, column, false);
+        }
+
         if (sql.Accept("DROP", "NOT", "NULL"))
+        {
             return new SetNullabilityAction(line, column, true);
+        }
+
         if (sql.Accept("SET", "DEFAULT"))
+        {
             return new SetDefaultAction(line, column, ReadDefault(sql));
+        }
+
         if (sql.Accept("DROP", "DEFAULT"))
+        {
             return new SetDefaultAction(line, column, "NULL");
+        }
 
         ColumnType sqlServerType = TypeParser.Parse(sql);
         bool allowNull = !sql.Accept("NOT", "NULL");
         if (allowNull)
+        {
             sql.Accept("NULL");
+        }
+
         return new ChangeColumnTypeAction(line, column, sqlServerType, allowNull);
     }
 
@@ -297,7 +358,10 @@ internal static class DefinitionParser
     private static AlterTableAction ParseRename(SqlTokenReader sql, int line)
     {
         if (sql.Accept("TO"))
+        {
             return new RenameTableAction(line, sql.ReadName());
+        }
+
         sql.Accept("COLUMN");
         string column = sql.ReadName();
         sql.Expect("TO");
@@ -334,12 +398,19 @@ internal static class DefinitionParser
         for (string? name = null; ; name = null)
         {
             if (sql.Accept("CONSTRAINT"))
+            {
                 name = sql.ReadName();
+            }
+
             int line = sql.Line;
             if (sql.Accept("NULL"))
+            {
                 column = column with { AllowNull = true };
+            }
             else if (sql.Accept("NOT", "NULL"))
+            {
                 column = column with { AllowNull = false };
+            }
             else if (sql.Accept("IDENTITY"))
             {
                 List<string> seedStep = sql.ReadArgs();
@@ -351,7 +422,9 @@ internal static class DefinitionParser
                 };
             }
             else if (sql.Accept("DEFAULT"))
+            {
                 column = column with { Default = ReadDefault(sql) };
+            }
             else if (sql.Accept("PRIMARY", "KEY"))
             {
                 SkipClustered(sql);
@@ -363,13 +436,21 @@ internal static class DefinitionParser
                 keys.Add(new UniqueKeyDefinition(line, name, columns));
             }
             else if (sql.Accept("CHECK"))
+            {
                 sql.SkipGroup();
+            }
             else if (sql.Accept("REFERENCES"))
+            {
                 keys.Add(ParseReferences(sql, line, name, columns));
+            }
             else if (name is not null)
+            {
                 throw sql.Error($"Expected a constraint after CONSTRAINT {name} but found '{sql.Peek()}'.");
+            }
             else
+            {
                 return column;
+            }
         }
     }
 
@@ -454,16 +535,23 @@ internal static class DefinitionParser
         {
             bool delete = sql.Accept("DELETE");
             if (!delete)
+            {
                 sql.Expect("UPDATE");
+            }
+
             Rule rule = sql.Accept("CASCADE") ? Rule.Cascade
                 : sql.Accept("SET", "NULL") ? Rule.SetNull
                 : sql.Accept("SET", "DEFAULT") ? Rule.SetDefault
                 : sql.Accept("NO", "ACTION") || sql.Accept("RESTRICT") ? Rule.None
                 : throw sql.Error($"Expected CASCADE, SET NULL, SET DEFAULT, NO ACTION or RESTRICT but found '{sql.Peek()}'.");
             if (delete)
+            {
                 onDelete = rule;
+            }
             else
+            {
                 onUpdate = rule;
+            }
         }
         return new ForeignKeyDefinition(line, name, columns, parent, parentColumns, onDelete, onUpdate);
     }
@@ -483,16 +571,27 @@ internal static class DefinitionParser
     {
         int depth = 0;
         while (sql.Accept("("))
+        {
             depth++;
+        }
+
         string raw = sql.Next();
         if (raw is "-" or "+")
+        {
             raw = raw == "-" ? "-" + sql.Next() : sql.Next();
+        }
+
         if (sql.PeekIs("("))
+        {
             throw sql.Error($"Function defaults such as {raw}() are not supported.");
+        }
+
         while (depth > 0 || sql.PeekIs("::"))
         {
             if (sql.Accept("::"))
+            {
                 TypeParser.Skip(sql);
+            }
             else
             {
                 sql.Expect(")");
@@ -500,7 +599,10 @@ internal static class DefinitionParser
             }
         }
         if (raw is ")" or "," or ";" or "::" || raw[0] is '[' or '"')
+        {
             throw sql.Error($"Expected a value but found '{raw}'.");
+        }
+
         return raw;
     }
 
@@ -514,14 +616,18 @@ internal static class DefinitionParser
         while (true)
         {
             if (sql.Accept("TABLESPACE") || sql.Accept("ON") || sql.Accept("TEXTIMAGE_ON"))
+            {
                 sql.ReadName();
+            }
             else if (sql.PeekIs("WITH") && sql.PeekIs("(", 1))
             {
                 sql.Next();
                 sql.SkipGroup();
             }
             else
+            {
                 return;
+            }
         }
     }
 
@@ -532,6 +638,8 @@ internal static class DefinitionParser
     private static void SkipClustered(SqlTokenReader sql)
     {
         if (!sql.Accept("CLUSTERED"))
+        {
             sql.Accept("NONCLUSTERED");
+        }
     }
 }

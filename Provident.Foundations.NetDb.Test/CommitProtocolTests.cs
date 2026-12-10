@@ -176,13 +176,17 @@ public sealed class CommitProtocolTests : IDisposable
     private static void FailOnAccept(object? sender, DataRowChangeEventArgs e)
     {
         if (e.Action == DataRowAction.Commit)
+        {
             throw new InvalidOperationException("Injected accept failure.");
+        }
     }
 
     private static void FailOnRollback(object? sender, DataRowChangeEventArgs e)
     {
         if (e.Action == DataRowAction.Rollback)
+        {
             throw new InvalidOperationException("Injected rollback failure.");
+        }
     }
 
     private sealed class FaultingFileStream(string fileName)
@@ -197,13 +201,18 @@ public sealed class CommitProtocolTests : IDisposable
         {
             base.Write(buffer);
             if (FailPayloadWrite && ++writes == 2)
+            {
                 throw new IOException("Injected append failure after writing the record.");
+            }
         }
 
         public override void SetLength(long value)
         {
             if (FailSetLength)
+            {
                 throw new IOException("Injected cleanup failure.");
+            }
+
             base.SetLength(value);
             if (FailNextSetLengthAfterTruncation)
             {

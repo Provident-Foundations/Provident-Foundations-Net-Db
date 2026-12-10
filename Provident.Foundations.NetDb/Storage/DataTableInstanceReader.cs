@@ -51,11 +51,17 @@ public sealed class DataTableInstanceReader : IDisposable
     public List<DataTable> ReadAll()
     {
         if (reader.ReadInt32() != DataTableInstanceWriter.Magic)
+        {
             throw new InvalidDataException("Not a Provident Foundations NetDb file.");
+        }
+
         version = reader.ReadInt32();
         if (version is < 1 or > DataTableInstanceWriter.Version)
+        {
             throw new InvalidDataException(
                 $"Provident Foundations NetDb format version {version} is not supported; this build reads versions 1 to {DataTableInstanceWriter.Version}.");
+        }
+
         Sequence = version >= 2 ? reader.ReadInt64() : 0;
 
         int count = ReadCount("table");
@@ -65,7 +71,10 @@ public sealed class DataTableInstanceReader : IDisposable
         {
             DataTable table = Read();
             if (set.Tables.Contains(table.TableName, table.Namespace))
+            {
                 throw new InvalidDataException($"Table '{table.TableName}' appears more than once.");
+            }
+
             set.Tables.Add(table);
             tables.Add(table);
         }
@@ -121,7 +130,10 @@ public sealed class DataTableInstanceReader : IDisposable
             int code = reader.ReadInt32();
             int ordinal = reader.ReadInt32();
             if (ordinal != c)
+            {
                 throw new InvalidDataException($"Column '{name}' has ordinal {ordinal}; expected {c}.");
+            }
+
             object defaultValue = version >= 2 && !reader.ReadBoolean() ? ReadValue(code) : DBNull.Value;
 
             // DataType is set first, by the constructor, so AutoIncrement never coerces it.
@@ -143,7 +155,9 @@ public sealed class DataTableInstanceReader : IDisposable
         int uniqueCount = ReadCount("unique constraint");
         var uniques = new List<(string Name, bool IsPrimaryKey, DataColumn[] Columns)>();
         for (int u = 0; u < uniqueCount; u++)
+        {
             uniques.Add((reader.ReadString(), reader.ReadBoolean(), ReadColumns(table)));
+        }
 
         int propertyCount = version >= 2 ? ReadCount("property") : 0;
         for (int p = 0; p < propertyCount; p++)
@@ -151,7 +165,10 @@ public sealed class DataTableInstanceReader : IDisposable
             string key = reader.ReadString();
             int count = reader.ReadInt32();
             if (count < -1)
+            {
                 throw new InvalidDataException($"Property '{key}' of table '{table.TableName}' has {count} values.");
+            }
+
             table.ExtendedProperties[key] = count == -1 ? reader.ReadString() : Enumerable.Range(0, count).Select(_ => reader.ReadString()).ToArray();
         }
 
@@ -162,13 +179,19 @@ public sealed class DataTableInstanceReader : IDisposable
         for (int r = 0; r < rowCount; r++)
         {
             for (int c = 0; c < columnCount; c++)
+            {
                 values[c] = reader.ReadBoolean() ? DBNull.Value : ReadValue(codes[c]);
+            }
+
             table.LoadDataRow(values, fAcceptChanges: true);
         }
         table.EndLoadData();
 
         foreach ((string name, bool isPrimaryKey, DataColumn[] columns) in uniques)
+        {
             Restore(table, name, () => new UniqueConstraint(name, columns, isPrimaryKey));
+        }
+
         return table;
     }
 
@@ -200,7 +223,10 @@ public sealed class DataTableInstanceReader : IDisposable
         {
             byte kind = reader.ReadByte();
             if (kind is not (DataTableInstanceWriter.Insert or DataTableInstanceWriter.Update or DataTableInstanceWriter.Delete))
+            {
                 throw new InvalidDataException($"Change kind {kind} is not valid.");
+            }
+
             string name = reader.ReadString();
             DataTable table = set.Tables[name] ?? throw new InvalidDataException($"A change names table '{name}', which does not exist.");
             object[]? original = kind == DataTableInstanceWriter.Insert ? null : ReadCells(table);
@@ -216,19 +242,37 @@ public sealed class DataTableInstanceReader : IDisposable
             // A cascading foreign key may already have deleted or changed the row; deleting it again is skipped.
             DataRow? row = targets[k];
             if (row is null || row.RowState is DataRowState.Deleted or DataRowState.Detached)
+            {
                 continue;
+            }
+
             if (changes[k].Kind == DataTableInstanceWriter.Delete)
+            {
                 row.Delete();
+            }
             else
+            {
                 row.ItemArray = changes[k].Current!;
+            }
+
             touched.Add(row);
         }
         foreach ((byte kind, DataTable table, _, object[]? current) in changes)
+        {
             if (kind == DataTableInstanceWriter.Insert)
+            {
                 touched.Add(table.Rows.Add(current!));
+            }
+        }
+
         foreach (DataRow row in touched)
+        {
             if (row.RowState != DataRowState.Detached)
+            {
                 row.AcceptChanges();
+            }
+        }
+
         return sequence;
     }
 
@@ -291,10 +335,16 @@ public sealed class DataTableInstanceReader : IDisposable
     {
         int count = reader.ReadInt32();
         if (count != table.Columns.Count)
+        {
             throw new InvalidDataException($"A change to table '{table.TableName}' has {count} values for {table.Columns.Count} columns.");
+        }
+
         var values = new object[count];
         for (int c = 0; c < count; c++)
+        {
             values[c] = reader.ReadBoolean() ? DBNull.Value : ReadValue(DataTableInstanceWriter.CodeFromType(table.Columns[c].DataType));
+        }
+
         return values;
     }
 
@@ -317,11 +367,14 @@ public sealed class DataTableInstanceReader : IDisposable
             ? table.Rows.Find(key.Select(column => values[column.Ordinal]).ToArray()) is { } byKey ? [byKey] : []
             : table.Rows.Cast<DataRow>();
         foreach (DataRow row in candidates)
+        {
             if (row.RowState is not (DataRowState.Deleted or DataRowState.Detached) && !claimed.Contains(row) && Holds(row, values))
             {
                 claimed.Add(row);
                 return row;
             }
+        }
+
         throw new InvalidDataException($"A change names a row of table '{table.TableName}' that does not exist; the log does not match the file.");
     }
 
@@ -336,8 +389,13 @@ public sealed class DataTableInstanceReader : IDisposable
     private static bool Holds(DataRow row, object[] values)
     {
         for (int c = 0; c < values.Length; c++)
+        {
             if (!(row[c] is byte[] a && values[c] is byte[] b ? a.AsSpan().SequenceEqual(b) : row[c].Equals(values[c])))
+            {
                 return false;
+            }
+        }
+
         return true;
     }
 
@@ -356,14 +414,23 @@ public sealed class DataTableInstanceReader : IDisposable
     {
         Stream stream = reader.BaseStream;
         if (count < 0 || (stream.CanSeek && count > stream.Length - stream.Position))
+        {
             throw new EndOfStreamException($"A {count}-byte value runs past the end of the data.");
+        }
+
         if (buffer.Length < count)
+        {
             buffer = new byte[System.Math.Max(count, buffer.Length * 2)];
+        }
+
         for (int got = 0; got < count;)
         {
             int n = reader.Read(buffer, got, count - got);
             if (n == 0)
+            {
                 throw new EndOfStreamException($"Data ends inside a {count}-byte value.");
+            }
+
             got += n;
         }
         return buffer.AsSpan(0, count);
@@ -404,7 +471,10 @@ public sealed class DataTableInstanceReader : IDisposable
     {
         int count = reader.ReadInt32();
         if (count <= 0 || count > table.Columns.Count)
+        {
             throw new InvalidDataException($"A key on table '{table.TableName}' has {count} columns.");
+        }
+
         var columns = new DataColumn[count];
         for (int k = 0; k < count; k++)
         {

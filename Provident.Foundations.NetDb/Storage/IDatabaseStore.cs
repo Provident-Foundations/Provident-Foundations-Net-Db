@@ -6,9 +6,8 @@ namespace Provident.Foundations.NetDb.Storage;
 /// Where a database's tables are kept between runs, and how each write is made durable.
 /// </summary>
 /// <remarks>
-/// Every member but <see cref="Load"/> and <see cref="IDisposable.Dispose"/> is called under the
-/// database's lock: <see cref="Persist"/> under the write lock, and <see cref="Save"/> under a
-/// lock that keeps writers out.
+/// The database calls <see cref="Persist"/> under its write lock and <see cref="Save"/> under a
+/// lock that keeps writers out. Properties may also be read or set outside those locks.
 /// </remarks>
 internal interface IDatabaseStore : IDisposable
 {
@@ -23,7 +22,7 @@ internal interface IDatabaseStore : IDisposable
     bool SyncToDisk { get; set; }
 
     /// <summary>
-    /// True while changes are durable only in a log, not yet in the file.
+    /// Gets a value indicating whether an automatic checkpoint should be attempted.
     /// </summary>
     bool IsDirty { get; }
 
@@ -50,7 +49,8 @@ internal interface IDatabaseStore : IDisposable
     /// <param name="schemaChanged">True when the write changed the schema, which a row log cannot record.</param>
     /// <param name="changedRows">The rows the write added, changed or deleted.</param>
     /// <exception cref="IOException">
-    /// The write could not be made durable; it is then undone.
+    /// Persistence failed. A <see cref="StorageStateException"/> indicates that the log could not
+    /// be restored to a known state and the write outcome is uncertain.
     /// </exception>
     void Persist(DataSet set, bool schemaChanged, IEnumerable<DataRow> changedRows);
 
@@ -62,5 +62,4 @@ internal interface IDatabaseStore : IDisposable
     /// The checkpoint failed. The snapshot may already have been replaced if log cleanup fails.
     /// </exception>
     void Save(DataSet set);
-
-    }
+}

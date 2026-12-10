@@ -30,7 +30,9 @@ public class ConcurrencyTests
                         db.Table("a").Rows.Add(k);
                         db.Table("b").Rows.Add(k);
                         if (k % 5 == 0)
+                        {
                             throw new TimeoutException();
+                        }
                     });
                 }
                 catch (TimeoutException)
@@ -42,13 +44,20 @@ public class ConcurrencyTests
         Task[] reading = Enumerable.Range(0, writers).Select(_ => Task.Run(() =>
         {
             while (!done.IsCancellationRequested)
+            {
                 db.Read(() =>
                 {
                     if (db.Table("a").Rows.Count != db.Table("b").Rows.Count)
+                    {
                         Interlocked.Increment(ref torn);
+                    }
+
                     if (db.Table("a").Rows.Cast<DataRow>().Any(r => r.RowState != DataRowState.Unchanged))
+                    {
                         Interlocked.Increment(ref torn);
+                    }
                 });
+            }
         }, TestContext.Current.CancellationToken)).ToArray();
 
         try
@@ -76,7 +85,9 @@ public class ConcurrencyTests
         db.Write(() =>
         {
             for (int k = 0; k < 500; k++)
+            {
                 db.Table("t").Rows.Add();
+            }
         });
 
         Task altering = Task.Run(() =>
@@ -92,7 +103,10 @@ public class ConcurrencyTests
         {
             long sum = 0;
             while (!altering.IsCompleted && !TestContext.Current.CancellationToken.IsCancellationRequested)
+            {
                 sum += db.Read(() => db.Table("t").Rows.Cast<DataRow>().Sum(r => (long)(int)r["id"]));
+            }
+
             return sum;
         }, TestContext.Current.CancellationToken);
 
@@ -120,8 +134,12 @@ public class ConcurrencyTests
         Task[] reading = Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
         {
             while (!done.IsCancellationRequested)
+            {
                 if (db.Read(() => !Equals(db.Scalar("SELECT COUNT(*) FROM a"), db.Scalar("SELECT COUNT(*) FROM b"))))
+                {
                     Interlocked.Increment(ref torn);
+                }
+            }
         }, TestContext.Current.CancellationToken)).ToArray();
 
         try

@@ -41,7 +41,10 @@ internal static class SnapshotFile
             using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
             {
                 using (var writer = new DataTableInstanceWriter(stream, leaveOpen: true))
+                {
                     writer.WriteAll(tables, sequence);
+                }
+
                 stream.Flush(flushToDisk: true);
             }
             File.Move(temp, path, overwrite: true);

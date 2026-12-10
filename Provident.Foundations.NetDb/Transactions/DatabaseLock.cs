@@ -25,7 +25,9 @@ internal sealed class DatabaseLock : IDisposable
     private void ThrowIfUnavailable()
     {
         if (Volatile.Read(ref unavailableReason) is Exception reason)
+        {
             throw new InvalidOperationException("The database is unavailable after a failure; dispose it and reopen it.", reason);
+        }
     }
 
     /// <summary>
@@ -104,7 +106,9 @@ internal sealed class DatabaseLock : IDisposable
     public void RequireNone(string operation)
     {
         if (HoldsAny)
+        {
             throw new InvalidOperationException($"{operation} cannot be called inside Database.Read or Database.Write.");
+        }
     }
 
     /// <summary>

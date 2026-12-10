@@ -68,7 +68,10 @@ internal sealed class SqlTokenReader
             {
                 int end = sql.IndexOf("*/", i + 2, StringComparison.Ordinal);
                 if (end < 0)
+                {
                     throw new FormatException($"Line {line}: Unterminated /* comment.");
+                }
+
                 i = end + 2;
                 line += sql.AsSpan(start, i - start).Count('\n');
                 continue;
@@ -80,27 +83,43 @@ internal sealed class SqlTokenReader
                 for (i++; ; i++)
                 {
                     if (i >= sql.Length)
+                    {
                         throw new FormatException($"Line {line}: Unterminated {c}{close}.");
+                    }
+
                     if (sql[i] == close)
                     {
                         if (!At(sql, i + 1, close))
+                        {
                             break;
+                        }
+
                         i++;
                     }
                 }
                 i++;
             }
             else if (c is '(' or ')' or ',' or ';')
+            {
                 i++;
+            }
             else if (c == ':' && At(sql, i + 1, ':'))
+            {
                 i += 2;
+            }
             else if (IsOperatorChar(c))
+            {
                 i += (c is '<' or '>' or '!' && At(sql, i + 1, '=')) || (c == '<' && At(sql, i + 1, '>')) || (c == '|' && At(sql, i + 1, '|')) ? 2 : 1;
+            }
             else
+            {
                 while (i < sql.Length && !char.IsWhiteSpace(sql[i]) && sql[i] is not ('(' or ')' or ',' or ';' or '[' or '"' or '\'')
                        && !(sql[i] == ':' && At(sql, i + 1, ':'))
                        && !(IsOperatorChar(sql[i]) && !(sql[i] is '+' or '-' && sql[i - 1] is 'e' or 'E' && (char.IsAsciiDigit(sql[start]) || sql[start] == '.'))))
+                {
                     i++;
+                }
+            }
 
             tokens.Add(sql[start..i]);
             lines.Add(line);
@@ -170,8 +189,13 @@ internal sealed class SqlTokenReader
     public bool Accept(params string[] words)
     {
         for (int k = 0; k < words.Length; k++)
+        {
             if (!PeekIs(words[k], k))
+            {
                 return false;
+            }
+        }
+
         position += words.Length;
         return true;
     }
@@ -186,8 +210,12 @@ internal sealed class SqlTokenReader
     public void Expect(params string[] words)
     {
         foreach (string word in words)
+        {
             if (!Accept(word))
+            {
                 throw Error(AtEnd ? $"Expected '{word}' but the statement ended." : $"Expected '{word}' but found '{Peek()}'.");
+            }
+        }
     }
 
     /// <summary>
@@ -210,12 +238,19 @@ internal sealed class SqlTokenReader
         {
             string token = Peek();
             if (token.Length == 0 || token is "(" or ")" or "," or ";" or "::" || token[0] is '\'' or '=' or '<' or '>' or '!' or '+' or '-' or '*' or '/' or '%' or '|')
+            {
                 throw Error(AtEnd ? "Expected a name but the statement ended." : $"Expected a name but found '{token}'.");
+            }
+
             position++;
             if (token[0] is '[' or '"')
+            {
                 parts.Add(Unquote(token));
+            }
             else
+            {
                 parts.AddRange(token.Split('.'));
+            }
         } while (parts[^1].Length == 0 || Peek().StartsWith('.'));
         parts.RemoveAll(part => part.Length == 0);
         return parts;
@@ -248,12 +283,22 @@ internal sealed class SqlTokenReader
     {
         var args = new List<string>();
         if (!Accept("("))
+        {
             return args;
+        }
+
         for (string token; (token = Next()) != ")";)
+        {
             if (token is "-" or "+")
+            {
                 args.Add(token == "-" ? "-" + Next() : Next());
+            }
             else if (token != ",")
+            {
                 args.Add(token);
+            }
+        }
+
         return args;
     }
 
@@ -268,7 +313,9 @@ internal sealed class SqlTokenReader
     {
         Expect("(");
         for (int depth = 1; depth > 0;)
+        {
             depth += Next() switch { "(" => 1, ")" => -1, _ => 0 };
+        }
     }
 
     /// <summary>
@@ -288,7 +335,9 @@ internal sealed class SqlTokenReader
         {
             names.Add(ReadName());
             if (!Accept("ASC"))
+            {
                 Accept("DESC");
+            }
         } while (Accept(","));
         Expect(")");
         return names.ToArray();
@@ -306,7 +355,10 @@ internal sealed class SqlTokenReader
     public string? ReadAlias()
     {
         if (Accept("AS"))
+        {
             return Peek().StartsWith('\'') ? Unquote(Next()) : ReadName();
+        }
+
         string token = Peek();
         bool name = token.Length > 0 && (token[0] is '[' or '"' || ((char.IsLetter(token[0]) || token[0] == '_') && !token.Contains('.')));
         return name && !Keywords.Contains(token) ? ReadName() : null;

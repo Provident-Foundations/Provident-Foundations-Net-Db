@@ -18,7 +18,9 @@ public sealed class AdoNetTests : IDisposable
     public void Dispose()
     {
         foreach (string file in new[] { path, path + ".log", path + ".tmp" })
+        {
             File.Delete(file);
+        }
     }
 
     /// <summary>
@@ -132,7 +134,10 @@ public sealed class AdoNetTests : IDisposable
         {
             var values = new List<int>();
             while (r.Read())
+            {
                 values.Add(r.GetInt32(0));
+            }
+
             return values;
         }
     }
@@ -315,11 +320,17 @@ public sealed class AdoNetTests : IDisposable
             Assert.False(single.NextResult());
         }
         using (NetDbDataReader schema = command.ExecuteReader(CommandBehavior.SchemaOnly))
+        {
             Assert.Equal((1, false), (schema.FieldCount, schema.HasRows));
+        }
+
         Assert.Throws<NotSupportedException>(() => new NetDbCommand("DELETE FROM t", connection).ExecuteReader(CommandBehavior.SchemaOnly));
 
         using (command.ExecuteReader(CommandBehavior.CloseConnection))
+        {
             Assert.Equal(ConnectionState.Open, connection.State);
+        }
+
         Assert.Equal(ConnectionState.Closed, connection.State);
         Assert.Equal(2, db.Scalar("SELECT COUNT(*) FROM t"));
     }

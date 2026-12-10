@@ -32,11 +32,17 @@ internal static class ScriptParser
         while (!sql.AtEnd)
         {
             if (sql.Accept(";") || sql.Accept("GO"))
+            {
                 continue;
+            }
+
             int line = sql.Line;
             if (sql.Accept("SET"))
+            {
                 SkipSet(sql);
+            }
             else
+            {
                 script.Add(
                     sql.Accept("SELECT") ? QueryParser.ParseSelect(sql, line)
                     : sql.Accept("INSERT") ? QueryParser.ParseInsert(sql, line)
@@ -50,6 +56,7 @@ internal static class ScriptParser
                     : sql.Accept("ALTER", "TABLE") ? DefinitionParser.ParseAlterTable(sql, line)
                     : sql.Accept("COMMENT", "ON") ? DefinitionParser.ParseComment(sql, line)
                     : throw sql.Error($"Unsupported statement starting with '{sql.Peek()}'."));
+            }
         }
         return script;
     }
@@ -63,11 +70,16 @@ internal static class ScriptParser
         while (!sql.AtEnd && !sql.PeekIs(";"))
         {
             if (sql.Accept("ON") || sql.Accept("OFF"))
+            {
                 return;
+            }
+
             if (sql.Accept("=") || sql.Accept("TO"))
             {
                 do
+                {
                     sql.Next();
+                }
                 while (sql.Accept(","));
                 return;
             }

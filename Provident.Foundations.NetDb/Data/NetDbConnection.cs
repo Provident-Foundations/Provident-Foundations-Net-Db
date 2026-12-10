@@ -17,9 +17,10 @@ namespace Provident.Foundations.NetDb.Data;
 /// </para>
 /// <para>
 /// Like other ADO.NET connections, a connection is for one thread at a time; the database behind it
-/// is thread-safe, so give each thread its own connection. Each command is one all-or-nothing
-/// write, or a read alongside other readers. Transactions spanning several commands are not
-/// supported yet: <see cref="DbConnection.BeginTransaction()"/> throws.
+/// is thread-safe, so give each thread its own connection. Each command is one write, or a read
+/// alongside other readers. See <see cref="ITransactionalDatabase"/> for write failure behavior.
+/// Transactions spanning several commands are not supported: <see cref="DbConnection.BeginTransaction()"/>
+/// throws.
 /// </para>
 /// </remarks>
 public sealed class NetDbConnection : DbConnection
@@ -74,7 +75,10 @@ public sealed class NetDbConnection : DbConnection
         set
         {
             if (State != ConnectionState.Closed)
+            {
                 throw new InvalidOperationException("The connection string cannot change while the connection is open.");
+            }
+
             connectionString = value ?? "";
             given = null;
         }
@@ -130,10 +134,14 @@ public sealed class NetDbConnection : DbConnection
     public override void Open()
     {
         if (open is not null)
+        {
             throw new InvalidOperationException("The connection is already open.");
+        }
 
         if (given is not null)
+        {
             open = given;
+        }
         else
         {
             NetDbConnectionStringBuilder source = Source();
@@ -144,11 +152,15 @@ public sealed class NetDbConnection : DbConnection
                 (open, release) = (database, database.Dispose);
             }
             else if (name.Length == 0)
+            {
                 throw new InvalidOperationException("The connection string needs a Data Source: a file, or :memory:.");
+            }
             else
             {
                 string key = source.Mode == NetDbOpenMode.Memory ? "memory:" + name : "file:" + Path.GetFullPath(name);
-                open = SharedDatabases.Acquire(key, () => source.Mode == NetDbOpenMode.Memory ? new Provident.Foundations.NetDb.Database() : new Provident.Foundations.NetDb.Database(name));
+                open = SharedDatabases.Acquire(key, () => source.Mode == NetDbOpenMode.Memory
+                    ? new Provident.Foundations.NetDb.Database()
+                    : new Provident.Foundations.NetDb.Database(name));
                 release = () => SharedDatabases.Release(key);
             }
         }
@@ -162,7 +174,10 @@ public sealed class NetDbConnection : DbConnection
     public override void Close()
     {
         if (open is null)
+        {
             return;
+        }
+
         Action? leave = release;
         (open, release) = (null, null);
         leave?.Invoke();
@@ -179,7 +194,9 @@ public sealed class NetDbConnection : DbConnection
     public override void ChangeDatabase(string databaseName)
     {
         if (!databaseName.Equals("main", StringComparison.OrdinalIgnoreCase))
+        {
             throw new NotSupportedException("A NetDb connection reaches one database, main; open another connection for another database.");
+        }
     }
 
     /// <summary>
@@ -223,7 +240,10 @@ public sealed class NetDbConnection : DbConnection
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             Close();
+        }
+
         base.Dispose(disposing);
     }
 

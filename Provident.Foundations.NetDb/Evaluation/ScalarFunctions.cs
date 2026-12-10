@@ -34,8 +34,13 @@ internal static class ScalarFunctions
                 return g =>
                 {
                     foreach (Evaluator arg in args)
+                    {
                         if (arg(g) is { } value)
+                        {
                             return value;
+                        }
+                    }
+
                     return null;
                 };
             case "NULLIF" when n == 2:
@@ -65,15 +70,25 @@ internal static class ScalarFunctions
 
         Func<object[], object?>? body = Strict(name, n);
         if (body is null)
+        {
             return null;
+        }
+
         return g =>
         {
             var values = new object[n];
             for (int i = 0; i < n; i++)
+            {
                 if (args[i](g) is { } value)
+                {
                     values[i] = value;
+                }
                 else
+                {
                     return null;
+                }
+            }
+
             return body(values);
         };
     }

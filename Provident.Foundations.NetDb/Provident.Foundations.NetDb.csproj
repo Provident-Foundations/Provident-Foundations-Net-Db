@@ -8,6 +8,33 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <Platforms>AnyCPU;x64</Platforms>
+	  <Features>runtime-async=on</Features>
+	  <AssemblyTitle>Provident Foundations NET Database</AssemblyTitle>
+	  <Title>Provident Foundations NET Database</Title>
+	  <Version>0.9.1.0</Version>
+	  <Authors>Sam Jones</Authors>
+	  <Company>Provident Foundations</Company>
+	  <Product>Provident Foundations NET Database</Product>
+	  <Description>Provides an engine for an in-memory, single user, relational database.</Description>
+	  <Copyright>Copyright © 2026 by Provident Foundations.  All rights reserved.</Copyright>
+	  <RepositoryUrl>https://github.com/gpburdell74/Provident-Foundations-Net-Db</RepositoryUrl>
+	  <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
   </PropertyGroup>
 
   <ItemGroup>

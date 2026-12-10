@@ -38,11 +38,16 @@ internal static class QueryParser
     {
         bool distinct = sql.Accept("DISTINCT");
         if (!distinct)
+        {
             sql.Accept("ALL");
+        }
+
         SqlExpression? limit = sql.Accept("TOP") ? ExpressionParser.ParseTerm(sql) : null;
         List<SelectItem> items = ParseList(sql);
         if (!sql.AtEnd && !(sql.Peek() is ")" or ";" || ListEnd.Contains(sql.Peek())))
+        {
             throw sql.Error($"Expected ',' or FROM but found '{sql.Peek()}'.");
+        }
 
         string? table = null, alias = null;
         if (sql.Accept("FROM"))
@@ -50,49 +55,75 @@ internal static class QueryParser
             table = sql.ReadName();
             alias = sql.ReadAlias();
             if (sql.Accept("WITH"))
+            {
                 sql.SkipGroup();
+            }
+
             if (sql.PeekIs(",") || JoinWords.Any(word => sql.PeekIs(word)))
+            {
                 throw sql.Error("Joins are not supported yet.");
+            }
         }
 
         SqlExpression? where = sql.Accept("WHERE") ? ExpressionParser.Parse(sql) : null;
         var groupBy = new List<SqlExpression>();
         if (sql.Accept("GROUP", "BY"))
+        {
             do
+            {
                 groupBy.Add(ExpressionParser.Parse(sql));
+            }
             while (sql.Accept(","));
+        }
+
         SqlExpression? having = sql.Accept("HAVING") ? ExpressionParser.Parse(sql, aggregates: true) : null;
         var order = new List<OrderItem>();
         if (sql.Accept("ORDER", "BY"))
+        {
             do
             {
                 SqlExpression value = ExpressionParser.Parse(sql, aggregates: true);
                 bool descending = sql.Accept("DESC");
                 if (!descending)
+                {
                     sql.Accept("ASC");
+                }
+
                 bool nullsFirst = sql.Accept("NULLS", "FIRST") || (!sql.Accept("NULLS", "LAST") && !descending);
                 order.Add(new OrderItem(value, descending, nullsFirst));
             } while (sql.Accept(","));
+        }
 
         SqlExpression? offset = null;
         if (sql.Accept("LIMIT"))
         {
             limit = limit is null ? ExpressionParser.ParseTerm(sql) : throw sql.Error("Use TOP or LIMIT, not both.");
             if (sql.Accept("OFFSET"))
+            {
                 offset = ExpressionParser.ParseTerm(sql);
+            }
         }
         else if (sql.Accept("OFFSET"))
         {
             offset = ExpressionParser.ParseTerm(sql);
             if (!sql.Accept("ROWS"))
+            {
                 sql.Accept("ROW");
+            }
+
             if (sql.Accept("FETCH"))
             {
                 if (!sql.Accept("NEXT"))
+                {
                     sql.Expect("FIRST");
+                }
+
                 limit = limit is null ? ExpressionParser.ParseTerm(sql) : throw sql.Error("Use TOP or FETCH, not both.");
                 if (!sql.Accept("ROWS"))
+                {
                     sql.Expect("ROW");
+                }
+
                 sql.Expect("ONLY");
             }
         }
@@ -133,18 +164,24 @@ internal static class QueryParser
         var rows = new List<IReadOnlyList<SqlExpression?>>();
         SelectStatement? select = null;
         if (sql.Accept("DEFAULT", "VALUES"))
+        {
             rows.Add([]);
+        }
         else if (sql.Accept("VALUES"))
+        {
             do
             {
                 sql.Expect("(");
                 var values = new List<SqlExpression?>();
                 do
+                {
                     values.Add(sql.Accept("DEFAULT") ? null : ExpressionParser.Parse(sql));
+                }
                 while (sql.Accept(","));
                 sql.Expect(")");
                 rows.Add(values);
             } while (sql.Accept(","));
+        }
         else
         {
             bool nested = sql.Accept("(");
@@ -152,7 +189,9 @@ internal static class QueryParser
             sql.Expect("SELECT");
             select = ParseSelect(sql, at);
             if (nested)
+            {
                 sql.Expect(")");
+            }
         }
 
         return new InsertStatement(line, table) { Columns = columns, Rows = rows, Select = select, Output = ParseReturning(sql, output) };
@@ -183,7 +222,10 @@ internal static class QueryParser
         } while (sql.Accept(","));
         List<SelectItem>? output = sql.Accept("OUTPUT") ? ParseList(sql) : null;
         if (sql.PeekIs("FROM"))
+        {
             throw sql.Error("UPDATE ... FROM is not supported yet.");
+        }
+
         SqlExpression? where = sql.Accept("WHERE") ? ExpressionParser.Parse(sql) : null;
         return new UpdateStatement(line, table) { Alias = alias, Sets = sets, Where = where, Output = ParseReturning(sql, output) };
     }
@@ -244,7 +286,9 @@ internal static class QueryParser
             int line = sql.Line;
             string token = sql.Peek();
             if (sql.Accept("*"))
+            {
                 items.Add(new SelectItem(new ColumnReference(line, null, "*"), null));
+            }
             else if (sql.PeekIs("*", 1) && token.Length > 1 && token[^1] == '.' && !char.IsAsciiDigit(token[0]) && !SqlTokenReader.IsQuoted(token))
             {
                 sql.Next();

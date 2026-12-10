@@ -20,8 +20,7 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
     public long CheckpointLogSize { get; set; } = 16 << 20;
 
     /// <summary>
-    /// Runs <paramref name="body"/> while holding the write lock, all or nothing, or inside the
-    /// write this thread already holds.
+    /// Runs <paramref name="body"/> under the write lock, or joins the write this thread already holds.
     /// </summary>
     /// <typeparam name="T">
     /// What <paramref name="body"/> returns.
@@ -34,14 +33,22 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
     /// This thread holds the read lock, which cannot be raised to a write lock.
     /// </exception>
     /// <exception cref="AggregateException">
-    /// <paramref name="body"/> failed and undoing it failed too; the database may be inconsistent.
+    /// The operation and its rollback both failed; the database is unavailable.
+    /// </exception>
+    /// <exception cref="DatabaseCommitException">
+    /// The write committed but post-commit processing failed, or its persistence outcome is unknown.
     /// </exception>
     public T Write<T>(Func<T> body)
     {
         if (gate.HoldsWrite)
+        {
             return body();
+        }
+
         if (gate.HoldsRead)
+        {
             throw new InvalidOperationException("Cannot write inside Database.Read; do the whole operation in Write.");
+        }
 
         gate.EnterWrite();
         try
@@ -95,12 +102,17 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
             try
             {
                 if (store.FileName is not null && store.LogLength > CheckpointLogSize)
+                {
                     store.Save(catalog.Set);
+                }
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
             {
                 if (failure is StorageStateException)
+                {
                     gate.MarkUnavailable(failure);
+                }
+
                 checkpointFailed(failure);
             }
             catch (Exception failure)

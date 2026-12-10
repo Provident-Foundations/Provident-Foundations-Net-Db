@@ -51,7 +51,10 @@ internal sealed record ColumnScope(DataTable? Table, string? Alias = null, bool 
     public (IEnumerable<DataColumn> Columns, bool Before) Expand(ColumnReference star)
     {
         if (Table is null)
+        {
             throw new FormatException($"Line {star.Line}: * needs a FROM clause.");
+        }
+
         return (Table.Columns.Cast<DataColumn>(), Check(star.Qualifier));
     }
 
@@ -81,9 +84,15 @@ internal sealed record ColumnScope(DataTable? Table, string? Alias = null, bool 
     private bool Check(string? qualifier)
     {
         if (qualifier is null)
+        {
             return false;
+        }
+
         if (Pseudo && qualifier.Equals("DELETED", StringComparison.OrdinalIgnoreCase))
+        {
             return true;
+        }
+
         bool known = qualifier.Equals(Alias, StringComparison.OrdinalIgnoreCase)
                      || qualifier.Equals(Table!.TableName, StringComparison.OrdinalIgnoreCase)
                      || (Pseudo && qualifier.Equals("INSERTED", StringComparison.OrdinalIgnoreCase));

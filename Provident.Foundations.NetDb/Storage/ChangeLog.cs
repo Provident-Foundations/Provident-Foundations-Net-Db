@@ -34,7 +34,10 @@ internal sealed class ChangeLog : IDisposable
     {
         uint c = (uint)n;
         for (int k = 0; k < 8; k++)
+        {
             c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+        }
+
         return c;
     }).ToArray();
 
@@ -70,9 +73,9 @@ internal sealed class ChangeLog : IDisposable
     public long DiscardedTailBytes { get; private set; }
 
     /// <summary>
-    /// True to force each record to the disk itself before the write is accepted, which survives a
-    /// power failure but costs a disk flush per write; false to hand it to the operating system,
-    /// which survives a crash of the process.
+    /// Gets or sets whether to request a disk flush for each record before the write is accepted.
+    /// When false, records are flushed to the operating system without requesting a disk flush.
+    /// Actual power-loss durability depends on the operating system and storage hardware.
     /// </summary>
     public bool SyncToDisk { get; set; }
 
@@ -95,19 +98,30 @@ internal sealed class ChangeLog : IDisposable
         {
             int length = BinaryPrimitives.ReadInt32LittleEndian(header);
             if (length < 12)
+            {
                 throw new InvalidDataException($"Invalid change-log record length at offset {good}.");
+            }
+
             if (length > file.Length - file.Position)
+            {
                 break;
+            }
+
             byte[] payload = new byte[length];
             file.ReadExactly(payload);
             if (Crc32(payload) != BinaryPrimitives.ReadUInt32LittleEndian(header[4..]))
+            {
                 throw new InvalidDataException($"Change-log checksum mismatch at offset {good}; the log was not modified.");
+            }
 
             long sequence = BinaryPrimitives.ReadInt64LittleEndian(payload);
             if (sequence > Sequence)
             {
                 if (sequence != Sequence + 1)
+                {
                     throw new InvalidDataException($"Change-log record {sequence} follows record {Sequence}; some are missing.");
+                }
+
                 using var reader = new DataTableInstanceReader(new MemoryStream(payload));
                 reader.ApplyChanges(set);
                 Sequence = sequence;
@@ -116,7 +130,10 @@ internal sealed class ChangeLog : IDisposable
         }
         DiscardedTailBytes = file.Length - good;
         if (DiscardedTailBytes > 0)
+        {
             file.SetLength(good);
+        }
+
         file.Position = good;
     }
 
@@ -131,7 +148,10 @@ internal sealed class ChangeLog : IDisposable
     {
         var buffer = new MemoryStream();
         using (var writer = new DataTableInstanceWriter(buffer, leaveOpen: true))
+        {
             writer.WriteChanges(Sequence + 1, rows);
+        }
+
         ReadOnlySpan<byte> payload = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
         Span<byte> header = stackalloc byte[8];
         BinaryPrimitives.WriteInt32LittleEndian(header, payload.Length);
@@ -187,7 +207,10 @@ internal sealed class ChangeLog : IDisposable
     {
         uint crc = 0xFFFFFFFF;
         foreach (byte b in data)
+        {
             crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        }
+
         return ~crc;
     }
 }

@@ -9,7 +9,7 @@ namespace Provident.Foundations.NetDb.Data;
 /// </summary>
 /// <remarks>
 /// <code>
-/// Data Source=orders.fakedb                  a file, created if missing, shared within the process
+/// Data Source=orders.netdb                   a file, created if missing, shared within the process
 /// Data Source=:memory:                       a private database in memory, gone when the connection closes
 /// Data Source=scratch;Mode=Memory            a database in memory, shared by name while any connection is open
 /// </code>
@@ -91,9 +91,13 @@ public sealed class NetDbConnectionStringBuilder : DbConnectionStringBuilder
         {
             string key = Canonical(keyword);
             if (value is null)
+            {
                 base.Remove(key);
+            }
             else
+            {
                 base[key] = key == ModeKeyword ? ParseMode(value).ToString() : Convert.ToString(value, CultureInfo.InvariantCulture)!;
+            }
         }
     }
 

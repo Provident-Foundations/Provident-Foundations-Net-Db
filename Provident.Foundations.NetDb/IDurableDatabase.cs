@@ -4,9 +4,10 @@ namespace Provident.Foundations.NetDb;
 /// Keeps a database in a file: checkpoints, backups and how carefully writes reach the disk.
 /// </summary>
 /// <remarks>
-/// A database kept in a file survives a crash without losing a committed write. Each write that
-/// changes rows appends them to a change log, <c>FileName.log</c>, before it is accepted; a write
-/// that changes the schema saves the whole file instead. A checkpoint saves the whole file and
+/// A file-backed database records committed writes in a snapshot or change log for recovery after
+/// a process crash. Power-loss durability also depends on <see cref="SyncToDisk"/> and the storage
+/// system. Each write that changes rows appends them to <c>FileName.log</c> before it is accepted;
+/// a write that changes the schema saves the whole file instead. A checkpoint saves the whole file and
 /// empties the log: one runs every <see cref="CheckpointInterval"/> while there are logged changes,
 /// whenever the log grows past <see cref="CheckpointLogSize"/>, when the database is disposed, and at
 /// <see cref="Checkpoint"/>. Opening replays the log over the file. Files are written beside their
@@ -25,21 +26,23 @@ public interface IDurableDatabase
     string? FileName { get; }
 
     /// <summary>
-    /// How long logged changes may wait before a checkpoint saves them; zero or less for never
-    /// (they are still safe in the log). One minute unless changed. No effect in memory alone.
+    /// Gets or sets the interval between automatic checkpoint attempts. A value of zero or less
+    /// disables the timer. The default is one minute for file-backed databases and zero for
+    /// in-memory databases.
     /// </summary>
     TimeSpan CheckpointInterval { get; set; }
 
     /// <summary>
-    /// The size in bytes past which the change log is checkpointed at the end of a write; 16 MiB
-    /// unless changed. Zero checkpoints after every write.
+    /// Gets or sets the log size, in bytes, above which a checkpoint is attempted after a write.
+    /// The default is 16 MiB. Zero attempts a checkpoint after a write if the log is nonempty.
     /// </summary>
     long CheckpointLogSize { get; set; }
 
     /// <summary>
-    /// True to force each write's log record to the disk before the write returns, which survives a
-    /// power failure but costs a disk flush per write; false (the default) to hand it to the
-    /// operating system, which survives a crash of the process.
+    /// Gets or sets whether to request a disk flush for each log write. When <see langword="false"/>
+    /// (the default), log data is flushed to the operating system but can be lost on power failure.
+    /// When <see langword="true"/>, a disk flush is requested before the write returns; its durability
+    /// still depends on the operating system and storage hardware.
     /// </summary>
     bool SyncToDisk { get; set; }
 
@@ -48,8 +51,9 @@ public interface IDurableDatabase
     /// so the tables stay still.
     /// </summary>
     /// <remarks>
-    /// Checkpoints also happen by themselves (see <see cref="CheckpointInterval"/>); calling this
-    /// only makes the file whole sooner, since committed changes are already safe in the log.
+    /// Checkpoints are also attempted automatically; see <see cref="CheckpointInterval"/> and
+    /// <see cref="CheckpointLogSize"/>. Committed changes may already be included in the snapshot
+    /// or remain in the log until a checkpoint succeeds.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// The database has no file, or this thread is inside a read or write.

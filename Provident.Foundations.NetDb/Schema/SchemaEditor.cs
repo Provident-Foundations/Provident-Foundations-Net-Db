@@ -8,8 +8,9 @@ namespace Provident.Foundations.NetDb.Schema;
 /// Reads and changes the schema, recording how to undo each change.
 /// </summary>
 /// <remarks>
-/// The editor takes no locks: its callers run it inside a write (or, to read, inside a read), and
-/// the write accepts or undoes everything it did. See <see cref="IDatabaseSchema"/> for the rules.
+/// The editor takes no locks: callers run changes inside a write and reads inside a read or write.
+/// The tracker records undo actions; see <see cref="ITransactionalDatabase"/> for failure behavior.
+/// See <see cref="IDatabaseSchema"/> for schema operations.
 /// </remarks>
 /// <param name="catalog">The tables.</param>
 /// <param name="tracker">Records each change and how to undo it.</param>
@@ -26,9 +27,14 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     public void Add(DataTable table)
     {
         if (table.DataSet is not null)
+        {
             throw new ArgumentException($"Table '{table.TableName}' already belongs to a DataSet.", nameof(table));
+        }
+
         if (catalog.Find(table.TableName) is not null)
+        {
             throw new InvalidOperationException($"Table '{table.TableName}' already exists.");
+        }
 
         tracker.Do(() => catalog.Set.Tables.Add(table), () =>
         {
@@ -43,7 +49,9 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     public void Clear()
     {
         foreach (string table in catalog.Tables.Select(t => t.TableName).ToList())
+        {
             DropTable(table, cascade: true);
+        }
     }
 
     /// <inheritdoc/>
@@ -52,14 +60,22 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataTable t = catalog.Get(table);
         List<ForeignKeyConstraint> referencing = catalog.ForeignKeys().Where(fk => fk.RelatedTable == t && fk.Table != t).ToList();
         if (referencing.Count > 0 && !cascade)
+        {
             throw new InvalidOperationException(
                 $"Table '{t.TableName}' is referenced by foreign key '{referencing[0].ConstraintName}' on table '{referencing[0].Table!.TableName}'.");
+        }
 
         // .NET will not remove a table that any foreign key touches, in either direction.
         foreach (ForeignKeyConstraint fk in referencing)
+        {
             RemoveConstraint(fk.Table!, fk);
+        }
+
         foreach (ForeignKeyConstraint fk in t.Constraints.OfType<ForeignKeyConstraint>().Where(fk => fk.RelatedTable != t).ToList())
+        {
             RemoveConstraint(t, fk);
+        }
+
         tracker.Do(() => catalog.Set.Tables.Remove(t), () => catalog.Set.Tables.Add(t));
         tracker.AfterCommit(() => tracker.Unwatch(t));
     }
@@ -69,7 +85,10 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     {
         DataTable t = catalog.Get(table);
         if (catalog.Find(newName) is { } other && other != t)
+        {
             throw new InvalidOperationException($"Table '{other.TableName}' already exists.");
+        }
+
         string oldName = t.TableName;
         tracker.Do(() => t.TableName = newName, () => t.TableName = oldName);
     }
@@ -79,12 +98,20 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     {
         DataTable t = catalog.Get(table);
         if (column.Table is not null)
+        {
             throw new ArgumentException($"Column '{column.ColumnName}' already belongs to table '{column.Table.TableName}'.", nameof(column));
+        }
+
         if (t.FindColumn(column.ColumnName) is not null)
+        {
             throw new InvalidOperationException($"Column '{column.ColumnName}' already exists in table '{t.TableName}'.");
+        }
+
         if (!column.AllowDBNull && !column.AutoIncrement && column.DefaultValue is DBNull && t.LiveRows().Any())
+        {
             throw new InvalidOperationException(
                 $"Column '{column.ColumnName}' is NOT NULL with no default, and table '{t.TableName}' already has rows.");
+        }
 
         // .NET leaves an added identity column empty in existing rows, so fill it before the null rule applies.
         bool allowNull = column.AllowDBNull;
@@ -130,10 +157,15 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataTable t = catalog.Get(table);
         DataColumn c = t.ColumnNamed(column);
         if (t.FindColumn(newName) is { } other && other != c)
+        {
             throw new InvalidOperationException($"Column '{other.ColumnName}' already exists in table '{t.TableName}'.");
+        }
 
         foreach ((string key, _, string[] columns) in t.PlainIndexes().ToList())
+        {
             SetIndex(t, key, columns.Select(n => n.Equals(c.ColumnName, StringComparison.OrdinalIgnoreCase) ? newName : n).ToArray());
+        }
+
         string oldName = c.ColumnName;
         tracker.Do(() => c.ColumnName = newName, () => c.ColumnName = oldName);
     }
@@ -149,20 +181,27 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         {
             RequireUnused(c, "given a new type");
             if (c.AutoIncrement && Type.GetTypeCode(type) is not (TypeCode.Int16 or TypeCode.Int32 or TypeCode.Int64 or TypeCode.Byte))
+            {
                 throw new InvalidOperationException($"Identity column '{c.ColumnName}' must stay an integer type.");
+            }
         }
 
         object defaultValue = ColumnValues.Convert(c.DefaultValue, type, maxLength, $"The default of column '{c.ColumnName}'");
         List<DataRow> rows = t.LiveRows().ToList();
         var values = new object[rows.Count];
         for (int r = 0; r < values.Length; r++)
+        {
             values[r] = ColumnValues.Convert(rows[r][c], type, maxLength, $"Row {r} of column '{c.ColumnName}'");
+        }
 
         if (!retype)
         {
             int oldMaxLength = c.MaxLength;
             if (type == typeof(string))
+            {
                 tracker.Do(() => c.MaxLength = maxLength, () => c.MaxLength = oldMaxLength);
+            }
+
             return;
         }
 
@@ -187,15 +226,26 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
             Prefix = c.Prefix,
         };
         if (c.Caption != c.ColumnName)
+        {
             replacement.Caption = c.Caption;
+        }
+
         if (type == typeof(DateTime) && c.DataType == typeof(DateTime))
+        {
             replacement.DateTimeMode = c.DateTimeMode;
+        }
+
         foreach (object key in c.ExtendedProperties.Keys)
+        {
             replacement.ExtendedProperties[key] = c.ExtendedProperties[key];
+        }
 
         tracker.Do(() => t.Columns.Add(replacement), () => t.Columns.Remove(replacement));
         for (int r = 0; r < values.Length; r++)
+        {
             rows[r][replacement] = values[r];
+        }
+
         RemoveColumn(t, c);
         // The rename is undone first, so the old column can return under its own name.
         tracker.Do(() =>
@@ -213,9 +263,15 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataTable t = catalog.Get(table);
         DataColumn c = t.ColumnNamed(column);
         if (allowNull && t.PrimaryKey.Contains(c))
+        {
             throw new InvalidOperationException($"Column '{c.ColumnName}' is in the primary key and cannot allow nulls.");
+        }
+
         if (!allowNull && t.LiveRows().Any(row => row[c] is DBNull))
+        {
             throw new InvalidOperationException($"Column '{c.ColumnName}' of table '{t.TableName}' holds nulls.");
+        }
+
         bool old = c.AllowDBNull;
         tracker.Do(() => c.AllowDBNull = allowNull, () => c.AllowDBNull = old);
     }
@@ -227,7 +283,10 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataColumn c = t.ColumnNamed(column);
         object converted = ColumnValues.Convert(value ?? DBNull.Value, c.DataType, c.MaxLength, $"The default of column '{c.ColumnName}'");
         if (c.AutoIncrement && converted is not DBNull)
+        {
             throw new InvalidOperationException($"Identity column '{c.ColumnName}' cannot have a default.");
+        }
+
         object old = c.DefaultValue;
         tracker.Do(() => c.DefaultValue = converted, () => c.DefaultValue = old);
     }
@@ -238,10 +297,15 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataTable t = catalog.Get(table);
         DataColumn[] key = t.ColumnsNamed(columns);
         if (t.PrimaryKey.Length > 0)
+        {
             throw new InvalidOperationException(
                 $"Table '{t.TableName}' already has primary key '{t.Constraints.OfType<UniqueConstraint>().First(u => u.IsPrimaryKey).ConstraintName}'.");
+        }
+
         if (key.FirstOrDefault(c => t.LiveRows().Any(row => row[c] is DBNull)) is { } nullable)
+        {
             throw new InvalidOperationException($"Column '{nullable.ColumnName}' of table '{t.TableName}' holds nulls.");
+        }
 
         var constraint = new UniqueConstraint(t.NewKeyName(name, t.TableName + "_pkey"), key, isPrimaryKey: true);
         // A primary key makes its columns NOT NULL; undoing it must make them nullable again if they were.
@@ -249,7 +313,9 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         tracker.Do(() => { }, () =>
         {
             for (int k = 0; k < key.Length; k++)
+            {
                 key[k].AllowDBNull = allowNull[k];
+            }
         });
         AddConstraint(t, constraint);
         return constraint;
@@ -261,7 +327,9 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataTable t = catalog.Get(table);
         DataColumn[] key = t.ColumnsNamed(columns);
         if (t.Constraints.OfType<UniqueConstraint>().FirstOrDefault(u => u.Columns.SameAs(key)) is { } existing)
+        {
             throw new InvalidOperationException($"Columns ({key.Names()}) of table '{t.TableName}' already form key '{existing.ConstraintName}'.");
+        }
 
         var constraint = new UniqueConstraint(t.NewKeyName(name, $"{t.TableName}_{string.Join('_', key.Select(c => c.ColumnName))}_key"), key);
         AddConstraint(t, constraint);
@@ -278,15 +346,24 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
             : parent.PrimaryKey.Length > 0 ? parent.PrimaryKey
             : throw new InvalidOperationException($"Table '{parent.TableName}' has no primary key; name the referenced columns.");
         if (childKey.Length != parentKey.Length)
+        {
             throw new InvalidOperationException(
                 $"Foreign key ({childKey.Names()}) has {childKey.Length} columns but ({parentKey.Names()}) has {parentKey.Length}.");
+        }
+
         for (int k = 0; k < childKey.Length; k++)
+        {
             if (childKey[k].DataType != parentKey[k].DataType)
+            {
                 throw new InvalidOperationException(
                     $"Column '{childKey[k].ColumnName}' ({childKey[k].DataType.Name}) cannot reference '{parentKey[k].ColumnName}' ({parentKey[k].DataType.Name}).");
+            }
+        }
         // .NET would quietly make the parent columns unique; SQL requires that they already are.
         if (!parent.Constraints.OfType<UniqueConstraint>().Any(u => u.Columns.SameAs(parentKey)))
+        {
             throw new InvalidOperationException($"Columns ({parentKey.Names()}) of table '{parent.TableName}' are not a primary key or unique key.");
+        }
 
         string fkName = child.NewKeyName(name, $"{child.TableName}_{string.Join('_', childKey.Select(c => c.ColumnName))}_fkey");
         // .NET's default delete and update rules are Cascade; SQL's default is NO ACTION, so both are always set.
@@ -308,8 +385,11 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
                                 ?? throw new InvalidOperationException($"Table '{t.TableName}' has no constraint '{name}'.");
         if (constraint is UniqueConstraint unique
             && catalog.ForeignKeys().FirstOrDefault(fk => fk.RelatedTable == t && fk.RelatedColumns.SameAs(unique.Columns)) is { } fk)
+        {
             throw new InvalidOperationException(
                 $"Key '{unique.ConstraintName}' is referenced by foreign key '{fk.ConstraintName}' on table '{fk.Table!.TableName}'.");
+        }
+
         RemoveConstraint(t, constraint);
     }
 
@@ -332,15 +412,24 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     {
         DataTable[] owners = catalog.IndexOwners(name, table);
         if (owners.Length == 0)
+        {
             throw new InvalidOperationException($"Index '{name}' does not exist.");
+        }
+
         if (owners.Length > 1)
+        {
             throw new InvalidOperationException($"Index '{name}' exists in tables {string.Join(", ", owners.Select(o => $"'{o.TableName}'"))}; name the table.");
+        }
 
         DataTable t = owners[0];
         if (t.PlainIndexes().FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { Key: { } key })
+        {
             SetIndex(t, key, null);
+        }
         else
+        {
             DropConstraint(t.TableName, name);
+        }
     }
 
     /// <inheritdoc/>
@@ -383,9 +472,13 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     private static void RemoveNow(DataTable table, Constraint constraint)
     {
         if (constraint is UniqueConstraint { IsPrimaryKey: true })
+        {
             table.PrimaryKey = null;
+        }
         else
+        {
             table.Constraints.Remove(constraint);
+        }
     }
 
     /// <summary>
@@ -434,9 +527,13 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         void Put(object? value)
         {
             if (value is null)
+            {
                 table.ExtendedProperties.Remove(key);
+            }
             else
+            {
                 table.ExtendedProperties[key] = value;
+            }
         }
     }
 
@@ -451,10 +548,16 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     {
         column.DefaultValue = DBNull.Value;
         if (column.DataType == typeof(string))
+        {
             column.MaxLength = -1;
+        }
+
         column.DataType = type;
         if (type == typeof(string))
+        {
             column.MaxLength = maxLength;
+        }
+
         column.DefaultValue = defaultValue;
     }
 
@@ -479,6 +582,8 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
             : !t.Columns.CanRemove(column) ? "an expression column"
             : null;
         if (user is not null)
+        {
             throw new InvalidOperationException($"Column '{column.ColumnName}' of table '{t.TableName}' cannot be {change}: {user} uses it.");
+        }
     }
 }

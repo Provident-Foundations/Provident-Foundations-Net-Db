@@ -33,11 +33,17 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
         foreach (ColumnDefinition definition in s.Columns)
         {
             if (created.FindColumn(definition.Name) is not null)
+            {
                 throw new InvalidOperationException($"Column '{definition.Name}' appears twice in table '{s.Name}'.");
+            }
+
             created.Columns.Add(NewColumn(definition));
         }
         if (s.IfNotExists && catalog.Find(s.Name) is not null)
+        {
             return;
+        }
+
         schema.Add(created);
         AddKeys(s.Name, s.Keys);
     }
@@ -56,7 +62,10 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
             if (catalog.Find(name) is not { } t)
             {
                 if (s.IfExists)
+                {
                     continue;
+                }
+
                 throw new InvalidOperationException($"Table '{name}' does not exist.");
             }
             bool referencedOnlyByListed = catalog.ForeignKeys().Where(fk => fk.RelatedTable == t)
@@ -73,7 +82,9 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     {
         table = catalog.Get(s.Table).TableName;
         foreach (AlterTableAction action in s.Actions)
+        {
             action.Accept(this);
+        }
     }
 
     /// <summary>
@@ -83,7 +94,10 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     public void CreateIndex(CreateIndexStatement s)
     {
         if (s.IfNotExists && s.Name is not null && catalog.IndexOwners(s.Name, s.Table).Length > 0)
+        {
             return;
+        }
+
         schema.CreateIndex(s.Name, s.Table, s.Unique, [.. s.Columns]);
     }
 
@@ -94,7 +108,10 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     public void DropIndex(DropIndexStatement s)
     {
         if (s.IfExists && catalog.IndexOwners(s.Name, s.Table).Length == 0)
+        {
             return;
+        }
+
         schema.DropIndex(s.Name, s.Table);
     }
 
@@ -106,7 +123,9 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     {
         DataTable t = catalog.Get(s.Table);
         if (s.Column is not null)
+        {
             t.ColumnNamed(s.Column);
+        }
     }
 
     /// <inheritdoc/>
@@ -125,11 +144,18 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
         DataTable t = catalog.Get(table);
         bool isColumn = action.Target == DropTarget.Column || (action.Target == DropTarget.Either && t.FindColumn(action.Name) is not null);
         if (action.IfExists && (isColumn ? (object?)t.FindColumn(action.Name) : t.FindConstraint(action.Name)) is null)
+        {
             return;
+        }
+
         if (isColumn)
+        {
             schema.DropColumn(table, action.Name);
+        }
         else
+        {
             schema.DropConstraint(table, action.Name);
+        }
     }
 
     /// <inheritdoc/>
@@ -138,7 +164,9 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
         string column = catalog.Get(table).ColumnNamed(action.Column).ColumnName;
         schema.ChangeColumnType(table, column, action.Type.ClrType, action.Type.MaxLength);
         if (action.AllowNull is { } allowNull)
+        {
             schema.SetColumnNullable(table, column, allowNull);
+        }
     }
 
     /// <inheritdoc/>
@@ -164,7 +192,9 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
         DataTable t = catalog.Get(table);
         DataColumn c = t.ColumnNamed(definition.Name);
         if (definition.Identity != c.AutoIncrement)
+        {
             throw new InvalidOperationException($"MODIFY cannot add or remove IDENTITY on column '{c.ColumnName}'.");
+        }
 
         string column = c.ColumnName;
         schema.ChangeColumnType(table, column, definition.Type.ClrType, definition.Type.MaxLength);
@@ -203,7 +233,9 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     {
         table = tableName;
         foreach (KeyDefinition key in keys)
+        {
             key.Accept(this);
+        }
     }
 
     /// <summary>
@@ -221,7 +253,10 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
         Type type = definition.Type.ClrType;
         var column = new DataColumn(definition.Name, type) { AllowDBNull = definition.AllowNull };
         if (type == typeof(string))
+        {
             column.MaxLength = definition.Type.MaxLength;
+        }
+
         if (definition.Identity)
         {
             column.AutoIncrement = true;
@@ -232,7 +267,10 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
             }
         }
         if (definition.Default is { } raw && ColumnDefaults.Convert(raw, type, definition.Line) is var value and not DBNull)
+        {
             column.DefaultValue = value;
+        }
+
         return column;
     }
 }

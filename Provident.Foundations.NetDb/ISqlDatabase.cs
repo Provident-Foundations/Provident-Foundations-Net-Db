@@ -52,7 +52,8 @@ public interface ISqlDatabase
     /// a bare <c>DROP name</c> drops the column of that name if there is one, otherwise the constraint.
     /// The SQL Server form <c>ALTER COLUMN c type</c> without <c>NOT NULL</c> makes the column nullable,
     /// as SQL Server does; so does <c>MODIFY</c>, except for primary key columns.
-    /// The script is one write: a failure anywhere leaves the database untouched.
+    /// The script is one write. Failures before persistence are rolled back when possible; see
+    /// <see cref="ITransactionalDatabase.Write{T}"/> for committed or uncertain failure outcomes.
     /// Without a column list, INSERT fills every column, or every column but the identity when it
     /// gives one value fewer. An identity column also accepts a value given for it. Each row is
     /// checked against the keys as it changes, as PostgreSQL does, so <c>UPDATE t SET id = id + 1</c>
@@ -111,6 +112,7 @@ public interface ISqlDatabase
     /// <returns>
     /// A new table holding the rows of the last SELECT, or of the last OUTPUT or RETURNING clause;
     /// an empty table when there were none. It is not part of the database and belongs to the caller.
+    /// Reference-type values may still be shared with database rows and must not be mutated in place.
     /// A plain column keeps its type; a computed one has the type of its values, or <see cref="object"/>.
     /// </returns>
     /// <exception cref="FormatException">

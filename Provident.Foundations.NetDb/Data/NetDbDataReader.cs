@@ -9,8 +9,9 @@ namespace Provident.Foundations.NetDb.Data;
 /// RETURNING in its script, in order.
 /// </summary>
 /// <remarks>
-/// The rows are already in memory, copied out of the database when the command ran, so reading
-/// holds no lock and other commands may run meanwhile.
+/// The result rows are materialized when the command runs, so reading holds no database lock and
+/// other commands may run meanwhile. Reference-type values can still be shared with database rows;
+/// callers must not mutate those values in place.
 /// </remarks>
 public sealed class NetDbDataReader : DbDataReader
 {

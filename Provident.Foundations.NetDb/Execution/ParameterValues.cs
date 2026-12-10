@@ -32,6 +32,7 @@ internal static class ParameterValues
         };
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach ((string name, object? value) in pairs)
+        {
             values[name.TrimStart('@', ':', '$')] = value switch
             {
                 null or DBNull => null,
@@ -39,6 +40,8 @@ internal static class ParameterValues
                 char c => c.ToString(),
                 _ => value,
             };
+        }
+
         return values;
     }
 }
