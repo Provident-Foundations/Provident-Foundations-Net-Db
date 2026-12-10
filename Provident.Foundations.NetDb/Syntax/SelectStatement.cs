@@ -1,0 +1,82 @@
+namespace Provident.Foundations.NetDb.Syntax;
+
+/// <summary>
+/// SELECT.
+/// </summary>
+/// <remarks>
+/// <code>
+/// SELECT [DISTINCT | ALL] [TOP term] item [, item]...
+///   [FROM t [[AS] alias] [WITH ( hints )]]
+///   [WHERE condition] [GROUP BY expr [, expr]...] [HAVING condition]
+///   [ORDER BY expr [ASC | DESC] [NULLS FIRST | NULLS LAST] [, ...]...]
+///   [LIMIT term [OFFSET term] | OFFSET term { ROW | ROWS } [FETCH { FIRST | NEXT } term { ROW | ROWS } ONLY]]
+/// item := * | t.* | expr [[AS] alias]
+/// </code>
+/// TOP, LIMIT and FETCH all become <see cref="Limit"/>.
+/// </remarks>
+/// <param name="Line">The line on which SELECT is written.</param>
+internal sealed record SelectStatement(int Line) : SqlStatement(Line)
+{
+    /// <summary>
+    /// True to drop repeated rows.
+    /// </summary>
+    public bool Distinct { get; init; }
+
+    /// <summary>
+    /// The items.
+    /// </summary>
+    public required IReadOnlyList<SelectItem> Items { get; init; }
+
+    /// <summary>
+    /// The name of the table read, or null when the statement reads none.
+    /// </summary>
+    public string? Table { get; init; }
+
+    /// <summary>
+    /// The table's alias, or null.
+    /// </summary>
+    public string? Alias { get; init; }
+
+    /// <summary>
+    /// The condition rows must meet, or null.
+    /// </summary>
+    public SqlExpression? Where { get; init; }
+
+    /// <summary>
+    /// The values that group the rows; empty when the statement does not group.
+    /// </summary>
+    public IReadOnlyList<SqlExpression> GroupBy { get; init; } = [];
+
+    /// <summary>
+    /// The condition groups must meet, or null.
+    /// </summary>
+    public SqlExpression? Having { get; init; }
+
+    /// <summary>
+    /// The sort keys, most significant first.
+    /// </summary>
+    public IReadOnlyList<OrderItem> OrderBy { get; init; } = [];
+
+    /// <summary>
+    /// The most rows to return, from TOP, LIMIT or FETCH, or null for no limit.
+    /// </summary>
+    public SqlExpression? Limit { get; init; }
+
+    /// <summary>
+    /// The number of rows to skip, or null.
+    /// </summary>
+    public SqlExpression? Offset { get; init; }
+
+    /// <summary>
+    /// True when the statement groups its rows: it has GROUP BY, or an aggregate in its select list,
+    /// HAVING or ORDER BY, so that the whole table is one group.
+    /// </summary>
+    public bool IsGrouped => GroupBy.Count > 0 || Items.Any(item => item.Value.HasAggregate)
+        || Having?.HasAggregate == true || OrderBy.Any(key => key.Value.HasAggregate);
+
+    /// <inheritdoc/>
+    public override bool IsReadOnly => true;
+
+    /// <inheritdoc/>
+    public override T Accept<T>(IStatementVisitor<T> visitor) => visitor.Visit(this);
+}

@@ -1,0 +1,133 @@
+using System.Data;
+using Provident.Foundations.NetDb.Evaluation;
+using Provident.Foundations.NetDb.Schema;
+using Provident.Foundations.NetDb.Syntax;
+
+namespace Provident.Foundations.NetDb.Execution;
+
+/// <summary>
+/// Runs SELECT statements.
+/// </summary>
+/// <param name="catalog">The tables.</param>
+/// <param name="compiler">The script's expression compiler.</param>
+internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compiler)
+{
+    /// <summary>
+    /// Runs a SELECT.
+    /// </summary>
+    /// <remarks>
+    /// Rows are filtered, grouped, filtered again by HAVING, computed, sorted, made distinct and
+    /// then cut by OFFSET and the limit, in that order.
+    /// </remarks>
+    /// <param name="s">The statement.</param>
+    /// <returns>
+    /// The selected rows, as a new table named for the table read, or <c>Result</c>.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The statement names something that does not exist, or a value cannot be computed.
+    /// </exception>
+    public DataTable Run(SelectStatement s)
+    {
+        DataTable? table = s.Table is null ? null : catalog.Get(s.Table);
+        compiler.Scope = ColumnScope.None;
+        Evaluator? limit = compiler.CompileOptional(s.Limit);
+        Evaluator? offset = compiler.CompileOptional(s.Offset);
+        compiler.Scope = new ColumnScope(table, s.Alias);
+        List<CompiledColumn> items = compiler.Compile(s.Items);
+        Evaluator? where = compiler.CompileOptional(s.Where);
+        List<Evaluator> groupBy = s.GroupBy.Select(compiler.Compile).ToList();
+        Evaluator? having = compiler.CompileOptional(s.Having);
+        var order = new List<(int Item, Evaluator? Value, bool Descending, bool NullsFirst)>();
+        foreach (OrderItem key in s.OrderBy)
+        {
+            int item = ItemOf(key.Value, items);
+            order.Add((item, item >= 0 ? null : compiler.Compile(key.Value), key.Descending, key.NullsFirst));
+        }
+
+        // Rows become groups: one per row, one per GROUP BY key, or one of every row for aggregates alone.
+        List<DataRow[]> groups;
+        if (table is null)
+            groups = where is null || SqlValues.IsTrue(where(ExpressionCompiler.NoRows)) ? [ExpressionCompiler.NoRows] : [];
+        else
+        {
+            List<DataRow> rows = RowFilter.Matching(table, where);
+            var one = new DataRow[1];
+            groups = !s.IsGrouped ? rows.Select(row => new[] { row }).ToList()
+                : groupBy.Count == 0 ? [rows.ToArray()]
+                : rows.GroupBy(row =>
+                    {
+                        one[0] = row;
+                        return groupBy.Select(key => key(one)).ToArray();
+                    }, SqlValues.KeyComparer).Select(group => group.ToArray()).ToList();
+        }
+        if (having is not null)
+            groups = groups.Where(group => SqlValues.IsTrue(having(group))).ToList();
+
+        IEnumerable<(object?[] Values, object?[] Keys)> results = groups.Select(group =>
+        {
+            object?[] values = items.Select(item => item.Value(group)).ToArray();
+            return (values, order.Select(o => o.Item >= 0 ? values[o.Item] : o.Value!(group)).ToArray());
+        }).ToList();
+        if (order.Count > 0)
+            results = results.OrderBy(r => r.Keys, Comparer<object?[]>.Create((x, y) =>
+            {
+                for (int k = 0; k < order.Count; k++)
+                {
+                    object? a = x![k], b = y![k];
+                    int c = a is null || b is null
+                        ? (a is null ? b is null ? 0 : -1 : 1) * (order[k].NullsFirst ? 1 : -1)
+                        : SqlValues.Compare(a, b) * (order[k].Descending ? -1 : 1);
+                    if (c != 0)
+                        return c;
+                }
+                return 0;
+            }));
+        if (s.Distinct)
+        {
+            var seen = new HashSet<object?[]>(SqlValues.KeyComparer);
+            results = results.Where(r => seen.Add(r.Values));
+        }
+        if (offset is not null)
+            results = results.Skip(RowCount(offset, "OFFSET"));
+        if (limit is not null)
+            results = results.Take(RowCount(limit, "The row limit"));
+        return ResultTable.Build(table?.TableName ?? "Result", items, results.Select(r => r.Values).ToList());
+    }
+
+    /// <summary>
+    /// Finds the item of the select list that an ORDER BY key stands for.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="items">The compiled select list.</param>
+    /// <returns>
+    /// The item's index, or -1 when the key is an expression in its own right.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The key is a number that is not a position in the select list.
+    /// </exception>
+    private static int ItemOf(SqlExpression key, List<CompiledColumn> items) => key switch
+    {
+        Literal { Value: int n } when n >= 1 && n <= items.Count => n - 1,
+        Literal { Value: not (null or string or bool) } number =>
+            throw new InvalidOperationException($"ORDER BY {SqlValues.Text(number.Value)} is not a position in the select list."),
+        Literal { Value: string name } => items.FindIndex(item => name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)),
+        ColumnReference { Qualifier: null } reference => items.FindIndex(item => reference.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase)),
+        _ => -1,
+    };
+
+    /// <summary>
+    /// Computes a row count such as TOP, LIMIT or OFFSET.
+    /// </summary>
+    /// <param name="value">The compiled count.</param>
+    /// <param name="what">What it is, for the error message.</param>
+    /// <returns>
+    /// The count.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The count is NULL or negative.
+    /// </exception>
+    private static int RowCount(Evaluator value, string what) =>
+        SqlValues.Cast(value(ExpressionCompiler.NoRows), typeof(int)) is int n && n >= 0
+            ? n
+            : throw new InvalidOperationException($"{what} must be a whole number, 0 or more.");
+}
