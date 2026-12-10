@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+	<TargetFramework>net11.0-windows</TargetFramework>
+	<Nullable>enable</Nullable>
+	<UseWindowsForms>true</UseWindowsForms>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<PlatformTarget>x64</PlatformTarget>
+	<Features>runtime-async=on</Features>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Provident.Foundations" Version="11.98.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Provident.Foundations.NetDb\Provident.Foundations.NetDb.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="MainDialog.cs" SubType="Form" />
+    <Compile Update="QueryDocument.cs" SubType="Form" />
+  </ItemGroup>
+
+</Project>
