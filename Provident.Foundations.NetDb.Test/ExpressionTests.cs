@@ -102,6 +102,7 @@ public sealed class ExpressionTests : IDisposable
     [Theory]
     [InlineData("NOPE(1)", "Unknown function NOPE with 1 argument.")]
     [InlineData("UPPER()", "Unknown function UPPER with 0 arguments.")]
+    [InlineData("NOW(1)", "Unknown function NOW with 1 argument.")]
     [InlineData("(1", "Expected ')' but the statement ended.")]
     [InlineData("1 +", "Expected a value but the statement ended.")]
     [InlineData("CASE END", "Expected a value but found 'END'.")]
@@ -109,10 +110,53 @@ public sealed class ExpressionTests : IDisposable
     public void RejectsBadSyntax(string expression, string message) =>
         Assert.Equal($"Line 1: {message}", Assert.Throws<FormatException>(() => db.Scalar($"SELECT {expression}")).Message);
 
+    [Theory]
+    [InlineData("NOW()")]
+    [InlineData("now()")]
+    [InlineData("SYSUTCDATETIME()")]
+    public void UtcTimeFunctions_ReturnCurrentUtcTime(string expression)
+    {
+        DateTime before = DateTime.UtcNow;
+        DateTime value = Assert.IsType<DateTime>(db.Scalar($"SELECT {expression}"));
+        DateTime after = DateTime.UtcNow;
+
+        Assert.InRange(value.Ticks, before.Ticks, after.Ticks);
+    }
+
+    [Fact]
+    public void Now_InAnInsertAndQuery_UsesUtcAndIsFixedAcrossRows()
+    {
+        db.Execute("CREATE TABLE t (id INT, created DATETIME)");
+        DateTime before = DateTime.UtcNow;
+        db.Execute("INSERT INTO t (id, created) VALUES (1, NOW()), (2, NOW())");
+        var inserted = db.Query("SELECT created FROM t ORDER BY id").Rows;
+        DateTime afterInsert = DateTime.UtcNow;
+        Assert.Equal(2, inserted.Count);
+        foreach (System.Data.DataRow row in inserted)
+        {
+            Assert.InRange(Assert.IsType<DateTime>(row[0]).Ticks, before.Ticks, afterInsert.Ticks);
+        }
+
+        db.Execute("UPDATE t SET created = NOW()");
+        var rows = db.Query("SELECT created, NOW() AS current_time FROM t ORDER BY id").Rows;
+        DateTime after = DateTime.UtcNow;
+
+        Assert.Equal(2, rows.Count);
+        DateTime stored = Assert.IsType<DateTime>(rows[0][0]);
+        DateTime current = Assert.IsType<DateTime>(rows[0][1]);
+        Assert.InRange(stored.Ticks, before.Ticks, after.Ticks);
+        Assert.InRange(current.Ticks, before.Ticks, after.Ticks);
+        Assert.Equal(stored, rows[1][0]);
+        Assert.Equal(current, rows[1][1]);
+    }
+
     [Fact]
     public void FunctionsOfTheMoment_AreFixedForAStatement()
     {
-        Assert.IsType<DateTime>(db.Scalar("SELECT GETDATE()"));
+        DateTime before = DateTime.Now;
+        DateTime local = Assert.IsType<DateTime>(db.Scalar("SELECT GETDATE()"));
+        DateTime after = DateTime.Now;
+        Assert.InRange(local.Ticks, before.Ticks, after.Ticks);
         Assert.IsType<Guid>(db.Scalar("SELECT NEWID()"));
         Assert.Equal(DateTime.Today, db.Scalar("SELECT CURRENT_DATE"));
     }

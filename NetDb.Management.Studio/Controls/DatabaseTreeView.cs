@@ -103,6 +103,7 @@ namespace NetDb.Management.Studio.Controls
         public DatabaseTreeView() : base()
         {
             InitializeComponent();
+            ImageList = ExplorerTreeImages.Create(components);
         }
         /// <summary>
         /// Clean up any resources being used.

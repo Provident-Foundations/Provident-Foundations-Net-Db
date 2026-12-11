@@ -1,17 +1,19 @@
-namespace NetDb.Management.Studio
+namespace NetDb.Management.Studio;
+
+/// <summary>
+/// Starts the management studio application.
+/// </summary>
+internal static class Program
 {
-    internal static class Program
+    #region Private Methods / Functions
+    /// <summary>
+    /// The main entry point for the application.
+    /// </summary>
+    [STAThread]
+    private static void Main()
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
-        [STAThread]
-        static void Main()
-        {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
-            ApplicationConfiguration.Initialize();
-            Application.Run(new MainDialog());
-        }
+        ApplicationConfiguration.Initialize();
+        Application.Run(new MainDialog());
     }
+    #endregion
 }

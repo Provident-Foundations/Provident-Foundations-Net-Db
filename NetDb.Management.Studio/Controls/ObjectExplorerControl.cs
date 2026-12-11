@@ -4,49 +4,68 @@ using Provident.Foundations.WinForms.Controls;
 
 namespace NetDb.Management.Studio.Controls
 {
+    /// <summary>
+    /// Displays and navigates the objects in the current database.
+    /// </summary>
     public partial class ObjectExplorerControl : ProvidentControlBase
     {
+        #region Public Events
+        /// <summary>Occurs when a new query is requested.</summary>
+        public event EventHandler? NewQueryRequested;
+        /// <summary>Occurs when a table creation script is requested.</summary>
+        public event EventHandler? CreateTableRequested;
+        /// <summary>Occurs when rows from the selected table are requested.</summary>
+        public event EventHandler? SelectRowsRequested;
+        /// <summary>Occurs when a refresh is requested.</summary>
+        public event EventHandler? RefreshRequested;
+        /// <summary>Occurs when the selected tree node changes.</summary>
+        public event EventHandler? SelectionChanged;
+        /// <summary>Occurs when the explorer is closed by the user.</summary>
+        public event EventHandler? CloseRequested;
+        #endregion
+
+        #region Private Member Declarations
         private Database? _database;
         private readonly ToolStripMenuItem _selectRows;
         private readonly ToolStripMenuItem _newQuery;
         private readonly ToolStripMenuItem _createTable;
         private readonly ToolStripMenuItem _refresh;
+        #endregion
 
+        #region Constructor / Dispose Methods
+        /// <summary>Initializes a new instance of the <see cref="ObjectExplorerControl"/> class.</summary>
         public ObjectExplorerControl() : base()
         {
             InitializeComponent();
             components = new Container();
-            var menu = new ContextMenuStrip(components);
-            _newQuery = new ToolStripMenuItem("New Query", Properties.Resources.QueryView, (_, _) => NewQueryRequested?.Invoke(this, EventArgs.Empty));
-            _createTable = new ToolStripMenuItem("New Table Script", Properties.Resources.RowGroups, (_, _) => CreateTableRequested?.Invoke(this, EventArgs.Empty));
-            _selectRows = new ToolStripMenuItem("Select Rows", null, (_, _) => SelectRowsRequested?.Invoke(this, EventArgs.Empty));
-            _refresh = new ToolStripMenuItem("Refresh", Properties.Resources.Refresh, (_, _) => RefreshRequested?.Invoke(this, EventArgs.Empty));
+            ContextMenuStrip menu = new ContextMenuStrip(components);
+            _newQuery = new ToolStripMenuItem("New Query", Properties.Resources.QueryView, HandleNewQueryClick);
+            _createTable = new ToolStripMenuItem("New Table Script", Properties.Resources.RowGroups, HandleCreateTableClick);
+            _selectRows = new ToolStripMenuItem("Select Rows", null, HandleSelectRowsClick);
+            _refresh = new ToolStripMenuItem("Refresh", Properties.Resources.Refresh, HandleRefreshClick);
             menu.Items.AddRange(new ToolStripItem[] { _newQuery, _createTable, _selectRows, _refresh });
-            menu.Opening += (_, _) => UpdateMenu();
+            menu.Opening += HandleMenuOpening;
             DatabaseTreeControl.ContextMenuStrip = menu;
-            DatabaseTreeControl.NodeMouseClick += (_, e) => DatabaseTreeControl.SelectedNode = e.Node;
-            DatabaseTreeControl.NodeMouseDoubleClick += (_, e) =>
-            {
-                if (e.Button == MouseButtons.Left && e.Node.Tag is string)
-                    SelectRowsRequested?.Invoke(this, EventArgs.Empty);
-            };
-            DatabaseTreeControl.AfterSelect += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
-            CloseButton.Click += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
+            DatabaseTreeControl.NodeMouseClick += HandleNodeMouseClick;
+            DatabaseTreeControl.NodeMouseDoubleClick += HandleNodeMouseDoubleClick;
+            DatabaseTreeControl.AfterSelect += HandleSelectionChanged;
+            CloseButton.Click += HandleCloseClick;
         }
+        #endregion
 
-        public event EventHandler? NewQueryRequested;
-        public event EventHandler? CreateTableRequested;
-        public event EventHandler? SelectRowsRequested;
-        public event EventHandler? RefreshRequested;
-        public event EventHandler? SelectionChanged;
-        public event EventHandler? CloseRequested;
-
+        #region Public Properties
+        /// <summary>Gets the database tree displayed by the explorer.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public DatabaseTreeView DatabaseTree => DatabaseTreeControl;
 
+        /// <summary>Gets the name of the selected table, if any.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string? SelectedTable => DatabaseTreeControl.SelectedNode?.Tag as string;
+        #endregion
 
+        #region Public Methods / Functions
+        /// <summary>Sets the database displayed by the explorer.</summary>
+        /// <param name="database">The database to display, or null to clear the tree.</param>
         public void SetDatabase(Database? database)
         {
             if (ReferenceEquals(_database, database))
@@ -57,6 +76,7 @@ namespace NetDb.Management.Studio.Controls
             RefreshDatabaseTree();
         }
 
+        /// <summary>Rebuilds the tree while preserving selection and expanded nodes where possible.</summary>
         public void RefreshDatabaseTree()
         {
             if (_database is null)
@@ -94,7 +114,33 @@ namespace NetDb.Management.Studio.Controls
                 DatabaseTreeControl.EndUpdate();
             }
         }
+        #endregion
 
+        #region Private Event Handlers
+        private void HandleNewQueryClick(object? sender, EventArgs e) => NewQueryRequested?.Invoke(this, EventArgs.Empty);
+
+        private void HandleCreateTableClick(object? sender, EventArgs e) => CreateTableRequested?.Invoke(this, EventArgs.Empty);
+
+        private void HandleSelectRowsClick(object? sender, EventArgs e) => SelectRowsRequested?.Invoke(this, EventArgs.Empty);
+
+        private void HandleRefreshClick(object? sender, EventArgs e) => RefreshRequested?.Invoke(this, EventArgs.Empty);
+
+        private void HandleMenuOpening(object? sender, CancelEventArgs e) => UpdateMenu();
+
+        private void HandleNodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e) => DatabaseTreeControl.SelectedNode = e.Node;
+
+        private void HandleNodeMouseDoubleClick(object? sender, TreeNodeMouseClickEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && e.Node.Tag is string)
+                SelectRowsRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void HandleSelectionChanged(object? sender, TreeViewEventArgs e) => SelectionChanged?.Invoke(this, EventArgs.Empty);
+
+        private void HandleCloseClick(object? sender, EventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+        #endregion
+
+        #region Private Methods / Functions
         private void UpdateMenu()
         {
             bool available = _database is not null && DatabaseTreeControl.Enabled;
@@ -134,5 +180,6 @@ namespace NetDb.Management.Studio.Controls
             }
             return node;
         }
+        #endregion
     }
 }

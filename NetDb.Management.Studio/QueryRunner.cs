@@ -4,9 +4,18 @@ using Provident.Foundations.NetDb.Data;
 
 namespace NetDb.Management.Studio;
 
-/// <summary>Runs a script once and materializes each result set for the UI thread.</summary>
+/// <summary>
+/// Runs a script and materializes each result set for the UI thread.
+/// </summary>
 internal static class QueryRunner
 {
+    #region Public Methods / Functions
+    /// <summary>
+    /// Executes the specified SQL script against the database.
+    /// </summary>
+    /// <param name="database">The database used to execute the script.</param>
+    /// <param name="sql">The SQL script to execute.</param>
+    /// <returns>The result sets and affected-row count.</returns>
     public static QueryResult Run(Database database, string sql)
     {
         using var connection = new NetDbConnection(database);
@@ -47,7 +56,12 @@ internal static class QueryRunner
         while (reader.NextResult());
         return new QueryResult(tables, reader.RecordsAffected);
     }
+    #endregion
 }
 
-/// <summary>Holds the materialized results and affected-row count of a script.</summary>
+/// <summary>
+/// Holds the materialized results and affected-row count of a script.
+/// </summary>
+/// <param name="Tables">The result sets.</param>
+/// <param name="RecordsAffected">The number of affected rows.</param>
 internal sealed record QueryResult(IReadOnlyList<DataTable> Tables, int RecordsAffected);

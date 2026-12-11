@@ -101,8 +101,10 @@ public interface ISqlDatabase
     /// IS [NOT] NULL, [NOT] BETWEEN, [NOT] IN ( list ), [NOT] LIKE, CASE, CAST, CONVERT and <c>::</c>,
     /// the aggregates COUNT, SUM, AVG, MIN and MAX, and common functions such as COALESCE, ISNULL,
     /// NULLIF, CONCAT, UPPER, LOWER, LEN, LENGTH, TRIM, SUBSTRING, LEFT, RIGHT, REPLACE, CHARINDEX, ABS,
-    /// ROUND, FLOOR, CEILING, YEAR, MONTH, DAY, GETDATE, NOW, NEWID and SCOPE_IDENTITY. Comparisons with
-    /// NULL are unknown, so <c>WHERE c = NULL</c> matches nothing. Text compares without regard to case,
+    /// ROUND, FLOOR, CEILING, YEAR, MONTH, DAY, GETDATE, NOW, NEWID and SCOPE_IDENTITY. <c>NOW()</c>
+    /// returns the current UTC time, like <c>SYSUTCDATETIME()</c>; <c>GETDATE()</c> returns local time.
+    /// Time function calls are fixed when compiled for a statement. Comparisons with NULL are unknown,
+    /// so <c>WHERE c = NULL</c> matches nothing. Text compares without regard to case,
     /// as the unique keys do, and LIKE ignores case too. NULLs sort first, as in SQL Server.
     /// Joins, subqueries and UNION are not supported yet.
     /// </para>

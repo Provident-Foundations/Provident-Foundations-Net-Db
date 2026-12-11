@@ -4,10 +4,13 @@ namespace NetDb.Management.Studio;
 
 public partial class MainDialog
 {
+    #region Private Member Declarations
     private readonly List<Action> _commandUnsubscribers = new();
     private bool _explorerVisible = true;
     private ExplorerDetailsWindow? _explorerDetails;
+    #endregion
 
+    #region Private Methods / Functions
     private void AssignCommands()
     {
         Bind(FileMenuCreateNewDb, NewDatabase);
@@ -19,15 +22,15 @@ public partial class MainDialog
         Bind(CheckpointButton, Checkpoint);
         Bind(FileMenuReload, ReloadDatabase);
         Bind(ReloadDbButton, ReloadDatabase);
-        Bind(FileMenuNewQuery, () => NewQuery());
-        Bind(NewQueryButton, () => NewQuery());
-        Bind(FileMenuOpenQueryFile, OpenSqlFile);
-        Bind(FileMenuSaveQuery, () => ActiveQuery()?.Save(false));
-        Bind(SaveButton, () => ActiveQuery()?.Save(false));
-        Bind(FileMenuSaveQueryAs, () => ActiveQuery()?.Save(true));
-        Bind(FileMenuSaveAll, SaveAll);
-        Bind(SaveAllButton, SaveAll);
-        Bind(ExecuteButton, ExecuteActiveQuery);
+        Bind(FileMenuNewQuery, () => _queries.NewQuery());
+        Bind(NewQueryButton, () => _queries.NewQuery());
+        Bind(FileMenuOpenQueryFile, _queries.OpenSqlFile);
+        Bind(FileMenuSaveQuery, () => _queries.ActiveQuery?.Save(false));
+        Bind(SaveButton, () => _queries.ActiveQuery?.Save(false));
+        Bind(FileMenuSaveQueryAs, () => _queries.ActiveQuery?.Save(true));
+        Bind(FileMenuSaveAll, _queries.SaveAll);
+        Bind(SaveAllButton, _queries.SaveAll);
+        Bind(ExecuteButton, _queries.ExecuteActiveQuery);
         Bind(FileMenuExit, Close);
         Bind(DatabaseMenuCreateTableScript, CreateTableScript);
         Bind(DatabaseMenuRefreshExplorer, RefreshExplorer);
@@ -35,16 +38,16 @@ public partial class MainDialog
         Bind(DatabaseMenuBackup, Backup);
         Bind(ViewMenuObjectExplorer, () => ShowExplorer(!_explorerVisible));
         Bind(ViewMenuObjectExplorerDetails, ShowExplorerDetails);
-        Bind(ViewMenuOutput, () => ActiveQuery()?.ShowMessages());
-        Bind(ViewMenuErrorList, () => ActiveQuery()?.ShowMessages());
+        Bind(ViewMenuOutput, () => _queries.ActiveQuery?.ShowMessages());
+        Bind(ViewMenuErrorList, () => _queries.ActiveQuery?.ShowMessages());
         Bind(WindowMenuCascade, () => LayoutMdi(MdiLayout.Cascade));
         Bind(WindowMenuTileHorizontal, () => LayoutMdi(MdiLayout.TileHorizontal));
         Bind(WindowMenuTileVertical, () => LayoutMdi(MdiLayout.TileVertical));
-        Bind(WindowMenuCloseAll, () => CloseDocuments());
+        Bind(WindowMenuCloseAll, () => _queries.CloseAll());
         Bind(HelpMenuAbout, () => MessageBox.Show(this, "NetDb Management Studio\nA local NetDb database and query explorer.", "About", MessageBoxButtons.OK, MessageBoxIcon.Information));
         Bind(HelpMenuProvidentFoundations, OpenProjectPage);
 
-        EventHandler newQuery = (_, _) => NewQuery();
+        EventHandler newQuery = (_, _) => _queries.NewQuery();
         EventHandler createTable = (_, _) => CreateTableScript();
         EventHandler selectRows = (_, _) => SelectTable();
         EventHandler refresh = (_, _) => RefreshExplorer();
@@ -78,7 +81,10 @@ public partial class MainDialog
     {
         EventHandler handler = (_, _) =>
         {
-            try { action(); }
+            try
+            {
+                action();
+            }
             finally
             {
                 if (!IsDisposed)
@@ -99,10 +105,11 @@ public partial class MainDialog
     private void UpdateCommandState()
     {
         bool open = _database is not null;
-        bool available = open && !_executing;
-        bool hasQuery = ActiveQuery() is not null;
-        bool hasDocuments = MdiChildren.Length > 0;
-        bool dirty = MdiChildren.OfType<QueryDocument>().Any(query => query.IsDirty);
+        bool executing = _queries.IsExecuting;
+        bool available = open && !executing;
+        bool hasQuery = _queries.ActiveQuery is not null;
+        bool hasDocuments = _queries.HasDocuments;
+        bool dirty = _queries.HasUnsavedQueries;
 
         ExplorerPanel.Visible = _explorerVisible;
         ExplorerSplitter.Visible = _explorerVisible;
@@ -113,7 +120,7 @@ public partial class MainDialog
         ViewMenuOutput.Visible = true;
         ViewMenuErrorList.Visible = true;
         ViewMenuOutput.Enabled = hasQuery;
-        ViewMenuErrorList.Enabled = ActiveQuery()?.HasError == true;
+        ViewMenuErrorList.Enabled = _queries.ActiveQuery?.HasError == true;
         DatabaseMenu.Visible = true;
         DatabaseMenu.Enabled = available;
 
@@ -121,35 +128,26 @@ public partial class MainDialog
         FileMenuDbIoDiv.Visible = FileMenuQueryIoDiv.Visible = true;
         FileMenuNewQuery.Visible = FileMenuOpenQueryFile.Visible = true;
         FileMenuSaveQuery.Visible = FileMenuSaveQueryAs.Visible = FileMenuSaveAll.Visible = true;
-        FileMenuCreateNewDb.Enabled = FileMenuOpenDb.Enabled = !_executing;
-        CreateNewDbButton.Enabled = OpenDbButton.Enabled = !_executing;
+        FileMenuCreateNewDb.Enabled = FileMenuOpenDb.Enabled = !executing;
+        CreateNewDbButton.Enabled = OpenDbButton.Enabled = !executing;
         FileMenuCloseDb.Enabled = available;
         FileMenuCheckpoint.Enabled = CheckpointButton.Enabled = available && _database?.FileName is not null;
         FileMenuReload.Enabled = ReloadDbButton.Enabled = available && _database?.FileName is not null;
         FileMenuNewQuery.Enabled = NewQueryButton.Enabled = available;
         FileMenuOpenQueryFile.Enabled = available;
-        FileMenuSaveQuery.Enabled = FileMenuSaveQueryAs.Enabled = SaveButton.Enabled = hasQuery && !_executing;
-        FileMenuSaveAll.Enabled = SaveAllButton.Enabled = dirty && !_executing;
+        FileMenuSaveQuery.Enabled = FileMenuSaveQueryAs.Enabled = SaveButton.Enabled = hasQuery && !executing;
+        FileMenuSaveAll.Enabled = SaveAllButton.Enabled = dirty && !executing;
         ExecuteButton.Enabled = hasQuery && available;
-        WindowMenuCascade.Enabled = WindowMenuTileHorizontal.Enabled = WindowMenuTileVertical.Enabled = hasDocuments && !_executing;
-        WindowMenuCloseAll.Enabled = hasDocuments && !_executing;
-    }
-
-    private void SaveAll()
-    {
-        foreach (QueryDocument query in MdiChildren.OfType<QueryDocument>())
-        {
-            if (query.IsDirty && !query.Save(false))
-                break;
-        }
+        WindowMenuCascade.Enabled = WindowMenuTileHorizontal.Enabled = WindowMenuTileVertical.Enabled = hasDocuments && !executing;
+        WindowMenuCloseAll.Enabled = hasDocuments && !executing;
     }
 
     private void ReloadDatabase()
     {
         string? path = _database?.FileName;
-        if (_executing || path is null || !GetUserConfirmation("Reload Database?", "Close the current database and reopen it?"))
+        if (_queries.IsExecuting || path is null || !GetUserConfirmation("Reload Database?", "Close the current database and reopen it?"))
             return;
-        if (!CloseDocuments())
+        if (!_queries.CloseAll())
             return;
         if (!ReleaseDatabase())
         {
@@ -195,4 +193,5 @@ public partial class MainDialog
             ShowError("NetDB Management Studio", $"Could not open the project page.\n\n{ex.Message}");
         }
     }
+    #endregion
 }

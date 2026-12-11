@@ -1,59 +1,87 @@
 namespace NetDb.Management.Studio;
 
+/// <summary>
+/// Displays the children of the selected Object Explorer node.
+/// </summary>
 internal sealed class ExplorerDetailsWindow : Form
 {
-    private readonly TreeView tree;
-    private readonly ListView items = new()
+    #region Private Member Declarations
+    private readonly TreeView _tree;
+    private readonly ListView _items = new()
     {
         Dock = DockStyle.Fill,
         View = View.Details,
         FullRowSelect = true,
         HideSelection = false
     };
+    #endregion
 
+    #region Constructor / Dispose Methods
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExplorerDetailsWindow"/> class.
+    /// </summary>
+    /// <param name="tree">The Object Explorer tree.</param>
     public ExplorerDetailsWindow(TreeView tree)
     {
-        this.tree = tree;
+        _tree = tree;
         Text = "Object Explorer Details";
         Size = new Size(600, 400);
-        items.Columns.Add("Name", 400);
-        items.Columns.Add("Children", 80);
-        items.DoubleClick += (_, _) =>
-        {
-            if (items.SelectedItems.Count > 0 && items.SelectedItems[0].Tag is TreeNode node)
-            {
-                tree.SelectedNode = node;
-                node.Expand();
-                node.EnsureVisible();
-            }
-        };
-        Controls.Add(items);
-        tree.AfterSelect += OnSelectionChanged;
-        FormClosed += (_, _) => tree.AfterSelect -= OnSelectionChanged;
+        _items.Columns.Add("Name", 400);
+        _items.Columns.Add("Children", 80);
+        _items.DoubleClick += HandleItemDoubleClick;
+        Controls.Add(_items);
+        _tree.AfterSelect += HandleSelectionChanged;
+        FormClosed += HandleFormClosed;
         UpdateItems();
     }
+    #endregion
 
+    #region Public Methods / Functions
+    /// <summary>
+    /// Updates the list to show the selected node's children.
+    /// </summary>
     public void UpdateItems()
     {
-        items.BeginUpdate();
+        _items.BeginUpdate();
         try
         {
-            items.Items.Clear();
-            TreeNode? selected = tree.SelectedNode;
+            _items.Items.Clear();
+            TreeNode? selected = _tree.SelectedNode;
             Text = selected is null ? "Object Explorer Details" : $"Object Explorer Details - {selected.Text}";
-            TreeNodeCollection nodes = selected is null ? tree.Nodes : selected.Nodes;
+            TreeNodeCollection nodes = selected is null ? _tree.Nodes : selected.Nodes;
             foreach (TreeNode child in nodes)
             {
-                var item = new ListViewItem(child.Text) { Tag = child };
+                ListViewItem item = new ListViewItem(child.Text) { Tag = child };
                 item.SubItems.Add(child.Nodes.Count.ToString());
-                items.Items.Add(item);
+                _items.Items.Add(item);
             }
         }
         finally
         {
-            items.EndUpdate();
+            _items.EndUpdate();
+        }
+    }
+    #endregion
+
+    #region Private Event Handlers
+    private void HandleSelectionChanged(object? sender, TreeViewEventArgs e)
+    {
+        UpdateItems();
+    }
+
+    private void HandleItemDoubleClick(object? sender, EventArgs e)
+    {
+        if (_items.SelectedItems.Count > 0 && _items.SelectedItems[0].Tag is TreeNode node)
+        {
+            _tree.SelectedNode = node;
+            node.Expand();
+            node.EnsureVisible();
         }
     }
 
-    private void OnSelectionChanged(object? sender, TreeViewEventArgs e) => UpdateItems();
+    private void HandleFormClosed(object? sender, FormClosedEventArgs e)
+    {
+        _tree.AfterSelect -= HandleSelectionChanged;
+    }
+    #endregion
 }

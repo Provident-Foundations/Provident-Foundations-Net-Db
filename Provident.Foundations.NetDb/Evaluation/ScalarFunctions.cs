@@ -10,8 +10,9 @@ namespace Provident.Foundations.NetDb.Evaluation;
 /// SUBSTRING, LEFT, RIGHT, REPLACE, CHARINDEX, ABS, ROUND, FLOOR, CEILING, YEAR, MONTH, DAY,
 /// GETDATE, NOW, CURRENT_TIMESTAMP, CURRENT_DATE, GETUTCDATE, NEWID, and SCOPE_IDENTITY (also
 /// @@IDENTITY, LASTVAL and LAST_INSERT_ROWID), which gives the identity of the row most recently
-/// inserted by the same script. The time functions are fixed when the call is compiled, so one
-/// statement sees one time. Other than COALESCE, ISNULL and CONCAT, a function of NULL is NULL.
+/// inserted by the same script. NOW, GETUTCDATE and SYSUTCDATETIME use UTC; GETDATE uses local time.
+/// Each time function call is fixed when compiled, rather than evaluated separately for every row.
+/// Other than COALESCE, ISNULL and CONCAT, a function of NULL is NULL.
 /// </remarks>
 internal static class ScalarFunctions
 {
@@ -47,7 +48,7 @@ internal static class ScalarFunctions
                 return g => args[0](g) is { } value && args[1](g) is { } other && SqlValues.Compare(value, other) == 0 ? null : args[0](g);
             case "CONCAT" when n >= 1:
                 return g => string.Concat(args.Select(arg => arg(g) is { } value ? SqlValues.Text(value) : ""));
-            case "GETDATE" or "NOW" or "SYSDATETIME" or "CURRENT_TIMESTAMP" or "LOCALTIMESTAMP" when n == 0:
+            case "GETDATE" or "SYSDATETIME" or "CURRENT_TIMESTAMP" or "LOCALTIMESTAMP" when n == 0:
                 {
                     DateTime now = DateTime.Now;
                     return _ => now;
@@ -57,7 +58,7 @@ internal static class ScalarFunctions
                     DateTime today = DateTime.Today;
                     return _ => today;
                 }
-            case "GETUTCDATE" or "SYSUTCDATETIME" when n == 0:
+            case "NOW" or "GETUTCDATE" or "SYSUTCDATETIME" when n == 0:
                 {
                     DateTime now = DateTime.UtcNow;
                     return _ => now;

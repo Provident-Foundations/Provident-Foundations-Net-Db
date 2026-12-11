@@ -17,3 +17,7 @@ On Windows with the .NET 11 SDK, open `Provident.Foundations.NetDb\Provident.Fou
 Queries execute in the background, but NetDb does not support cancelling a running command. Wait for execution to finish before closing the query or database. Recovery notices are shown when opening. Automatic checkpoint failures are reported in the status bar and can be inspected with **Database > Last Checkpoint Error**; the most recent error remains available even after a later successful checkpoint. After a committed or uncertain write failure, reopen the database and inspect its contents before retrying.
 
 This application uses NetDb's SQL dialect and local, single-process storage. It is not a SQL Server client and does not provide SQL Server authentication, server connections, or transactions across commands. See `ISqlDatabase` and `ITransactionalDatabase` in the NetDb library for supported SQL and transaction semantics.
+
+## Application structure
+
+`MainDialog` hosts the menus, database operations, and explorer. `QueryWorkspace` coordinates the MDI query documents and their execution; `QueryDocument` owns each editor and its results, while `QueryRunner` materializes database results. `ObjectExplorerControl` owns the database tree, and `DatabaseFileDialogs` provides the create/open database file pickers.

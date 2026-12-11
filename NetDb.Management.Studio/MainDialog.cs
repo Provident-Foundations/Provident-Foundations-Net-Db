@@ -19,15 +19,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     private System.Windows.Forms.Timer? _diagnosticTimer;
 
-    /// <summary>
-    /// The currently executing/busy flag.
-    /// </summary>
-    private bool _executing;
-
-    /// <summary>
-    /// The query number value.
-    /// </summary>
-    private int _queryNumber;
+    private readonly QueryWorkspace _queries;
     #endregion
 
     #region Constructor / Dispose Methods
@@ -37,6 +29,7 @@ public partial class MainDialog : ProvidentDialogBase
     public MainDialog()
     {
         InitializeComponent();
+        _queries = new QueryWorkspace(this, () => _database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
         UpdateWorkspace();
     }
     /// <inheritdoc/>
@@ -102,11 +95,11 @@ public partial class MainDialog : ProvidentDialogBase
 
         // Status Label.
         MainStatusLabel.Text = !databaseIsOpen ?
-            "Ready - No database open" : _executing ? "Executing query..." :
+            "Ready - No database open" : _queries.IsExecuting ? "Executing query..." :
             $"Connected: {_database!.FileName ?? "in-memory"}";
 
         // Explorer
-        ObjectExplorer.DatabaseTree.Enabled = !_executing;
+        ObjectExplorer.DatabaseTree.Enabled = !_queries.IsExecuting;
         if (_database is null)
         {
             ObjectExplorer.SetDatabase(null);
@@ -115,13 +108,13 @@ public partial class MainDialog : ProvidentDialogBase
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (_executing)
+        if (_queries.IsExecuting)
         {
             e.Cancel = true;
             MessageBox.Show(this, "Wait for the current query to finish before closing.", Text,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
-        else if (!CloseDocuments())
+        else if (!_queries.CloseAll())
         {
             e.Cancel = true;
         }
@@ -169,7 +162,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// <param name="e"></param>
     private void HandleDiagnosticsTimerClick(object? sender, EventArgs e)
     {
-        if (!_executing && _database?.LastCheckpointException is not null)
+        if (!_queries.IsExecuting && _database?.LastCheckpointException is not null)
         {
             MainStatusLabel.Text = "Checkpoint failure recorded - see Database > Last Checkpoint Error.";
         }
@@ -198,7 +191,7 @@ public partial class MainDialog : ProvidentDialogBase
         }
         if (canContinue)
         {
-            string? fileName = ShowNewDatabaseDialog();
+            string? fileName = DatabaseFileDialogs.SelectNewDatabase(this);
             if (fileName is not null)
             {
                 if (File.Exists(fileName))
@@ -217,63 +210,12 @@ public partial class MainDialog : ProvidentDialogBase
         }
     }
 
-    private string? ShowNewDatabaseDialog()
-    {
-        string? fileName = null;
-
-        SaveFileDialog dialog = new SaveFileDialog
-        {
-            Title = "Create NetDB database",
-            Filter = "NetDB databases (*.netdb)|*.netdb|All files (*.*)|*.*",
-            DefaultExt = "netdb",
-            AddExtension = true,
-            OverwritePrompt = false,
-            AddToRecent = true,
-            AutoUpgradeEnabled = true,
-            SupportMultiDottedExtensions = true
-        };
-
-        if (dialog.ShowDialog(this) == DialogResult.OK)
-        {
-            fileName = dialog.FileName;
-        }
-
-        dialog.Dispose();
-        return fileName;
-    }
-    private string? ShowOpenDatabaseDialog()
-    {
-        string? fileName = null;
-
-        OpenFileDialog dialog = new OpenFileDialog
-        {
-            Title = "Open NetDB database",
-            Filter = "NetDB databases (*.netdb)|*.netdb|All files (*.*)|*.*",
-            DefaultExt = "netdb",
-            AddExtension = true,
-            AddToRecent = true,
-            AutoUpgradeEnabled = true,
-            SupportMultiDottedExtensions = true,
-            CheckFileExists = true,
-            CheckPathExists = true,
-            Multiselect = false
-        };
-
-        if (dialog.ShowDialog(this) == DialogResult.OK)
-        {
-            fileName = dialog.FileName;
-        }
-
-        dialog.Dispose();
-
-        return fileName;
-    }
     private void ChooseDatabase()
     {
         if (_database is not null && !GetUserConfirmation("Close Existing Database?", "A database is already open. Do you want to close it?"))
             return;
 
-        string? fileName = ShowOpenDatabaseDialog();
+        string? fileName = DatabaseFileDialogs.SelectExistingDatabase(this);
         if (fileName is not null)
         {
             if (!File.Exists(fileName))
@@ -285,7 +227,7 @@ public partial class MainDialog : ProvidentDialogBase
 
     private void OpenDatabase(string? path, bool create = false)
     {
-        if (_executing)
+        if (_queries.IsExecuting)
         {
             return;
         }
@@ -295,7 +237,7 @@ public partial class MainDialog : ProvidentDialogBase
             MainStatusLabel.Text = "This database is already open.";
             return;
         }
-        if (!CloseDocuments())
+        if (!_queries.CloseAll())
         {
             return;
         }
@@ -332,17 +274,23 @@ public partial class MainDialog : ProvidentDialogBase
         {
             if (opened is not null)
             {
-                try { opened.Dispose(); }
-                catch (Exception ex) { ShowError(
-                    "NetDB Management Studio", 
-                    $"Could not close the database after opening failed.\n\n{ex.Message}"); }
+                try
+                {
+                    opened.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    ShowError(
+                        "NetDB Management Studio",
+                        $"Could not close the database after opening failed.\n\n{ex.Message}");
+                }
             }
         }
     }
 
     private void CloseDatabase()
     {
-        if (_executing || !CloseDocuments())
+        if (_queries.IsExecuting || !_queries.CloseAll())
         {
             return;
         }
@@ -372,19 +320,6 @@ public partial class MainDialog : ProvidentDialogBase
             }
         }
         return success;
-    }
-
-    private bool CloseDocuments()
-    {
-        foreach (Form child in MdiChildren)
-        {
-            child.Close();
-            if (!child.IsDisposed)
-            {
-                return false;
-            }
-        }
-        return true;
     }
 
     private void UpdateWorkspace()
@@ -422,111 +357,13 @@ public partial class MainDialog : ProvidentDialogBase
         }
     }
 
-    private void NewQuery(string? sql = null, string? fileName = null)
-    {
-        if (_database is null || _executing)
-        {
-            return;
-        }
-        var query = new QueryDocument(++_queryNumber, sql, fileName) { MdiParent = this };
-        query.ExecuteRequested += (_, _) => ExecuteQuery(query);
-        query.DocumentStateChanged += (_, _) => SetDisplayState();
-        query.Show();
-    }
-
-    private QueryDocument? ActiveQuery() => ActiveMdiChild as QueryDocument;
-
-    private void OpenSqlFile()
-    {
-        using var dialog = new OpenFileDialog { Filter = "SQL files (*.sql)|*.sql|All files (*.*)|*.*" };
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-        {
-            return;
-        }
-        try { NewQuery(File.ReadAllText(dialog.FileName), dialog.FileName); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            ShowError(
-                "NetDB Management Studio",
-                $"Could not open the SQL file.\n\n{ex.Message}");
-        }
-    }
-
-    private void CreateTableScript() => NewQuery("CREATE TABLE [NewTable] (\r\n    [Id] INT PRIMARY KEY\r\n);");
+    private void CreateTableScript() => _queries.NewQuery("CREATE TABLE [NewTable] (\r\n    [Id] INT PRIMARY KEY\r\n);");
 
     private void SelectTable()
     {
         if (ObjectExplorer.SelectedTable is string name)
         {
-            NewQuery($"SELECT * FROM [{name.Replace("]", "]]")}];");
-        }
-    }
-
-    private void ExecuteActiveQuery()
-    {
-        if (ActiveQuery() is QueryDocument query)
-        {
-            ExecuteQuery(query);
-        }
-    }
-
-    private void ExecuteQuery(QueryDocument query)
-    {
-        if (_database is null || _executing)
-        {
-            return;
-        }
-        string sql = query.SelectedSql;
-        if (string.IsNullOrWhiteSpace(sql))
-        {
-            ShowError("NetDB Management Studio", "Enter or select a SQL statement to execute.");
-            return;
-        }
-        _executing = true;
-        query.SetExecuting(true);
-        UpdateWorkspace();
-        Database target = _database;
-        Exception? previousCheckpointFailure = target.LastCheckpointException;
-        _ = Task.Run(() =>
-        {
-            QueryResult? result = null;
-            Exception? error = null;
-            try
-            {
-                result = QueryRunner.Run(target, sql);
-            }
-            catch (Exception ex)
-            {
-                error = ex;
-            }
-            BeginInvoke(() => CompleteQuery(query, target, previousCheckpointFailure, result, error));
-        });
-    }
-
-    private void CompleteQuery(QueryDocument query, Database target, Exception? previousCheckpointFailure,
-        QueryResult? result, Exception? error)
-    {
-        try
-        {
-            if (error is not null)
-            {
-                query.ShowFailure(error);
-            }
-            else if (result is not null)
-            {
-                query.ShowResult(result);
-                if (target.LastCheckpointException is Exception failure && !ReferenceEquals(previousCheckpointFailure, failure))
-                {
-                    query.ShowCheckpointWarning(failure);
-                }
-            }
-        }
-        finally
-        {
-            _executing = false;
-            query.SetExecuting(false);
-            UpdateWorkspace();
-            RefreshExplorer();
+            _queries.NewQuery($"SELECT * FROM [{name.Replace("]", "]]")}];");
         }
     }
 
@@ -537,8 +374,15 @@ public partial class MainDialog : ProvidentDialogBase
             ShowError("NetDB Management Studio", "An in-memory database has no file to checkpoint. Use Back Up to save a copy.");
             return;
         }
-        try { _database.Checkpoint(); MainStatusLabel.Text = "Checkpoint completed."; }
-        catch (Exception ex) { ShowError("NetDB Management Studio", $"Checkpoint failed.\n\n{ex.Message}"); }
+        try
+        {
+            _database.Checkpoint();
+            MainStatusLabel.Text = "Checkpoint completed.";
+        }
+        catch (Exception ex)
+        {
+            ShowError("NetDB Management Studio", $"Checkpoint failed.\n\n{ex.Message}");
+        }
     }
 
     private void ShowCheckpointError()
@@ -572,8 +416,15 @@ public partial class MainDialog : ProvidentDialogBase
             ShowError("NetDB Management Studio", "A log already exists for this backup path. Choose a different path to avoid replaying unrelated changes.");
             return;
         }
-        try { _database.Backup(dialog.FileName); MainStatusLabel.Text = $"Backup saved: {dialog.FileName}"; }
-        catch (Exception ex) { ShowError("NetDB Management Studio", $"Backup failed.\n\n{ex.Message}"); }
+        try
+        {
+            _database.Backup(dialog.FileName);
+            MainStatusLabel.Text = $"Backup saved: {dialog.FileName}";
+        }
+        catch (Exception ex)
+        {
+            ShowError("NetDB Management Studio", $"Backup failed.\n\n{ex.Message}");
+        }
     }
     #endregion
 }

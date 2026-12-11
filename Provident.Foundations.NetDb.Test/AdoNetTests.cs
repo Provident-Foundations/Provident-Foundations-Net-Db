@@ -110,6 +110,19 @@ public sealed class AdoNetTests : IDisposable
     }
 
     [Fact]
+    public void ExecuteScalar_NowReturnsUtcTime()
+    {
+        using var db = new Database();
+        using var connection = new NetDbConnection(db);
+        connection.Open();
+        DateTime before = DateTime.UtcNow;
+        DateTime value = Assert.IsType<DateTime>(Scalar(connection, "SELECT NOW()"));
+        DateTime after = DateTime.UtcNow;
+
+        Assert.InRange(value.Ticks, before.Ticks, after.Ticks);
+    }
+
+    [Fact]
     public void AScriptWithSeveralResults_IsReadOneResultSetAtATime()
     {
         using var db = new Database();
