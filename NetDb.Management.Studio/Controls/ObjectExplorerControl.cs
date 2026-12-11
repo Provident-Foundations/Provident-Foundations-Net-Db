@@ -1,29 +1,59 @@
-﻿using Provident.Foundations.NetDb;
+﻿using System.ComponentModel;
+using Provident.Foundations.NetDb;
 using Provident.Foundations.WinForms.Controls;
-using System.Data;
 
 namespace NetDb.Management.Studio.Controls
 {
     public partial class ObjectExplorerControl : ProvidentControlBase
     {
         private Database? _database;
+        private readonly ToolStripMenuItem _selectRows;
+        private readonly ToolStripMenuItem _newQuery;
+        private readonly ToolStripMenuItem _createTable;
+        private readonly ToolStripMenuItem _refresh;
 
         public ObjectExplorerControl() : base()
         {
             InitializeComponent();
+            components = new Container();
+            var menu = new ContextMenuStrip(components);
+            _newQuery = new ToolStripMenuItem("New Query", Properties.Resources.QueryView, (_, _) => NewQueryRequested?.Invoke(this, EventArgs.Empty));
+            _createTable = new ToolStripMenuItem("New Table Script", Properties.Resources.RowGroups, (_, _) => CreateTableRequested?.Invoke(this, EventArgs.Empty));
+            _selectRows = new ToolStripMenuItem("Select Rows", null, (_, _) => SelectRowsRequested?.Invoke(this, EventArgs.Empty));
+            _refresh = new ToolStripMenuItem("Refresh", Properties.Resources.Refresh, (_, _) => RefreshRequested?.Invoke(this, EventArgs.Empty));
+            menu.Items.AddRange(new ToolStripItem[] { _newQuery, _createTable, _selectRows, _refresh });
+            menu.Opening += (_, _) => UpdateMenu();
+            DatabaseTreeControl.ContextMenuStrip = menu;
+            DatabaseTreeControl.NodeMouseClick += (_, e) => DatabaseTreeControl.SelectedNode = e.Node;
+            DatabaseTreeControl.NodeMouseDoubleClick += (_, e) =>
+            {
+                if (e.Button == MouseButtons.Left && e.Node.Tag is string)
+                    SelectRowsRequested?.Invoke(this, EventArgs.Empty);
+            };
+            DatabaseTreeControl.AfterSelect += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
+            CloseButton.Click += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
         }
 
+        public event EventHandler? NewQueryRequested;
+        public event EventHandler? CreateTableRequested;
+        public event EventHandler? SelectRowsRequested;
+        public event EventHandler? RefreshRequested;
+        public event EventHandler? SelectionChanged;
+        public event EventHandler? CloseRequested;
+
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public DatabaseTreeView DatabaseTree => DatabaseTreeControl;
+
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string? SelectedTable => DatabaseTreeControl.SelectedNode?.Tag as string;
 
         public void SetDatabase(Database? database)
         {
             if (ReferenceEquals(_database, database))
-            {
                 return;
-            }
 
             _database = database;
-            DatabaseTree.Nodes.Clear();
+            DatabaseTreeControl.Nodes.Clear();
             RefreshDatabaseTree();
         }
 
@@ -31,63 +61,78 @@ namespace NetDb.Management.Studio.Controls
         {
             if (_database is null)
             {
-                DatabaseTree.Nodes.Clear();
+                DatabaseTreeControl.Nodes.Clear();
                 return;
             }
 
-            Database database = _database;
-            TreeNode root = database.Read(() =>
-            {
-                var node = new TreeNode(database.FileName is null ? "In-memory database" : Path.GetFileName(database.FileName))
-                {
-                    Tag = database
-                };
-                TreeNode tables = node.Nodes.Add("Tables");
-                foreach (string name in database.TableNames)
-                {
-                    DataTable table = database.Table(name);
-                    TreeNode tableNode = tables.Nodes.Add(name);
-                    tableNode.Tag = name;
-                    TreeNode columns = tableNode.Nodes.Add("Columns");
-                    foreach (DataColumn column in table.Columns)
-                    {
-                        string key = table.PrimaryKey.Contains(column) ? " [PK]" : "";
-                        columns.Nodes.Add($"{column.ColumnName} ({column.DataType.Name}{(column.AllowDBNull ? ", nullable" : ", not null")}){key}");
-                    }
-
-                    TreeNode constraints = tableNode.Nodes.Add("Constraints");
-                    foreach (Constraint constraint in table.Constraints)
-                    {
-                        string description = constraint switch
-                        {
-                            UniqueConstraint unique => $"{(unique.IsPrimaryKey ? "Primary key" : "Unique")} ({string.Join(", ", unique.Columns.Select(column => column.ColumnName))})",
-                            ForeignKeyConstraint foreign => $"Foreign key -> {foreign.RelatedTable.TableName}",
-                            _ => constraint.GetType().Name
-                        };
-                        constraints.Nodes.Add($"{constraint.ConstraintName}: {description}");
-                    }
-
-                    TreeNode indexes = tableNode.Nodes.Add("Indexes");
-                    foreach (var index in database.GetIndexes(name))
-                    {
-                        indexes.Nodes.Add($"{index.Name} ({string.Join(", ", index.Columns)})");
-                    }
-                }
-                return node;
-            });
-
-            DatabaseTree.BeginUpdate();
+            var expanded = new List<string[]>();
+            foreach (TreeNode node in DatabaseTreeControl.Nodes)
+                SaveExpanded(node, expanded);
+            string[]? selected = DatabaseTreeControl.SelectedNode is TreeNode selectedNode ? GetPath(selectedNode) : null;
+            bool firstLoad = DatabaseTreeControl.Nodes.Count == 0;
+            TreeNode root = ExplorerTreeBuilder.Build(_database);
+            DatabaseTreeControl.BeginUpdate();
             try
             {
-                DatabaseTree.Nodes.Clear();
-                DatabaseTree.Nodes.Add(root);
-                root.Expand();
-                root.Nodes[0].Expand();
+                DatabaseTreeControl.Nodes.Clear();
+                DatabaseTreeControl.Nodes.Add(root);
+                if (firstLoad)
+                {
+                    root.Expand();
+                    root.Nodes[0].Expand();
+                }
+                else
+                {
+                    foreach (string[] path in expanded)
+                        FindNode(path)?.Expand();
+                }
+                if (selected is not null)
+                    DatabaseTreeControl.SelectedNode = FindNode(selected);
             }
             finally
             {
-                DatabaseTree.EndUpdate();
+                DatabaseTreeControl.EndUpdate();
             }
+        }
+
+        private void UpdateMenu()
+        {
+            bool available = _database is not null && DatabaseTreeControl.Enabled;
+            _newQuery.Enabled = available;
+            _createTable.Enabled = available;
+            _selectRows.Enabled = available && SelectedTable is not null;
+            _refresh.Enabled = available;
+        }
+
+        private static string[] GetPath(TreeNode node)
+        {
+            var path = new List<string>();
+            for (TreeNode? current = node; current is not null; current = current.Parent)
+                path.Add(current.Name);
+            path.Reverse();
+            return path.ToArray();
+        }
+
+        private static void SaveExpanded(TreeNode node, List<string[]> paths)
+        {
+            if (node.IsExpanded)
+                paths.Add(GetPath(node));
+            foreach (TreeNode child in node.Nodes)
+                SaveExpanded(child, paths);
+        }
+
+        private TreeNode? FindNode(string[] path)
+        {
+            TreeNodeCollection nodes = DatabaseTreeControl.Nodes;
+            TreeNode? node = null;
+            foreach (string name in path)
+            {
+                node = nodes.Cast<TreeNode>().FirstOrDefault(candidate => candidate.Name == name);
+                if (node is null)
+                    return null;
+                nodes = node.Nodes;
+            }
+            return node;
         }
     }
 }

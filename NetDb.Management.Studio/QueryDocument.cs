@@ -62,8 +62,13 @@ internal sealed class QueryDocument : Form
     }
 
     public event EventHandler? ExecuteRequested;
+    public event EventHandler? DocumentStateChanged;
 
+    public bool IsDirty => dirty;
+    public bool HasError { get; private set; }
     public string SelectedSql => string.IsNullOrWhiteSpace(editor.SelectedText) ? editor.Text : editor.SelectedText;
+
+    public void ShowMessages() => output.SelectedTab = output.TabPages[output.TabPages.Count - 1];
 
     private string DocumentName => fileName is null ? untitledName : Path.GetFileName(fileName);
 
@@ -144,6 +149,7 @@ internal sealed class QueryDocument : Form
     public void ShowFailure(Exception error)
     {
         ResetOutput();
+        HasError = true;
         messages.Text = "Execution or result loading failed. Changes may have committed; check the database before retrying."
             + Environment.NewLine + Environment.NewLine + error;
         output.SelectedIndex = 0;
@@ -151,6 +157,7 @@ internal sealed class QueryDocument : Form
 
     private void ResetOutput()
     {
+        HasError = false;
         foreach (TabPage page in output.TabPages.Cast<TabPage>().ToArray())
         {
             page.Controls.Remove(messages);
@@ -184,5 +191,9 @@ internal sealed class QueryDocument : Form
         }
     }
 
-    private void UpdateTitle() => Text = DocumentName + (dirty ? " *" : "");
+    private void UpdateTitle()
+    {
+        Text = DocumentName + (dirty ? " *" : "");
+        DocumentStateChanged?.Invoke(this, EventArgs.Empty);
+    }
 }

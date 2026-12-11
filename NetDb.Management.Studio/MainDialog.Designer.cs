@@ -64,17 +64,11 @@ partial class MainDialog
         MainStatusLabel = new ToolStripStatusLabel();
         ExplorerPanel = new Panel();
         ObjectExplorer = new NetDb.Management.Studio.Controls.ObjectExplorerControl();
-        DbTreeMenu = new ContextMenuStrip(components);
-        DbMenuNewQuery = new ToolStripMenuItem();
-        DbMenuCreateTableScript = new ToolStripMenuItem();
-        DbMenuSelectRows = new ToolStripMenuItem();
-        DbMenuRefresh = new ToolStripMenuItem();
         ExplorerSplitter = new Splitter();
         MainMenu.SuspendLayout();
         toolStrip1.SuspendLayout();
         MainStatus.SuspendLayout();
         ExplorerPanel.SuspendLayout();
-        DbTreeMenu.SuspendLayout();
         SuspendLayout();
         // 
         // MainMenu
@@ -209,7 +203,7 @@ partial class MainDialog
         // 
         DatabaseMenuCreateTableScript.Name = "DatabaseMenuCreateTableScript";
         DatabaseMenuCreateTableScript.Size = new Size(187, 22);
-        DatabaseMenuCreateTableScript.Text = "&Create Table Script...";
+        DatabaseMenuCreateTableScript.Text = "&New Table Script";
         // 
         // DatabaseMenuRefreshExplorer
         // 
@@ -479,39 +473,6 @@ partial class MainDialog
         ObjectExplorer.Size = new Size(310, 689);
         ObjectExplorer.TabIndex = 1;
         // 
-        // DbTreeMenu
-        // 
-        DbTreeMenu.Items.AddRange(new ToolStripItem[] { DbMenuNewQuery, DbMenuCreateTableScript, DbMenuSelectRows, DbMenuRefresh });
-        DbTreeMenu.Name = "DbTreeMenu";
-        DbTreeMenu.Size = new Size(172, 92);
-        // 
-        // DbMenuNewQuery
-        // 
-        DbMenuNewQuery.Image = Properties.Resources.QueryView;
-        DbMenuNewQuery.Name = "DbMenuNewQuery";
-        DbMenuNewQuery.Size = new Size(171, 22);
-        DbMenuNewQuery.Text = "New Query";
-        // 
-        // DbMenuCreateTableScript
-        // 
-        DbMenuCreateTableScript.Image = Properties.Resources.RowGroups;
-        DbMenuCreateTableScript.Name = "DbMenuCreateTableScript";
-        DbMenuCreateTableScript.Size = new Size(171, 22);
-        DbMenuCreateTableScript.Text = "Create Table Script";
-        // 
-        // DbMenuSelectRows
-        // 
-        DbMenuSelectRows.Name = "DbMenuSelectRows";
-        DbMenuSelectRows.Size = new Size(171, 22);
-        DbMenuSelectRows.Text = "Select Rows";
-        // 
-        // DbMenuRefresh
-        // 
-        DbMenuRefresh.Image = Properties.Resources.Refresh;
-        DbMenuRefresh.Name = "DbMenuRefresh";
-        DbMenuRefresh.Size = new Size(171, 22);
-        DbMenuRefresh.Text = "Refresh";
-        // 
         // ExplorerSplitter
         // 
         ExplorerSplitter.Location = new Point(310, 49);
@@ -547,7 +508,6 @@ partial class MainDialog
         MainStatus.ResumeLayout(false);
         MainStatus.PerformLayout();
         ExplorerPanel.ResumeLayout(false);
-        DbTreeMenu.ResumeLayout(false);
         ResumeLayout(false);
         PerformLayout();
     }
@@ -607,10 +567,5 @@ partial class MainDialog
     private Panel ExplorerPanel;
     private Controls.ObjectExplorerControl ObjectExplorer;
     private Splitter ExplorerSplitter;
-    private ContextMenuStrip DbTreeMenu;
-    private ToolStripMenuItem DbMenuNewQuery;
-    private ToolStripMenuItem DbMenuCreateTableScript;
-    private ToolStripMenuItem DbMenuSelectRows;
-    private ToolStripMenuItem DbMenuRefresh;
     private ToolStripStatusLabel MainStatusLabel;
 }

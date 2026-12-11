@@ -1,7 +1,5 @@
 using Provident.Foundations.NetDb;
 using Provident.Foundations.WinForm.Dialogs;
-using System.Data;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
 
 namespace NetDb.Management.Studio;
 
@@ -65,19 +63,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     protected override void AssignEventHandlers()
     {
-        // File Menu
-        FileMenuCreateNewDb.Click += HandleFileMenuCreateDbClicked;
-        FileMenuOpenDb.Click += HandleFileMenuOpenDbClicked;
-        FileMenuCloseDb.Click += HandleFileMenuCloseDbClicked;
-
-        FileMenuExit.Click += HandleFileMenuExitClicked;
-        
-        // Db Tree Context Menu
-        DbTreeMenu.Opening += HandleGenericControlChange;
-        ObjectExplorer.DatabaseTree.ContextMenuStrip = DbTreeMenu;
-        ObjectExplorer.DatabaseTree.NodeMouseClick += HandleDbTreeNodeMouseClick;
-        ObjectExplorer.DatabaseTree.NodeMouseDoubleClick += HandleDbTreeDoubleClick;
-
+        AssignCommands();
     }
 
     /// <summary>
@@ -86,22 +72,10 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     protected override void RemoveEventHandlers()
     {
-        // File Menu
-        FileMenuCreateNewDb.Click -= HandleFileMenuCreateDbClicked;
-        FileMenuOpenDb.Click -= HandleFileMenuOpenDbClicked;
-        FileMenuCloseDb.Click -= HandleFileMenuCloseDbClicked;
-
-        FileMenuExit.Click -= HandleFileMenuExitClicked;
-
-        // Db Tree Context Menu
-        DbTreeMenu.Opening -= HandleGenericControlChange;
-        ObjectExplorer.DatabaseTree.NodeMouseClick -= HandleDbTreeNodeMouseClick;
-        ObjectExplorer.DatabaseTree.NodeMouseDoubleClick -= HandleDbTreeDoubleClick;
-
-        // Timer
+        RemoveCommands();
         if (_diagnosticTimer is not null)
         {
-            _diagnosticTimer.Tick += HandleDiagnosticsTimerClick;
+            _diagnosticTimer.Tick -= HandleDiagnosticsTimerClick;
         }
     }
 
@@ -119,33 +93,7 @@ public partial class MainDialog : ProvidentDialogBase
     protected override void SetDisplayState()
     {
         bool databaseIsOpen = _database is not null;
-        bool canDoDbOperations = databaseIsOpen && !_executing;
-
-        // Object Explorer
-        ObjectExplorer.Visible = databaseIsOpen;
-        ExplorerSplitter.Visible = databaseIsOpen;
-        ExplorerPanel.Visible = databaseIsOpen;
-
-        // File Menu Items
-        FileMenuCheckpoint.Visible = databaseIsOpen;
-        FileMenuCloseDb.Visible = databaseIsOpen;
-        FileMenuOpenQueryFile.Visible = databaseIsOpen;
-        FileMenuOpenQueryFile.Visible = databaseIsOpen;
-
-        // View Menu
-        ViewMenu.Visible = databaseIsOpen;
-
-        // Tree View Context Menu
-        DbMenuNewQuery.Enabled = canDoDbOperations;
-        DbMenuCreateTableScript.Enabled = canDoDbOperations;
-        DbMenuSelectRows.Enabled = databaseIsOpen && !_executing && ObjectExplorer.DatabaseTree.SelectedNode?.Tag is string;
-        DbMenuRefresh.Enabled = canDoDbOperations;
-
-        // Main Tool bar
-        foreach (ToolStripItem item in this.toolStrip1.Items)
-        {
-            item.Enabled = canDoDbOperations;
-        }
+        UpdateCommandState();
 
         // Form Title
         Text = !databaseIsOpen ? 
@@ -153,9 +101,9 @@ public partial class MainDialog : ProvidentDialogBase
                 $"NetDb Management Studio - {_database.FileName ?? "In-memory database"}";
 
         // Status Label.
-        MainStatus.Text = !databaseIsOpen ? 
+        MainStatusLabel.Text = !databaseIsOpen ?
             "Ready - No database open" : _executing ? "Executing query..." :
-            $"Connected: {_database.FileName ?? "in-memory"}";
+            $"Connected: {_database!.FileName ?? "in-memory"}";
 
         // Explorer
         ObjectExplorer.DatabaseTree.Enabled = !_executing;
@@ -173,18 +121,16 @@ public partial class MainDialog : ProvidentDialogBase
             MessageBox.Show(this, "Wait for the current query to finish before closing.", Text,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
-        else
+        else if (!CloseDocuments())
         {
-            if (!CloseDocuments())
-            {
-                e.Cancel = true;
-            }
-            else
-            {
-                ReleaseDatabase();
-            }
+            e.Cancel = true;
         }
+
         base.OnFormClosing(e);
+        if (!e.Cancel)
+        {
+            ReleaseDatabase();
+        }
     }
 
     /// <summary>
@@ -217,70 +163,6 @@ public partial class MainDialog : ProvidentDialogBase
 
     #region Private Event Handlers
     /// <summary>
-    /// Handles the event when the File -> Create New menu item is clicked.
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    private void HandleFileMenuCreateDbClicked(object? sender, EventArgs e) 
-    {
-        SetPreLoadState();
-        
-        NewDatabase();
-
-        SetDisplayState();
-        SetPostLoadState();
-            
-    }
-    private void HandleFileMenuOpenDbClicked(object? sender, EventArgs e)
-    {
-        SetPreLoadState();
-
-        ChooseDatabase();
-
-        SetDisplayState();
-        SetPostLoadState();
-    }
-    private void HandleFileMenuCloseDbClicked(object? sender, EventArgs e)
-    {
-        SetPreLoadState();
-
-        CloseDatabase();
-
-        SetDisplayState();
-        SetPostLoadState();
-    }
-
-    private void HandleFileMenuExitClicked(object? sender, EventArgs e)
-    {
-        SetPreLoadState();
-        CloseDocuments();
-        CloseDatabase();
-        SetPreLoadState();
-        Close();
-    }
-    /// <summary>
-    /// Handles the event when a node in the DB tree is clicked.
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    private void HandleDbTreeNodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e)
-    {
-        ObjectExplorer.DatabaseTree.SelectedNode = e.Node;
-        SetDisplayState();
-    }
-
-    /// <summary>
-    /// Handles the event when a node in the DB tree is double-clicked.
-    /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
-    private void HandleDbTreeDoubleClick(object? sender, EventArgs e)
-    {
-        SelectTable();
-        SetDisplayState();
-    }
-
-    /// <summary>
     /// Handles the event when the diagnostic timer interval occurs.
     /// </summary>
     /// <param name="sender"></param>
@@ -312,8 +194,7 @@ public partial class MainDialog : ProvidentDialogBase
         {
             canContinue = GetUserConfirmation(
                 "Close Existing Database?",
-                "A database is already open.  Do you want to checkpoint and close the database?");
-            SetPreLoadState();
+                "A database is already open. Do you want to close it?");
         }
         if (canContinue)
         {
@@ -330,12 +211,6 @@ public partial class MainDialog : ProvidentDialogBase
                 }
                 else
                 {
-                    if (_database is not null)
-                    {
-                        _database.Checkpoint();
-                        _database.Dispose();
-                        _database = null;
-                    }
                     OpenDatabase(fileName, create: true);
                 }
             }
@@ -395,37 +270,17 @@ public partial class MainDialog : ProvidentDialogBase
     }
     private void ChooseDatabase()
     {
-        bool canContinue = true;
-        SetPreLoadState();
+        if (_database is not null && !GetUserConfirmation("Close Existing Database?", "A database is already open. Do you want to close it?"))
+            return;
 
-        if (_database is not null)
+        string? fileName = ShowOpenDatabaseDialog();
+        if (fileName is not null)
         {
-            canContinue = GetUserConfirmation("Close Existing Database?", "A database is already open.  Do you want to checkpoint and close the database?");
-            SetPreLoadState();
+            if (!File.Exists(fileName))
+                ShowError("NetDB Management Studio", "The database file you specified does not exist.");
+            else
+                OpenDatabase(fileName);
         }
-        if (canContinue)
-        {
-            string? fileName = ShowOpenDatabaseDialog();
-            if (fileName is not null)
-            {
-                if (!File.Exists(fileName))
-                {
-                    ShowError("NetDB Management Studio", "The database file you specified does not exist.");
-                }
-                else
-                {
-                    if (_database is not null)
-                    {
-                        _database.Checkpoint();
-                        _database.Dispose();
-                        _database = null;
-                    }
-                    OpenDatabase(fileName);
-                }
-            }
-        }
-        SetDisplayState();
-        SetPostLoadState();
     }
 
     private void OpenDatabase(string? path, bool create = false)
@@ -437,7 +292,7 @@ public partial class MainDialog : ProvidentDialogBase
         if (path is not null && _database?.FileName is string current &&
             string.Equals(Path.GetFullPath(path), current, StringComparison.OrdinalIgnoreCase))
         {
-            MainStatus.Text = "This database is already open.";
+            MainStatusLabel.Text = "This database is already open.";
             return;
         }
         if (!CloseDocuments())
@@ -461,7 +316,6 @@ public partial class MainDialog : ProvidentDialogBase
             _database = opened;
             opened = null;
             UpdateWorkspace();
-            RefreshExplorer();
             if (_database.DiscardedLogTailBytes > 0)
             {
                 MessageBox.Show(this, $"Recovery removed {_database.DiscardedLogTailBytes} incomplete log bytes. " +
@@ -506,7 +360,6 @@ public partial class MainDialog : ProvidentDialogBase
         {
             try
             {
-                dbClosing.Checkpoint();
                 dbClosing.Dispose();
                 success = true;
             }
@@ -536,7 +389,16 @@ public partial class MainDialog : ProvidentDialogBase
 
     private void UpdateWorkspace()
     {
-        ObjectExplorer.SetDatabase(_database);
+        try
+        {
+            ObjectExplorer.SetDatabase(_database);
+            _explorerDetails?.UpdateItems();
+        }
+        catch (Exception ex)
+        {
+            ShowError("NetDB Management Studio", $"Could not refresh Object Explorer.\n\n{ex.Message}");
+        }
+        SetDisplayState();
     }
 
     private void RefreshExplorer()
@@ -550,6 +412,7 @@ public partial class MainDialog : ProvidentDialogBase
         try
         {
             ObjectExplorer.RefreshDatabaseTree();
+            _explorerDetails?.UpdateItems();
         }
         catch (Exception ex)
         {
@@ -567,6 +430,7 @@ public partial class MainDialog : ProvidentDialogBase
         }
         var query = new QueryDocument(++_queryNumber, sql, fileName) { MdiParent = this };
         query.ExecuteRequested += (_, _) => ExecuteQuery(query);
+        query.DocumentStateChanged += (_, _) => SetDisplayState();
         query.Show();
     }
 
@@ -590,11 +454,9 @@ public partial class MainDialog : ProvidentDialogBase
 
     private void CreateTableScript() => NewQuery("CREATE TABLE [NewTable] (\r\n    [Id] INT PRIMARY KEY\r\n);");
 
-    private TreeView DbTree => ObjectExplorer.DatabaseTree;
-
     private void SelectTable()
     {
-        if (DbTree.SelectedNode?.Tag is string name)
+        if (ObjectExplorer.SelectedTable is string name)
         {
             NewQuery($"SELECT * FROM [{name.Replace("]", "]]")}];");
         }
@@ -675,7 +537,7 @@ public partial class MainDialog : ProvidentDialogBase
             ShowError("NetDB Management Studio", "An in-memory database has no file to checkpoint. Use Back Up to save a copy.");
             return;
         }
-        try { _database.Checkpoint(); MainStatus.Text = "Checkpoint completed."; }
+        try { _database.Checkpoint(); MainStatusLabel.Text = "Checkpoint completed."; }
         catch (Exception ex) { ShowError("NetDB Management Studio", $"Checkpoint failed.\n\n{ex.Message}"); }
     }
 
@@ -710,7 +572,7 @@ public partial class MainDialog : ProvidentDialogBase
             ShowError("NetDB Management Studio", "A log already exists for this backup path. Choose a different path to avoid replaying unrelated changes.");
             return;
         }
-        try { _database.Backup(dialog.FileName); MainStatus.Text = $"Backup saved: {dialog.FileName}"; }
+        try { _database.Backup(dialog.FileName); MainStatusLabel.Text = $"Backup saved: {dialog.FileName}"; }
         catch (Exception ex) { ShowError("NetDB Management Studio", $"Backup failed.\n\n{ex.Message}"); }
     }
     #endregion

@@ -8,11 +8,11 @@ On Windows with the .NET 11 SDK, open `Provident.Foundations.NetDb\Provident.Fou
 
 ## Getting started
 
-1. Use **File > New Database** to create a file-backed database, **Open Database** to open an existing file, or **New In-Memory Database** for a temporary database.
-2. Use **New Query** to open an MDI SQL editor. Enter a script or select part of it, then choose **Query > Execute** or press **F5**.
-3. Results appear in separate tabs below the editor; affected-row counts and errors appear on the **Messages** tab. Object Explorer refreshes after execution. Double-click a table to generate a SELECT query.
-4. Open and save `.sql` files from the File menu. The application prompts before discarding unsaved query text.
-5. Use **Database > Checkpoint** to save changes to a file-backed database, or **Back Up** to save a snapshot of either database type. A backup path with an existing companion `.log` is rejected to avoid replaying an unrelated log.
+1. Use **File > Create New Database** to create a file-backed database or **File > Open Database** to open an existing file.
+2. Use **New Query** to open an MDI SQL editor. Enter a script or select part of it, then choose **Execute** on the toolbar or press **F5** in the editor.
+3. Results appear in separate tabs below the editor; affected-row counts and errors appear on the **Messages** tab. Object Explorer shows tables, columns, constraints and indexes and refreshes after execution. Right-click a node for query and refresh commands, or double-click a table to generate a SELECT query. **View > Object Explorer** toggles the explorer, and **Object Explorer Details** lists the selected node's children.
+4. Open and save `.sql` files from the File menu. **Save All** saves modified query documents, and the application prompts before discarding unsaved query text. The View menu's Output and Error List commands open the active query's Messages tab; Error List is available after a query fails.
+5. Use **File > Checkpoint** to save changes to a file-backed database, or **Database > Backup** to save a snapshot. A backup path with an existing companion `.log` is rejected to avoid replaying an unrelated log. **File > Reload Database** closes the current database and reopens its saved file after prompting to close query documents.
 
 Queries execute in the background, but NetDb does not support cancelling a running command. Wait for execution to finish before closing the query or database. Recovery notices are shown when opening. Automatic checkpoint failures are reported in the status bar and can be inspected with **Database > Last Checkpoint Error**; the most recent error remains available even after a later successful checkpoint. After a committed or uncertain write failure, reopen the database and inspect its contents before retrying.
 
