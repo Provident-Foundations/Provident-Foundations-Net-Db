@@ -113,6 +113,21 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         scheduler = new CheckpointScheduler(CheckpointIfDirty);
     }
 
+    /// <summary>
+    /// Gets a short name value for display purposes.
+    /// </summary>
+    public string? Name
+    {
+        get
+        {
+            if (store.FileName is null)
+            {
+                return null;
+            }
+            return Path.GetFileNameWithoutExtension(store.FileName);
+        }
+    }
+
     /// <inheritdoc/>
     public string? FileName => store.FileName;
 

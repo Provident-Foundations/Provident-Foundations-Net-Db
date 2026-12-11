@@ -74,8 +74,9 @@ public partial class MainDialog : ProvidentDialogBase
         
         // Db Tree Context Menu
         DbTreeMenu.Opening += HandleGenericControlChange;
-        DbTree.NodeMouseClick += HandleDbTreeNodeMouseClick;
-        DbTree.NodeMouseDoubleClick += HandleDbTreeDoubleClick;
+        ObjectExplorer.DatabaseTree.ContextMenuStrip = DbTreeMenu;
+        ObjectExplorer.DatabaseTree.NodeMouseClick += HandleDbTreeNodeMouseClick;
+        ObjectExplorer.DatabaseTree.NodeMouseDoubleClick += HandleDbTreeDoubleClick;
 
     }
 
@@ -94,8 +95,8 @@ public partial class MainDialog : ProvidentDialogBase
 
         // Db Tree Context Menu
         DbTreeMenu.Opening -= HandleGenericControlChange;
-        DbTree.NodeMouseClick -= HandleDbTreeNodeMouseClick;
-        DbTree.NodeMouseDoubleClick -= HandleDbTreeDoubleClick;
+        ObjectExplorer.DatabaseTree.NodeMouseClick -= HandleDbTreeNodeMouseClick;
+        ObjectExplorer.DatabaseTree.NodeMouseDoubleClick -= HandleDbTreeDoubleClick;
 
         // Timer
         if (_diagnosticTimer is not null)
@@ -120,10 +121,24 @@ public partial class MainDialog : ProvidentDialogBase
         bool databaseIsOpen = _database is not null;
         bool canDoDbOperations = databaseIsOpen && !_executing;
 
+        // Object Explorer
+        ObjectExplorer.Visible = databaseIsOpen;
+        ExplorerSplitter.Visible = databaseIsOpen;
+        ExplorerPanel.Visible = databaseIsOpen;
+
+        // File Menu Items
+        FileMenuCheckpoint.Visible = databaseIsOpen;
+        FileMenuCloseDb.Visible = databaseIsOpen;
+        FileMenuOpenQueryFile.Visible = databaseIsOpen;
+        FileMenuOpenQueryFile.Visible = databaseIsOpen;
+
+        // View Menu
+        ViewMenu.Visible = databaseIsOpen;
+
         // Tree View Context Menu
         DbMenuNewQuery.Enabled = canDoDbOperations;
         DbMenuCreateTableScript.Enabled = canDoDbOperations;
-        DbMenuSelectRows.Enabled = databaseIsOpen && !_executing && DbTree.SelectedNode?.Tag is string;
+        DbMenuSelectRows.Enabled = databaseIsOpen && !_executing && ObjectExplorer.DatabaseTree.SelectedNode?.Tag is string;
         DbMenuRefresh.Enabled = canDoDbOperations;
 
         // Main Tool bar
@@ -143,10 +158,10 @@ public partial class MainDialog : ProvidentDialogBase
             $"Connected: {_database.FileName ?? "in-memory"}";
 
         // Explorer
-        DbTree.Enabled = !_executing;
+        ObjectExplorer.DatabaseTree.Enabled = !_executing;
         if (_database is null)
         {
-            DbTree.Nodes.Clear();
+            ObjectExplorer.SetDatabase(null);
         }
     }
 
@@ -250,7 +265,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// <param name="e"></param>
     private void HandleDbTreeNodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e)
     {
-        DbTree.SelectedNode = e.Node;
+        ObjectExplorer.DatabaseTree.SelectedNode = e.Node;
         SetDisplayState();
     }
 
@@ -483,7 +498,7 @@ public partial class MainDialog : ProvidentDialogBase
 
     private bool ReleaseDatabase()
     {
-        bool success = false;
+        bool success = true;
 
         Database? dbClosing = _database;
         _database = null;
@@ -521,68 +536,26 @@ public partial class MainDialog : ProvidentDialogBase
 
     private void UpdateWorkspace()
     {
+        ObjectExplorer.SetDatabase(_database);
     }
 
     private void RefreshExplorer()
     {
-        if (_database is not null && _executing)
+        if (_database is null)
         {
-            try
-            {
-                TreeNode root = _database.Read(() =>
-                {
-                    var node = new TreeNode(_database.FileName is null ? "In-memory database" : Path.GetFileName(_database.FileName));
-                    TreeNode tables = node.Nodes.Add("Tables");
-                    foreach (string name in _database.TableNames)
-                    {
-                        DataTable table = _database.Table(name);
-                        TreeNode tableNode = tables.Nodes.Add(name);
-                        tableNode.Tag = name;
-                        TreeNode columns = tableNode.Nodes.Add("Columns");
-                        foreach (DataColumn column in table.Columns)
-                        {
-                            string key = table.PrimaryKey.Contains(column) ? " [PK]" : "";
-                            columns.Nodes.Add($"{column.ColumnName} ({column.DataType.Name}{(column.AllowDBNull ? ", nullable" : ", not null")}){key}");
-                        }
-                        TreeNode constraints = tableNode.Nodes.Add("Constraints");
-                        foreach (Constraint constraint in table.Constraints)
-                        {
-                            string description = constraint switch
-                            {
-                                UniqueConstraint unique => $"{(unique.IsPrimaryKey ? "Primary key" : "Unique")} ({string.Join(", ", unique.Columns.Select(column => column.ColumnName))})",
-                                ForeignKeyConstraint foreign => $"Foreign key -> {foreign.RelatedTable.TableName}",
-                                _ => constraint.GetType().Name
-                            };
-                            constraints.Nodes.Add($"{constraint.ConstraintName}: {description}");
-                        }
-                        TreeNode indexes = tableNode.Nodes.Add("Indexes");
-                        foreach (var index in _database.GetIndexes(name))
-                        {
-                            indexes.Nodes.Add($"{index.Name} ({string.Join(", ", index.Columns)})");
-                        }
-                    }
-                    return node;
-                });
-                DbTree.BeginUpdate();
-                try
-                {
-                    DbTree.BeginUpdate();
-                    DbTree.Nodes.Clear();
-                    DbTree.Nodes.Add(root);
-                    root.Expand();
-                    root.Nodes[0].Expand();
-                }
-                finally
-                {
-                    DbTree.EndUpdate();
-                }
-            }
-            catch (Exception ex)
-            {
-                ShowError(
-                    "NetDB Management Studio",
-                    $"Could not refresh Object Explorer.\n\n{ex.Message}");
-            }
+            ObjectExplorer.SetDatabase(null);
+            return;
+        }
+
+        try
+        {
+            ObjectExplorer.RefreshDatabaseTree();
+        }
+        catch (Exception ex)
+        {
+            ShowError(
+                "NetDB Management Studio",
+                $"Could not refresh Object Explorer.\n\n{ex.Message}");
         }
     }
 
@@ -616,6 +589,8 @@ public partial class MainDialog : ProvidentDialogBase
     }
 
     private void CreateTableScript() => NewQuery("CREATE TABLE [NewTable] (\r\n    [Id] INT PRIMARY KEY\r\n);");
+
+    private TreeView DbTree => ObjectExplorer.DatabaseTree;
 
     private void SelectTable()
     {

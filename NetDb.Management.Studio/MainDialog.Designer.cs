@@ -35,7 +35,7 @@ partial class MainDialog
         ViewMenuObjectExplorer = new ToolStripMenuItem();
         ViewMenuObjectExplorerDetails = new ToolStripMenuItem();
         ViewMenuDiv = new ToolStripSeparator();
-        errorListToolStripMenuItem = new ToolStripMenuItem();
+        ViewMenuErrorList = new ToolStripMenuItem();
         ViewMenuOutput = new ToolStripMenuItem();
         WindowMenu = new ToolStripMenuItem();
         WindowMenuCascade = new ToolStripMenuItem();
@@ -61,24 +61,20 @@ partial class MainDialog
         SaveAllButton = new ToolStripButton();
         ToolLastDiv = new ToolStripSeparator();
         MainStatus = new StatusStrip();
+        MainStatusLabel = new ToolStripStatusLabel();
         ExplorerPanel = new Panel();
-        DbTree = new TreeView();
+        ObjectExplorer = new NetDb.Management.Studio.Controls.ObjectExplorerControl();
         DbTreeMenu = new ContextMenuStrip(components);
         DbMenuNewQuery = new ToolStripMenuItem();
         DbMenuCreateTableScript = new ToolStripMenuItem();
         DbMenuSelectRows = new ToolStripMenuItem();
         DbMenuRefresh = new ToolStripMenuItem();
-        ExplorerTitlePanel = new Panel();
-        ObjectExplorerLabel = new Label();
-        CloseExplorerButton = new Button();
         ExplorerSplitter = new Splitter();
-        MainStatusLabel = new ToolStripStatusLabel();
         MainMenu.SuspendLayout();
         toolStrip1.SuspendLayout();
         MainStatus.SuspendLayout();
         ExplorerPanel.SuspendLayout();
         DbTreeMenu.SuspendLayout();
-        ExplorerTitlePanel.SuspendLayout();
         SuspendLayout();
         // 
         // MainMenu
@@ -240,7 +236,7 @@ partial class MainDialog
         // 
         // ViewMenu
         // 
-        ViewMenu.DropDownItems.AddRange(new ToolStripItem[] { ViewMenuObjectExplorer, ViewMenuObjectExplorerDetails, ViewMenuDiv, errorListToolStripMenuItem, ViewMenuOutput });
+        ViewMenu.DropDownItems.AddRange(new ToolStripItem[] { ViewMenuObjectExplorer, ViewMenuObjectExplorerDetails, ViewMenuDiv, ViewMenuErrorList, ViewMenuOutput });
         ViewMenu.Name = "ViewMenu";
         ViewMenu.Size = new Size(44, 20);
         ViewMenu.Text = "&View";
@@ -267,14 +263,14 @@ partial class MainDialog
         ViewMenuDiv.Size = new Size(209, 6);
         ViewMenuDiv.Visible = false;
         // 
-        // errorListToolStripMenuItem
+        // ViewMenuErrorList
         // 
-        errorListToolStripMenuItem.Image = Properties.Resources.ContractError;
-        errorListToolStripMenuItem.Name = "errorListToolStripMenuItem";
-        errorListToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.E;
-        errorListToolStripMenuItem.Size = new Size(212, 22);
-        errorListToolStripMenuItem.Text = "&Error List";
-        errorListToolStripMenuItem.Visible = false;
+        ViewMenuErrorList.Image = Properties.Resources.ContractError;
+        ViewMenuErrorList.Name = "ViewMenuErrorList";
+        ViewMenuErrorList.ShortcutKeys = Keys.Control | Keys.E;
+        ViewMenuErrorList.Size = new Size(212, 22);
+        ViewMenuErrorList.Text = "&Error List";
+        ViewMenuErrorList.Visible = false;
         // 
         // ViewMenuOutput
         // 
@@ -458,24 +454,30 @@ partial class MainDialog
         MainStatus.TabIndex = 4;
         MainStatus.Text = "statusStrip1";
         // 
+        // MainStatusLabel
+        // 
+        MainStatusLabel.Name = "MainStatusLabel";
+        MainStatusLabel.Size = new Size(39, 17);
+        MainStatusLabel.Text = "Ready";
+        // 
         // ExplorerPanel
         // 
-        ExplorerPanel.Controls.Add(DbTree);
-        ExplorerPanel.Controls.Add(ExplorerTitlePanel);
+        ExplorerPanel.Controls.Add(ObjectExplorer);
         ExplorerPanel.Dock = DockStyle.Left;
         ExplorerPanel.Location = new Point(0, 49);
         ExplorerPanel.Name = "ExplorerPanel";
         ExplorerPanel.Size = new Size(310, 689);
         ExplorerPanel.TabIndex = 6;
         // 
-        // DbTree
+        // ObjectExplorer
         // 
-        DbTree.ContextMenuStrip = DbTreeMenu;
-        DbTree.Dock = DockStyle.Fill;
-        DbTree.Location = new Point(0, 20);
-        DbTree.Name = "DbTree";
-        DbTree.Size = new Size(310, 669);
-        DbTree.TabIndex = 1;
+        ObjectExplorer.Dock = DockStyle.Fill;
+        ObjectExplorer.Font = new Font("Segoe UI", 9.75F);
+        ObjectExplorer.Location = new Point(0, 0);
+        ObjectExplorer.Margin = new Padding(4, 3, 4, 3);
+        ObjectExplorer.Name = "ObjectExplorer";
+        ObjectExplorer.Size = new Size(310, 689);
+        ObjectExplorer.TabIndex = 1;
         // 
         // DbTreeMenu
         // 
@@ -510,41 +512,6 @@ partial class MainDialog
         DbMenuRefresh.Size = new Size(171, 22);
         DbMenuRefresh.Text = "Refresh";
         // 
-        // ExplorerTitlePanel
-        // 
-        ExplorerTitlePanel.Controls.Add(ObjectExplorerLabel);
-        ExplorerTitlePanel.Controls.Add(CloseExplorerButton);
-        ExplorerTitlePanel.Dock = DockStyle.Top;
-        ExplorerTitlePanel.Location = new Point(0, 0);
-        ExplorerTitlePanel.Name = "ExplorerTitlePanel";
-        ExplorerTitlePanel.Size = new Size(310, 20);
-        ExplorerTitlePanel.TabIndex = 0;
-        // 
-        // ObjectExplorerLabel
-        // 
-        ObjectExplorerLabel.BackColor = SystemColors.ActiveCaption;
-        ObjectExplorerLabel.Dock = DockStyle.Fill;
-        ObjectExplorerLabel.ForeColor = SystemColors.ActiveCaptionText;
-        ObjectExplorerLabel.Location = new Point(0, 0);
-        ObjectExplorerLabel.Name = "ObjectExplorerLabel";
-        ObjectExplorerLabel.Size = new Size(290, 20);
-        ObjectExplorerLabel.TabIndex = 1;
-        ObjectExplorerLabel.Text = "   Object Explorer";
-        ObjectExplorerLabel.TextAlign = ContentAlignment.MiddleLeft;
-        ObjectExplorerLabel.VisualStylesMode = VisualStylesMode.Latest;
-        // 
-        // CloseExplorerButton
-        // 
-        CloseExplorerButton.Dock = DockStyle.Right;
-        CloseExplorerButton.FlatStyle = FlatStyle.System;
-        CloseExplorerButton.Font = new Font("Segoe MDL2 Assets", 5.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        CloseExplorerButton.Location = new Point(290, 0);
-        CloseExplorerButton.Name = "CloseExplorerButton";
-        CloseExplorerButton.Size = new Size(20, 20);
-        CloseExplorerButton.TabIndex = 0;
-        CloseExplorerButton.Text = "";
-        CloseExplorerButton.UseVisualStyleBackColor = true;
-        // 
         // ExplorerSplitter
         // 
         ExplorerSplitter.Location = new Point(310, 49);
@@ -552,12 +519,6 @@ partial class MainDialog
         ExplorerSplitter.Size = new Size(5, 689);
         ExplorerSplitter.TabIndex = 7;
         ExplorerSplitter.TabStop = false;
-        // 
-        // MainStatusLabel
-        // 
-        MainStatusLabel.Name = "MainStatusLabel";
-        MainStatusLabel.Size = new Size(39, 17);
-        MainStatusLabel.Text = "Ready";
         // 
         // MainDialog
         // 
@@ -569,9 +530,9 @@ partial class MainDialog
         Controls.Add(MainStatus);
         Controls.Add(toolStrip1);
         Controls.Add(MainMenu);
-        DoubleBuffered = true;
         FormRevealMode = FormRevealMode.Deferred;
         IsMdiContainer = true;
+        KeyPreview = true;
         MainMenuStrip = MainMenu;
         MinimumSize = new Size(750, 500);
         Name = "MainDialog";
@@ -587,7 +548,6 @@ partial class MainDialog
         MainStatus.PerformLayout();
         ExplorerPanel.ResumeLayout(false);
         DbTreeMenu.ResumeLayout(false);
-        ExplorerTitlePanel.ResumeLayout(false);
         ResumeLayout(false);
         PerformLayout();
     }
@@ -618,7 +578,7 @@ partial class MainDialog
     private ToolStripMenuItem ViewMenuObjectExplorer;
     private ToolStripMenuItem ViewMenuObjectExplorerDetails;
     private ToolStripSeparator ViewMenuDiv;
-    private ToolStripMenuItem errorListToolStripMenuItem;
+    private ToolStripMenuItem ViewMenuErrorList;
     private ToolStripMenuItem ViewMenuOutput;
     private ToolStripMenuItem WindowMenu;
     private ToolStripMenuItem HelpMenu;
@@ -645,11 +605,8 @@ partial class MainDialog
     private ToolStripButton ExecuteButton;
     private ToolStripSeparator ToolExecuteDiv;
     private Panel ExplorerPanel;
-    private Panel ExplorerTitlePanel;
-    private Label ObjectExplorerLabel;
-    private Button CloseExplorerButton;
+    private Controls.ObjectExplorerControl ObjectExplorer;
     private Splitter ExplorerSplitter;
-    private TreeView DbTree;
     private ContextMenuStrip DbTreeMenu;
     private ToolStripMenuItem DbMenuNewQuery;
     private ToolStripMenuItem DbMenuCreateTableScript;

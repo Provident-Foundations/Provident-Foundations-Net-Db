@@ -21,6 +21,14 @@
 
   <ItemGroup>
     <Compile Update="MainDialog.cs" SubType="Form" />
+    <Compile Update="Controls\DatabaseTreeView.cs" SubType="UserControl" />
+    <Compile Update="Controls\DatabaseTreeView.Designer.cs">
+      <DependentUpon>DatabaseTreeView.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Controls\ObjectExplorerControl.cs" SubType="UserControl" />
+    <Compile Update="Controls\ObjectExplorerControl.Designer.cs">
+      <DependentUpon>ObjectExplorerControl.cs</DependentUpon>
+    </Compile>
     <Compile Update="Properties\Resources.Designer.cs">
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
@@ -30,13 +38,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controls\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Controls\DatabaseTreeView.resx">
+      <DependentUpon>DatabaseTreeView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Controls\ObjectExplorerControl.resx">
+      <DependentUpon>ObjectExplorerControl.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
 
