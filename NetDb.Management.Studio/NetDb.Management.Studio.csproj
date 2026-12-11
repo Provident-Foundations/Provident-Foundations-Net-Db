@@ -15,12 +15,29 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Windows\ui\Provident.Foundations.WinForms.Controls\Provident.Foundations.WinForms.Controls.csproj" />
     <ProjectReference Include="..\Provident.Foundations.NetDb\Provident.Foundations.NetDb.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Update="MainDialog.cs" SubType="Form" />
+    <Compile Update="Properties\Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
     <Compile Update="QueryDocument.cs" SubType="Form" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Controls\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

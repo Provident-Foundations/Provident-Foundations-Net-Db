@@ -1,155 +1,428 @@
-using System.Data;
 using Provident.Foundations.NetDb;
+using Provident.Foundations.WinForm.Dialogs;
+using System.Data;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
 
 namespace NetDb.Management.Studio;
 
 /// <summary>
 /// Hosts the database explorer and query documents for a single NetDb database.
 /// </summary>
-public partial class MainDialog : Form
+public partial class MainDialog : ProvidentDialogBase
 {
-    private readonly TreeView explorer = new() { Dock = DockStyle.Fill, HideSelection = false };
-    private readonly ToolStripStatusLabel status = new("No database open");
-    private readonly List<ToolStripItem> databaseActions = [];
-    private Database? database;
-    private bool executing;
-    private int queryNumber;
+    #region Private Member Declarations
+    /// <summary>
+    /// The reference to the database instance.
+    /// </summary>
+    private Database? _database;
 
-    /// <summary>Initializes the management studio window.</summary>
+    /// <summary>
+    /// Diagnostic timer.
+    /// </summary>
+    private System.Windows.Forms.Timer? _diagnosticTimer;
+
+    /// <summary>
+    /// The currently executing/busy flag.
+    /// </summary>
+    private bool _executing;
+
+    /// <summary>
+    /// The query number value.
+    /// </summary>
+    private int _queryNumber;
+    #endregion
+
+    #region Constructor / Dispose Methods
+    /// <summary>
+    /// Initializes the management studio window.
+    /// </summary>
     public MainDialog()
     {
         InitializeComponent();
-        BuildWorkspace();
         UpdateWorkspace();
     }
-
-    private void BuildWorkspace()
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
     {
-        var menu = new MenuStrip();
-        var file = new ToolStripMenuItem("&File");
-        file.DropDownItems.Add("New &Database...", null, (_, _) => NewDatabase());
-        file.DropDownItems.Add("New &In-Memory Database", null, (_, _) => OpenDatabase(null));
-        file.DropDownItems.Add("&Open Database...", null, (_, _) => ChooseDatabase());
-        databaseActions.Add(file.DropDownItems.Add("&Close Database", null, (_, _) => CloseDatabase()));
-        file.DropDownItems.Add(new ToolStripSeparator());
-        databaseActions.Add(file.DropDownItems.Add("New &Query", null, (_, _) => NewQuery()));
-        databaseActions.Add(file.DropDownItems.Add("Open &SQL File...", null, (_, _) => OpenSqlFile()));
-        file.DropDownItems.Add("&Save Query", null, (_, _) => ActiveQuery()?.Save(false));
-        file.DropDownItems.Add("Save Query &As...", null, (_, _) => ActiveQuery()?.Save(true));
-        file.DropDownItems.Add(new ToolStripSeparator());
-        file.DropDownItems.Add("E&xit", null, (_, _) => Close());
-
-        var databaseMenu = new ToolStripMenuItem("&Database");
-        databaseActions.Add(databaseMenu.DropDownItems.Add("&Create Table Script", null, (_, _) => CreateTableScript()));
-        databaseActions.Add(databaseMenu.DropDownItems.Add("&Refresh Explorer", null, (_, _) => RefreshExplorer()));
-        databaseActions.Add(databaseMenu.DropDownItems.Add("&Checkpoint", null, (_, _) => Checkpoint()));
-        databaseActions.Add(databaseMenu.DropDownItems.Add("Last Checkpoint &Error...", null, (_, _) => ShowCheckpointError()));
-        databaseActions.Add(databaseMenu.DropDownItems.Add("&Back Up...", null, (_, _) => Backup()));
-        var queryMenu = new ToolStripMenuItem("&Query");
-        var execute = new ToolStripMenuItem("&Execute", null, (_, _) => ExecuteActiveQuery())
+        if (!IsDisposed && disposing)
         {
-            ShortcutKeys = Keys.F5
-        };
-        databaseActions.Add(execute);
-        queryMenu.DropDownItems.Add(execute);
-        var window = new ToolStripMenuItem("&Window");
-        window.DropDownItems.Add("&Cascade", null, (_, _) => LayoutMdi(MdiLayout.Cascade));
-        window.DropDownItems.Add("Tile &Horizontal", null, (_, _) => LayoutMdi(MdiLayout.TileHorizontal));
-        window.DropDownItems.Add("Tile &Vertical", null, (_, _) => LayoutMdi(MdiLayout.TileVertical));
-        menu.MdiWindowListItem = window;
-        menu.Items.AddRange([file, databaseMenu, queryMenu, window]);
-        MainMenuStrip = menu;
+            _diagnosticTimer?.Dispose();
+            _database?.Dispose();
+            components?.Dispose();
+        }
 
-        var toolbar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
-        toolbar.Items.Add("Open Database", null, (_, _) => ChooseDatabase());
-        databaseActions.Add(toolbar.Items.Add("New Query", null, (_, _) => NewQuery()));
-        databaseActions.Add(toolbar.Items.Add("Execute (F5)", null, (_, _) => ExecuteActiveQuery()));
-        databaseActions.Add(toolbar.Items.Add("Refresh", null, (_, _) => RefreshExplorer()));
+        _diagnosticTimer = null;
+        _database = null;
+        components = null;
+        base.Dispose(disposing);
+    }
+    #endregion
 
-        var explorerPanel = new Panel { Dock = DockStyle.Left, Width = 260, Padding = new Padding(3) };
-        var explorerTitle = new Label { Text = "Object Explorer", Dock = DockStyle.Top, Height = 25, Font = new Font(Font, FontStyle.Bold) };
-        explorerPanel.Controls.Add(explorer);
-        explorerPanel.Controls.Add(explorerTitle);
-        var explorerMenu = new ContextMenuStrip();
-        explorerMenu.Items.Add("New query", null, (_, _) => NewQuery());
-        explorerMenu.Items.Add("Create table script", null, (_, _) => CreateTableScript());
-        explorerMenu.Items.Add("Select rows", null, (_, _) => SelectTable());
-        explorerMenu.Items.Add("Refresh", null, (_, _) => RefreshExplorer());
-        explorerMenu.Opening += (_, e) =>
+    #region Protected Method Overrides
+    /// <summary>
+    /// Creates the event handlers for the dialog. This method is called after the dialog has been constructed and is 
+    /// used to set up any necessary event subscriptions.
+    /// </summary>
+    protected override void AssignEventHandlers()
+    {
+        // File Menu
+        FileMenuCreateNewDb.Click += HandleFileMenuCreateDbClicked;
+        FileMenuOpenDb.Click += HandleFileMenuOpenDbClicked;
+        FileMenuCloseDb.Click += HandleFileMenuCloseDbClicked;
+
+        FileMenuExit.Click += HandleFileMenuExitClicked;
+        
+        // Db Tree Context Menu
+        DbTreeMenu.Opening += HandleGenericControlChange;
+        DbTree.NodeMouseClick += HandleDbTreeNodeMouseClick;
+        DbTree.NodeMouseDoubleClick += HandleDbTreeDoubleClick;
+
+    }
+
+    /// <summary>
+    /// Removes the event handlers for the dialog. This method is called when the dialog is being disposed and is used 
+    /// to clean up any event subscriptions.
+    /// </summary>
+    protected override void RemoveEventHandlers()
+    {
+        // File Menu
+        FileMenuCreateNewDb.Click -= HandleFileMenuCreateDbClicked;
+        FileMenuOpenDb.Click -= HandleFileMenuOpenDbClicked;
+        FileMenuCloseDb.Click -= HandleFileMenuCloseDbClicked;
+
+        FileMenuExit.Click -= HandleFileMenuExitClicked;
+
+        // Db Tree Context Menu
+        DbTreeMenu.Opening -= HandleGenericControlChange;
+        DbTree.NodeMouseClick -= HandleDbTreeNodeMouseClick;
+        DbTree.NodeMouseDoubleClick -= HandleDbTreeDoubleClick;
+
+        // Timer
+        if (_diagnosticTimer is not null)
         {
-            explorerMenu.Items[0].Enabled = database is not null && !executing;
-            explorerMenu.Items[1].Enabled = database is not null && !executing;
-            explorerMenu.Items[2].Enabled = database is not null && !executing && explorer.SelectedNode?.Tag is string;
-            explorerMenu.Items[3].Enabled = database is not null && !executing;
-        };
-        explorer.ContextMenuStrip = explorerMenu;
-        explorer.NodeMouseClick += (_, e) => explorer.SelectedNode = e.Node;
-        explorer.NodeMouseDoubleClick += (_, _) => SelectTable();
+            _diagnosticTimer.Tick += HandleDiagnosticsTimerClick;
+        }
+    }
 
-        var statusBar = new StatusStrip();
-        statusBar.Items.Add(status);
-        Controls.Add(new Splitter { Dock = DockStyle.Left, Width = 4 });
-        Controls.Add(explorerPanel);
-        Controls.Add(toolbar);
-        Controls.Add(menu);
-        Controls.Add(statusBar);
-        var diagnosticsTimer = new System.Windows.Forms.Timer(components!) { Interval = 2000, Enabled = true };
-        diagnosticsTimer.Tick += (_, _) =>
+    /// <summary>
+    /// Initializes the data content for the dialog. This method is called after the dialog has been constructed and is used 
+    /// to set up any necessary data bindings or initial state.
+    /// </summary>
+    protected override void InitializeDataContent()
+    {
+        CreateDiagnosticsTimer();
+    }
+    /// <summary>
+    /// Sets the display state for the dialog. This method is called to update the enabled/disabled state of controls based on the current state of the database and execution status.
+    /// </summary>
+    protected override void SetDisplayState()
+    {
+        bool databaseIsOpen = _database is not null;
+        bool canDoDbOperations = databaseIsOpen && !_executing;
+
+        // Tree View Context Menu
+        DbMenuNewQuery.Enabled = canDoDbOperations;
+        DbMenuCreateTableScript.Enabled = canDoDbOperations;
+        DbMenuSelectRows.Enabled = databaseIsOpen && !_executing && DbTree.SelectedNode?.Tag is string;
+        DbMenuRefresh.Enabled = canDoDbOperations;
+
+        // Main Tool bar
+        foreach (ToolStripItem item in this.toolStrip1.Items)
         {
-            if (!executing && database?.LastCheckpointException is not null)
+            item.Enabled = canDoDbOperations;
+        }
+
+        // Form Title
+        Text = !databaseIsOpen ? 
+                "NetDB Management Studio" :
+                $"NetDb Management Studio - {_database.FileName ?? "In-memory database"}";
+
+        // Status Label.
+        MainStatus.Text = !databaseIsOpen ? 
+            "Ready - No database open" : _executing ? "Executing query..." :
+            $"Connected: {_database.FileName ?? "in-memory"}";
+
+        // Explorer
+        DbTree.Enabled = !_executing;
+        if (_database is null)
+        {
+            DbTree.Nodes.Clear();
+        }
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (_executing)
+        {
+            e.Cancel = true;
+            MessageBox.Show(this, "Wait for the current query to finish before closing.", Text,
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        else
+        {
+            if (!CloseDocuments())
             {
-                status.Text = "Checkpoint failure recorded - see Database > Last Checkpoint Error.";
+                e.Cancel = true;
             }
-        };
-        FormClosing += MainDialog_FormClosing;
+            else
+            {
+                ReleaseDatabase();
+            }
+        }
+        base.OnFormClosing(e);
+    }
+
+    /// <summary>
+    /// Sets the state of the dialog when it is busy.
+    /// </summary>
+    protected override void SetPreLoadState()
+    {
+        Cursor = Cursors.WaitCursor;
+        MainMenu.Enabled = false;
+        toolStrip1.Enabled = false;
+        ExplorerPanel.Enabled = false;
+        ExplorerSplitter.Enabled = false;
+        Application.DoEvents();
+        SuspendLayout();
+    }
+
+    /// <summary>
+    /// Sets the state of the dialog when the dialog is idle.
+    /// </summary>
+    protected override void SetPostLoadState()
+    {
+        Cursor = Cursors.Default;
+        MainMenu.Enabled = true;
+        toolStrip1.Enabled = true;
+        ExplorerPanel.Enabled = true;
+        ExplorerSplitter.Enabled = true;
+        ResumeLayout();
+    }
+    #endregion
+
+    #region Private Event Handlers
+    /// <summary>
+    /// Handles the event when the File -> Create New menu item is clicked.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleFileMenuCreateDbClicked(object? sender, EventArgs e) 
+    {
+        SetPreLoadState();
+        
+        NewDatabase();
+
+        SetDisplayState();
+        SetPostLoadState();
+            
+    }
+    private void HandleFileMenuOpenDbClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        ChooseDatabase();
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+    private void HandleFileMenuCloseDbClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        CloseDatabase();
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+    private void HandleFileMenuExitClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        CloseDocuments();
+        CloseDatabase();
+        SetPreLoadState();
+        Close();
+    }
+    /// <summary>
+    /// Handles the event when a node in the DB tree is clicked.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleDbTreeNodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e)
+    {
+        DbTree.SelectedNode = e.Node;
+        SetDisplayState();
+    }
+
+    /// <summary>
+    /// Handles the event when a node in the DB tree is double-clicked.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleDbTreeDoubleClick(object? sender, EventArgs e)
+    {
+        SelectTable();
+        SetDisplayState();
+    }
+
+    /// <summary>
+    /// Handles the event when the diagnostic timer interval occurs.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleDiagnosticsTimerClick(object? sender, EventArgs e)
+    {
+        if (!_executing && _database?.LastCheckpointException is not null)
+        {
+            MainStatusLabel.Text = "Checkpoint failure recorded - see Database > Last Checkpoint Error.";
+        }
+    }
+    #endregion
+
+    #region Private Methods / Functions
+    /// <summary>
+    /// Creates the diagnostics timer used on the dialog.
+    /// </summary>
+    private void CreateDiagnosticsTimer()
+    {
+        _diagnosticTimer = new System.Windows.Forms.Timer(components!) { Interval = 2000, Enabled = true };
+        _diagnosticTimer.Tick += HandleDiagnosticsTimerClick;
     }
 
     private void NewDatabase()
     {
-        using var dialog = new SaveFileDialog
+        bool canContinue = true;
+
+        if (_database is not null)
         {
-            Title = "Create NetDb database",
-            Filter = "NetDb databases (*.netdb)|*.netdb|All files (*.*)|*.*",
-            DefaultExt = "netdb",
-            AddExtension = true,
-            OverwritePrompt = false
-        };
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-        {
-            return;
+            canContinue = GetUserConfirmation(
+                "Close Existing Database?",
+                "A database is already open.  Do you want to checkpoint and close the database?");
+            SetPreLoadState();
         }
-        if (File.Exists(dialog.FileName) || File.Exists(dialog.FileName + ".log"))
+        if (canContinue)
         {
-            ShowError("The database file or its log already exists. Open it instead, or choose another name.");
-            return;
+            string? fileName = ShowNewDatabaseDialog();
+            if (fileName is not null)
+            {
+                if (File.Exists(fileName))
+                {
+                    ShowError("NetDB Management Studio", "The database file you specified already exists. Open it instead, or choose another name.");
+                }
+                else if (File.Exists(fileName + ".log"))
+                {
+                    ShowError("NetDB Management Studio", "The database file you specified cannot be used because a log file already exists. Choose another name for your database.");
+                }
+                else
+                {
+                    if (_database is not null)
+                    {
+                        _database.Checkpoint();
+                        _database.Dispose();
+                        _database = null;
+                    }
+                    OpenDatabase(fileName, create: true);
+                }
+            }
         }
-        OpenDatabase(dialog.FileName, create: true);
     }
 
-    private void ChooseDatabase()
+    private string? ShowNewDatabaseDialog()
     {
-        using var dialog = new OpenFileDialog
+        string? fileName = null;
+
+        SaveFileDialog dialog = new SaveFileDialog
         {
-            Title = "Open NetDb database",
-            Filter = "NetDb databases (*.netdb)|*.netdb|All files (*.*)|*.*",
-            CheckFileExists = true
+            Title = "Create NetDB database",
+            Filter = "NetDB databases (*.netdb)|*.netdb|All files (*.*)|*.*",
+            DefaultExt = "netdb",
+            AddExtension = true,
+            OverwritePrompt = false,
+            AddToRecent = true,
+            AutoUpgradeEnabled = true,
+            SupportMultiDottedExtensions = true
         };
+
         if (dialog.ShowDialog(this) == DialogResult.OK)
         {
-            OpenDatabase(dialog.FileName);
+            fileName = dialog.FileName;
         }
+
+        dialog.Dispose();
+        return fileName;
+    }
+    private string? ShowOpenDatabaseDialog()
+    {
+        string? fileName = null;
+
+        OpenFileDialog dialog = new OpenFileDialog
+        {
+            Title = "Open NetDB database",
+            Filter = "NetDB databases (*.netdb)|*.netdb|All files (*.*)|*.*",
+            DefaultExt = "netdb",
+            AddExtension = true,
+            AddToRecent = true,
+            AutoUpgradeEnabled = true,
+            SupportMultiDottedExtensions = true,
+            CheckFileExists = true,
+            CheckPathExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            fileName = dialog.FileName;
+        }
+
+        dialog.Dispose();
+
+        return fileName;
+    }
+    private void ChooseDatabase()
+    {
+        bool canContinue = true;
+        SetPreLoadState();
+
+        if (_database is not null)
+        {
+            canContinue = GetUserConfirmation("Close Existing Database?", "A database is already open.  Do you want to checkpoint and close the database?");
+            SetPreLoadState();
+        }
+        if (canContinue)
+        {
+            string? fileName = ShowOpenDatabaseDialog();
+            if (fileName is not null)
+            {
+                if (!File.Exists(fileName))
+                {
+                    ShowError("NetDB Management Studio", "The database file you specified does not exist.");
+                }
+                else
+                {
+                    if (_database is not null)
+                    {
+                        _database.Checkpoint();
+                        _database.Dispose();
+                        _database = null;
+                    }
+                    OpenDatabase(fileName);
+                }
+            }
+        }
+        SetDisplayState();
+        SetPostLoadState();
     }
 
     private void OpenDatabase(string? path, bool create = false)
     {
-        if (executing)
+        if (_executing)
         {
             return;
         }
-        if (path is not null && database?.FileName is string current &&
+        if (path is not null && _database?.FileName is string current &&
             string.Equals(Path.GetFullPath(path), current, StringComparison.OrdinalIgnoreCase))
         {
-            status.Text = "This database is already open.";
+            MainStatus.Text = "This database is already open.";
             return;
         }
         if (!CloseDocuments())
@@ -170,20 +443,20 @@ public partial class MainDialog : Form
             {
                 opened.Checkpoint();
             }
-            database = opened;
+            _database = opened;
             opened = null;
             UpdateWorkspace();
             RefreshExplorer();
-            if (database.DiscardedLogTailBytes > 0)
+            if (_database.DiscardedLogTailBytes > 0)
             {
-                MessageBox.Show(this, $"Recovery removed {database.DiscardedLogTailBytes} incomplete log bytes. " +
+                MessageBox.Show(this, $"Recovery removed {_database.DiscardedLogTailBytes} incomplete log bytes. " +
                     "A damaged record length can also appear incomplete. Review the database before continuing.",
                     "Recovery notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
         catch (Exception ex)
         {
-            ShowError($"Could not open the database.\n\n{ex.Message}");
+            ShowError("NetDB Management Studio", $"Could not open the database.\n\n{ex.Message}");
             UpdateWorkspace();
         }
         finally
@@ -191,14 +464,16 @@ public partial class MainDialog : Form
             if (opened is not null)
             {
                 try { opened.Dispose(); }
-                catch (Exception ex) { ShowError($"Could not close the database after opening failed.\n\n{ex.Message}"); }
+                catch (Exception ex) { ShowError(
+                    "NetDB Management Studio", 
+                    $"Could not close the database after opening failed.\n\n{ex.Message}"); }
             }
         }
     }
 
     private void CloseDatabase()
     {
-        if (executing || !CloseDocuments())
+        if (_executing || !CloseDocuments())
         {
             return;
         }
@@ -208,22 +483,27 @@ public partial class MainDialog : Form
 
     private bool ReleaseDatabase()
     {
-        Database? old = database;
-        database = null;
-        if (old is null)
+        bool success = false;
+
+        Database? dbClosing = _database;
+        _database = null;
+        if (dbClosing is not null)
         {
-            return true;
+            try
+            {
+                dbClosing.Checkpoint();
+                dbClosing.Dispose();
+                success = true;
+            }
+            catch (Exception ex)
+            {
+                ShowError(
+                    "NetDB Management Studio",
+                    $"The database closed, but its final checkpoint failed. Reopen it to recover the log.\n\n{ex.Message}");
+                success = false;
+            }
         }
-        try
-        {
-            old.Dispose();
-            return true;
-        }
-        catch (Exception ex)
-        {
-            ShowError($"The database closed, but its final checkpoint failed. Reopen it to recover the log.\n\n{ex.Message}");
-            return false;
-        }
+        return success;
     }
 
     private bool CloseDocuments()
@@ -239,105 +519,80 @@ public partial class MainDialog : Form
         return true;
     }
 
-    private void MainDialog_FormClosing(object? sender, FormClosingEventArgs e)
-    {
-        if (executing)
-        {
-            e.Cancel = true;
-            MessageBox.Show(this, "Wait for the current query to finish before closing.", Text,
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-        if (!CloseDocuments())
-        {
-            e.Cancel = true;
-            return;
-        }
-        ReleaseDatabase();
-    }
-
     private void UpdateWorkspace()
     {
-        foreach (ToolStripItem item in databaseActions)
-        {
-            item.Enabled = database is not null && !executing;
-        }
-        explorer.Enabled = !executing;
-        Text = database is null ? "NetDb Management Studio" :
-            $"NetDb Management Studio - {database.FileName ?? "In-memory database"}";
-        status.Text = database is null ? "No database open" : executing ? "Executing query..." :
-            $"Connected: {database.FileName ?? "in-memory"}";
-        if (database is null)
-        {
-            explorer.Nodes.Clear();
-        }
     }
 
     private void RefreshExplorer()
     {
-        if (database is null || executing)
+        if (_database is not null && _executing)
         {
-            return;
-        }
-        try
-        {
-            TreeNode root = database.Read(() =>
-            {
-                var node = new TreeNode(database.FileName is null ? "In-memory database" : Path.GetFileName(database.FileName));
-                TreeNode tables = node.Nodes.Add("Tables");
-                foreach (string name in database.TableNames)
-                {
-                    DataTable table = database.Table(name);
-                    TreeNode tableNode = tables.Nodes.Add(name);
-                    tableNode.Tag = name;
-                    TreeNode columns = tableNode.Nodes.Add("Columns");
-                    foreach (DataColumn column in table.Columns)
-                    {
-                        string key = table.PrimaryKey.Contains(column) ? " [PK]" : "";
-                        columns.Nodes.Add($"{column.ColumnName} ({column.DataType.Name}{(column.AllowDBNull ? ", nullable" : ", not null")}){key}");
-                    }
-                    TreeNode constraints = tableNode.Nodes.Add("Constraints");
-                    foreach (Constraint constraint in table.Constraints)
-                    {
-                        string description = constraint switch
-                        {
-                            UniqueConstraint unique => $"{(unique.IsPrimaryKey ? "Primary key" : "Unique")} ({string.Join(", ", unique.Columns.Select(column => column.ColumnName))})",
-                            ForeignKeyConstraint foreign => $"Foreign key -> {foreign.RelatedTable.TableName}",
-                            _ => constraint.GetType().Name
-                        };
-                        constraints.Nodes.Add($"{constraint.ConstraintName}: {description}");
-                    }
-                    TreeNode indexes = tableNode.Nodes.Add("Indexes");
-                    foreach (var index in database.GetIndexes(name))
-                    {
-                        indexes.Nodes.Add($"{index.Name} ({string.Join(", ", index.Columns)})");
-                    }
-                }
-                return node;
-            });
-            explorer.BeginUpdate();
             try
             {
-                explorer.Nodes.Clear();
-                explorer.Nodes.Add(root);
-                root.Expand();
-                root.Nodes[0].Expand();
+                TreeNode root = _database.Read(() =>
+                {
+                    var node = new TreeNode(_database.FileName is null ? "In-memory database" : Path.GetFileName(_database.FileName));
+                    TreeNode tables = node.Nodes.Add("Tables");
+                    foreach (string name in _database.TableNames)
+                    {
+                        DataTable table = _database.Table(name);
+                        TreeNode tableNode = tables.Nodes.Add(name);
+                        tableNode.Tag = name;
+                        TreeNode columns = tableNode.Nodes.Add("Columns");
+                        foreach (DataColumn column in table.Columns)
+                        {
+                            string key = table.PrimaryKey.Contains(column) ? " [PK]" : "";
+                            columns.Nodes.Add($"{column.ColumnName} ({column.DataType.Name}{(column.AllowDBNull ? ", nullable" : ", not null")}){key}");
+                        }
+                        TreeNode constraints = tableNode.Nodes.Add("Constraints");
+                        foreach (Constraint constraint in table.Constraints)
+                        {
+                            string description = constraint switch
+                            {
+                                UniqueConstraint unique => $"{(unique.IsPrimaryKey ? "Primary key" : "Unique")} ({string.Join(", ", unique.Columns.Select(column => column.ColumnName))})",
+                                ForeignKeyConstraint foreign => $"Foreign key -> {foreign.RelatedTable.TableName}",
+                                _ => constraint.GetType().Name
+                            };
+                            constraints.Nodes.Add($"{constraint.ConstraintName}: {description}");
+                        }
+                        TreeNode indexes = tableNode.Nodes.Add("Indexes");
+                        foreach (var index in _database.GetIndexes(name))
+                        {
+                            indexes.Nodes.Add($"{index.Name} ({string.Join(", ", index.Columns)})");
+                        }
+                    }
+                    return node;
+                });
+                DbTree.BeginUpdate();
+                try
+                {
+                    DbTree.BeginUpdate();
+                    DbTree.Nodes.Clear();
+                    DbTree.Nodes.Add(root);
+                    root.Expand();
+                    root.Nodes[0].Expand();
+                }
+                finally
+                {
+                    DbTree.EndUpdate();
+                }
             }
-            finally { explorer.EndUpdate(); }
-        }
-        catch (Exception ex)
-        {
-            ShowError($"Could not refresh Object Explorer.\n\n{ex.Message}");
+            catch (Exception ex)
+            {
+                ShowError(
+                    "NetDB Management Studio",
+                    $"Could not refresh Object Explorer.\n\n{ex.Message}");
+            }
         }
     }
 
     private void NewQuery(string? sql = null, string? fileName = null)
     {
-        if (database is null || executing)
+        if (_database is null || _executing)
         {
             return;
         }
-        var query = new QueryDocument(++queryNumber, sql, fileName) { MdiParent = this };
+        var query = new QueryDocument(++_queryNumber, sql, fileName) { MdiParent = this };
         query.ExecuteRequested += (_, _) => ExecuteQuery(query);
         query.Show();
     }
@@ -354,7 +609,9 @@ public partial class MainDialog : Form
         try { NewQuery(File.ReadAllText(dialog.FileName), dialog.FileName); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ShowError($"Could not open the SQL file.\n\n{ex.Message}");
+            ShowError(
+                "NetDB Management Studio",
+                $"Could not open the SQL file.\n\n{ex.Message}");
         }
     }
 
@@ -362,7 +619,7 @@ public partial class MainDialog : Form
 
     private void SelectTable()
     {
-        if (explorer.SelectedNode?.Tag is string name)
+        if (DbTree.SelectedNode?.Tag is string name)
         {
             NewQuery($"SELECT * FROM [{name.Replace("]", "]]")}];");
         }
@@ -378,20 +635,20 @@ public partial class MainDialog : Form
 
     private void ExecuteQuery(QueryDocument query)
     {
-        if (database is null || executing)
+        if (_database is null || _executing)
         {
             return;
         }
         string sql = query.SelectedSql;
         if (string.IsNullOrWhiteSpace(sql))
         {
-            ShowError("Enter or select a SQL statement to execute.");
+            ShowError("NetDB Management Studio", "Enter or select a SQL statement to execute.");
             return;
         }
-        executing = true;
+        _executing = true;
         query.SetExecuting(true);
         UpdateWorkspace();
-        Database target = database;
+        Database target = _database;
         Exception? previousCheckpointFailure = target.LastCheckpointException;
         _ = Task.Run(() =>
         {
@@ -429,7 +686,7 @@ public partial class MainDialog : Form
         }
         finally
         {
-            executing = false;
+            _executing = false;
             query.SetExecuting(false);
             UpdateWorkspace();
             RefreshExplorer();
@@ -438,18 +695,18 @@ public partial class MainDialog : Form
 
     private void Checkpoint()
     {
-        if (database?.FileName is null)
+        if (_database?.FileName is null)
         {
-            ShowError("An in-memory database has no file to checkpoint. Use Back Up to save a copy.");
+            ShowError("NetDB Management Studio", "An in-memory database has no file to checkpoint. Use Back Up to save a copy.");
             return;
         }
-        try { database.Checkpoint(); status.Text = "Checkpoint completed."; }
-        catch (Exception ex) { ShowError($"Checkpoint failed.\n\n{ex.Message}"); }
+        try { _database.Checkpoint(); MainStatus.Text = "Checkpoint completed."; }
+        catch (Exception ex) { ShowError("NetDB Management Studio", $"Checkpoint failed.\n\n{ex.Message}"); }
     }
 
     private void ShowCheckpointError()
     {
-        Exception? error = database?.LastCheckpointException;
+        Exception? error = _database?.LastCheckpointException;
         MessageBox.Show(this, error is null ? "No checkpoint failure has been recorded." :
             $"Most recent checkpoint failure (retained even after a later success):\n\n{error}",
             "Checkpoint diagnostics", MessageBoxButtons.OK, error is null ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
@@ -457,7 +714,7 @@ public partial class MainDialog : Form
 
     private void Backup()
     {
-        if (database is null)
+        if (_database is null)
         {
             return;
         }
@@ -475,13 +732,11 @@ public partial class MainDialog : Form
         }
         if (File.Exists(dialog.FileName + ".log"))
         {
-            ShowError("A log already exists for this backup path. Choose a different path to avoid replaying unrelated changes.");
+            ShowError("NetDB Management Studio", "A log already exists for this backup path. Choose a different path to avoid replaying unrelated changes.");
             return;
         }
-        try { database.Backup(dialog.FileName); status.Text = $"Backup saved: {dialog.FileName}"; }
-        catch (Exception ex) { ShowError($"Backup failed.\n\n{ex.Message}"); }
+        try { _database.Backup(dialog.FileName); MainStatus.Text = $"Backup saved: {dialog.FileName}"; }
+        catch (Exception ex) { ShowError("NetDB Management Studio", $"Backup failed.\n\n{ex.Message}"); }
     }
-
-    private void ShowError(string message) => MessageBox.Show(this, message, "NetDb Management Studio",
-        MessageBoxButtons.OK, MessageBoxIcon.Error);
+    #endregion
 }
