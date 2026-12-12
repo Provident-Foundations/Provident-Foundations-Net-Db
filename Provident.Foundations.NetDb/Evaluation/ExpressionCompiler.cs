@@ -257,7 +257,7 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     private Evaluator Reference(DataColumn column, bool before)
     {
         if (!before)
-        {
+        {                                     
             return g => g.Length == 0 ? null : SqlValues.Value(g[0][column]);
         }
 

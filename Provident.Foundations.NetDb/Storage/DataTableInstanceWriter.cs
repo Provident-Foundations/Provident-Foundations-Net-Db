@@ -2,6 +2,7 @@ using System.Collections;
 using System.Data;
 using System.Diagnostics;
 using System.Text;
+using Provident.Foundations.Common;
 
 namespace Provident.Foundations.NetDb.Storage;
 
@@ -36,13 +37,14 @@ namespace Provident.Foundations.NetDb.Storage;
 /// </code>
 /// The sequence of a file is that of the last change-log record its rows include; 0 when none.
 /// Version 1 files lack the sequence, column defaults and properties, and still load.
+/// Files containing TIME columns require a reader that recognizes <see cref="TimeTypeCode"/>.
 /// Only table <see cref="DataTable.ExtendedProperties"/> whose keys are strings and whose values are
 /// strings or string arrays are saved, such as the plain indexes of <see cref="Provident.Foundations.NetDb.Schema.TableExtensions"/>.
 /// Unique constraints, primary keys included, belong to their table. Foreign keys join two
 /// tables, so they follow all the tables and name them by position in the file; the rules are
 /// the <see cref="Rule"/> and <see cref="AcceptRejectRule"/> values.
-/// Type codes are <see cref="TypeCode"/> values (3-18), plus <see cref="GuidTypeCode"/> and
-/// <see cref="ByteArrayTypeCode"/>. Values are encoded as:
+/// Type codes are <see cref="TypeCode"/> values (3-18), plus <see cref="GuidTypeCode"/>,
+/// <see cref="ByteArrayTypeCode"/> and <see cref="TimeTypeCode"/>. Values are encoded as:
 /// <code>
 /// Boolean                      1 byte, 0 or 1
 /// SByte, Byte                  1 byte
@@ -54,6 +56,7 @@ namespace Provident.Foundations.NetDb.Storage;
 /// String                       UTF-8, no terminator
 /// Guid                         16 bytes: Guid.ToByteArray
 /// byte[]                       the bytes as-is
+/// Time                         4 bytes: whole seconds since midnight (0-86399)
 /// </code>
 /// Values are written to the stream using a buffer that is reused for string encoding.
 /// </remarks>
@@ -68,6 +71,11 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// Type code stored for <see cref="byte"/>[] columns, which <see cref="TypeCode"/> lumps in with Object.
     /// </summary>
     internal const int ByteArrayTypeCode = 101;
+
+    /// <summary>
+    /// Type code stored for <see cref="Time"/> columns.
+    /// </summary>
+    internal const int TimeTypeCode = 102;
 
     /// <summary>
     /// First four bytes of every file: "FKDB" as a little-endian int32.
@@ -432,6 +440,7 @@ public sealed class DataTableInstanceWriter : IDisposable
     internal static int CodeFromType(Type type) =>
         type == typeof(Guid) ? GuidTypeCode
         : type == typeof(byte[]) ? ByteArrayTypeCode
+        : type == typeof(Time) ? TimeTypeCode
         : !type.IsEnum && Type.GetTypeCode(type) is not (TypeCode.Empty or TypeCode.Object or TypeCode.DBNull)
             ? (int)Type.GetTypeCode(type)
             : throw new NotSupportedException($"Column type {type} cannot be stored.");
@@ -460,6 +469,7 @@ public sealed class DataTableInstanceWriter : IDisposable
             case (int)TypeCode.Double: writer.Write(8); writer.Write((double)value); break;
             case (int)TypeCode.Decimal: writer.Write(16); writer.Write((decimal)value); break;
             case (int)TypeCode.DateTime: writer.Write(8); writer.Write(((DateTime)value).ToBinary()); break;
+            case TimeTypeCode: writer.Write(4); writer.Write(((Time)value).TotalSeconds); break;
             case (int)TypeCode.String:
                 string text = (string)value;
                 int max = Encoding.UTF8.GetMaxByteCount(text.Length);

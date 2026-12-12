@@ -1,7 +1,10 @@
+using NetDb.Management.Studio.Controls;
+using Provident.Foundations.Common;
 using Provident.Foundations.IO;
 using Provident.Foundations.WinForm.Dialogs;
 using System.ComponentModel;
 using System.Data;
+using System.Globalization;
 
 namespace NetDb.Management.Studio;
 
@@ -361,6 +364,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             };
 
             grid.DefaultCellStyle.NullValue = "NULL";
+            grid.CellFormatting += FormatResultCell;
             grid.DataSource = table;
             var resultsPage = new TabPage
             {
@@ -375,6 +379,15 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             ? $"Query completed. {result.Tables.Count} result set(s)."
             : $"Query completed. {result.RecordsAffected} row(s) affected; {result.Tables.Count} result set(s).";
         OutputTabs.SelectedIndex = 0;
+    }
+
+    private static void FormatResultCell(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.Value is Time time)
+        {
+            e.Value = string.Create(CultureInfo.InvariantCulture, $"{time.Hour:D2}:{time.Minute:D2}:{time.Second:D2}");
+            e.FormattingApplied = true;
+        }
     }
 
     /// <summary>
@@ -450,7 +463,9 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     private void HandleEditMenuFindClicked(object? sender, EventArgs e)
     {
         SetPreLoadState();
-
+        TextFindDialog dialog = new TextFindDialog(QueryEditor);
+        dialog.ShowDialog();
+        dialog.Dispose();
         SetPostLoadState();
     }
 

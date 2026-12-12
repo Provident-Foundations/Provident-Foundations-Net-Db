@@ -32,6 +32,12 @@ public partial class MainDialog : ProvidentDialogBase
         _queries = new QueryDialogManager(this, () => _database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
         UpdateWorkspace();
     }
+
+    internal void DispatchToUiThread(Action target)
+    {
+        ContinueInMainThread(target);
+    }
+
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
@@ -57,6 +63,7 @@ public partial class MainDialog : ProvidentDialogBase
     protected override void AssignEventHandlers()
     {
         AssignCommands();
+        HelpMenuAbout.Click += HandleAboutClicked;
     }
 
     /// <summary>
@@ -65,6 +72,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     protected override void RemoveEventHandlers()
     {
+        HelpMenuAbout.Click -= HandleAboutClicked;
         RemoveCommands();
         if (_diagnosticTimer is not null)
         {
@@ -166,6 +174,17 @@ public partial class MainDialog : ProvidentDialogBase
         {
             MainStatusLabel.Text = "Checkpoint failure recorded - see Database > Last Checkpoint Error.";
         }
+    }
+    private void HandleAboutClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        AboutDialog dialog = new AboutDialog();
+        dialog.ShowDialog(this);
+        dialog.Dispose();
+
+        SetState();
+        SetPostLoadState();
     }
     #endregion
 

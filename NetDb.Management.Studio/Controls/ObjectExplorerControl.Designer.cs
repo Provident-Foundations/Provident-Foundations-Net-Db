@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             TitlePanel = new Provident.Foundations.WinForms.Controls.ProvidentContainerPanel();
             TitleLabel = new Provident.Foundations.WinForms.Controls.AdvancedLabel();
             CloseButton = new Provident.Foundations.WinForms.Controls.ProvidentButton();
@@ -56,16 +57,21 @@
             TitleLabel.Font = new Font("Segoe UI", 9.75F);
             TitleLabel.Location = new Point(10, 0);
             TitleLabel.Name = "TitleLabel";
+            TitleLabel.Shadow = true;
             TitleLabel.Size = new Size(750, 24);
             TitleLabel.TabIndex = 1;
-            TitleLabel.Text = "Object Explorer";
+            TitleLabel.Text = " Object Explorer";
             TitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            TitleLabel.UseCompatibleTextRendering = true;
+            TitleLabel.VisualStylesMode = VisualStylesMode.Latest;
             // 
             // CloseButton
             // 
-            CloseButton.BorderWidth = 1;
+            CloseButton.BorderWidth = 0;
             CloseButton.Checked = false;
             CloseButton.Dock = DockStyle.Right;
+            CloseButton.FlatStyle = FlatStyle.Flat;
+            CloseButton.Font = new Font("Segoe MDL2 Assets", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
             CloseButton.HoverBorderColor = Color.Black;
             CloseButton.HoverDirection = System.Drawing.Drawing2D.LinearGradientMode.BackwardDiagonal;
             CloseButton.HoverEndColor = Color.FromArgb(255, 192, 192);
@@ -74,8 +80,8 @@
             CloseButton.HoverStartColor = Color.FromArgb(255, 128, 128);
             CloseButton.Location = new Point(760, 0);
             CloseButton.Name = "CloseButton";
-            CloseButton.NormalBorderColor = Color.Gray;
-            CloseButton.NormalDirection = System.Drawing.Drawing2D.LinearGradientMode.ForwardDiagonal;
+            CloseButton.NormalBorderColor = Color.Transparent;
+            CloseButton.NormalDirection = System.Drawing.Drawing2D.LinearGradientMode.Horizontal;
             CloseButton.NormalEndColor = SystemColors.ButtonFace;
             CloseButton.NormalFont = new Font("Segoe MDL2 Assets", 7F);
             CloseButton.NormalForeColor = Color.Black;
@@ -89,13 +95,17 @@
             CloseButton.Size = new Size(24, 24);
             CloseButton.TabIndex = 0;
             CloseButton.Text = "";
+            CloseButton.UseCompatibleTextRendering = true;
             CloseButton.UseVisualStyleBackColor = true;
+            CloseButton.VisualStylesMode = VisualStylesMode.Latest;
             // 
-            // DatabaseTree
+            // DatabaseTreeControl
             // 
             DatabaseTreeControl.Dock = DockStyle.Fill;
+            DatabaseTreeControl.ImageIndex = 0;
             DatabaseTreeControl.Location = new Point(0, 24);
-            DatabaseTreeControl.Name = "DatabaseTree";
+            DatabaseTreeControl.Name = "DatabaseTreeControl";
+            DatabaseTreeControl.SelectedImageIndex = 0;
             DatabaseTreeControl.Size = new Size(784, 489);
             DatabaseTreeControl.TabIndex = 1;
             // 

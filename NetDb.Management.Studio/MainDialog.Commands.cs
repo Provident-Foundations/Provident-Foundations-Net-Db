@@ -44,7 +44,6 @@ public partial class MainDialog
         Bind(WindowMenuTileHorizontal, () => LayoutMdi(MdiLayout.TileHorizontal));
         Bind(WindowMenuTileVertical, () => LayoutMdi(MdiLayout.TileVertical));
         Bind(WindowMenuCloseAll, () => _queries.CloseAll());
-        Bind(HelpMenuAbout, () => MessageBox.Show(this, "NetDb Management Studio\nA local NetDb database and query explorer.", "About", MessageBoxButtons.OK, MessageBoxIcon.Information));
         Bind(HelpMenuProvidentFoundations, OpenProjectPage);
 
         EventHandler newQuery = (_, _) => _queries.NewQuery();
@@ -182,11 +181,16 @@ public partial class MainDialog
         }
     }
 
+    private const string PfUrl = "https://samjones.azurewebsites.net";
+    private const string GitGHubUrl = "https://github.com/gpburdell74/Provident-Foundations-Net-Db";
+
     private void OpenProjectPage()
     {
         try
         {
-            Process.Start(new ProcessStartInfo("https://github.com/gpburdell74/Provident-Foundations-Net-Db") { UseShellExecute = true });
+            Process.Start(
+                new ProcessStartInfo(PfUrl) 
+                { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

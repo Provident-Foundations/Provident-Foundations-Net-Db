@@ -318,8 +318,20 @@ public sealed class DataTableInstanceReader : IDisposable
         ((int)TypeCode.String, var n) => Encoding.UTF8.GetString(Fill(n)),
         (DataTableInstanceWriter.GuidTypeCode, 16) => new Guid(Fill(16)),
         (DataTableInstanceWriter.ByteArrayTypeCode, var n) => Fill(n).ToArray(),
+        (DataTableInstanceWriter.TimeTypeCode, 4) => ReadTime(),
         (var c, var n) => throw new InvalidDataException($"A {TypeFromCode(c).Name} value cannot be {n} bytes."),
     };
+
+    private Provident.Foundations.Common.Time ReadTime()
+    {
+        int seconds = reader.ReadInt32();
+        if (seconds is < 0 or > 86399)
+        {
+            throw new InvalidDataException($"Time seconds {seconds} are outside the range 0 to 86399.");
+        }
+
+        return new Provident.Foundations.Common.Time(seconds);
+    }
 
     /// <summary>
     /// Reads a row's values written by <see cref="DataTableInstanceWriter.WriteChanges"/>.
@@ -567,6 +579,7 @@ public sealed class DataTableInstanceReader : IDisposable
         (int)TypeCode.String => typeof(string),
         DataTableInstanceWriter.GuidTypeCode => typeof(Guid),
         DataTableInstanceWriter.ByteArrayTypeCode => typeof(byte[]),
+        DataTableInstanceWriter.TimeTypeCode => typeof(Provident.Foundations.Common.Time),
         _ => throw new InvalidDataException($"Unknown column type code {code}."),
     };
 }

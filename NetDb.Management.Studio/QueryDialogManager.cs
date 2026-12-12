@@ -152,7 +152,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
             {
                 error = ex;
             }
-            _owner.BeginInvoke(() => CompleteQuery(query, target, previousCheckpointFailure, result, error));
+            _owner.DispatchToUiThread(() => CompleteQuery(query, target, previousCheckpointFailure, result, error));
         });
     }
 

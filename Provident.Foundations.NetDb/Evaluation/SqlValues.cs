@@ -1,4 +1,5 @@
 using System.Globalization;
+using Provident.Foundations.Common;
 using Provident.Foundations.NetDb.Syntax;
 
 namespace Provident.Foundations.NetDb.Evaluation;
@@ -384,6 +385,26 @@ internal static class SqlValues
             return value is string text ? Guid.Parse(text) : throw new InvalidCastException();
         }
 
+        if (type == typeof(Time))
+        {
+            TimeSpan time = value switch
+            {
+                string text when TimeOnly.TryParseExact(text, ["H:mm", "HH:mm", "H:mm:ss", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly parsed)
+                    && int.TryParse(text.AsSpan(0, text.IndexOf(':')), NumberStyles.None, CultureInfo.InvariantCulture, out int hour) && hour < 24 => parsed.ToTimeSpan(),
+                string => throw new FormatException("Expected a time in HH:mm or HH:mm:ss format within one day."),
+                TimeSpan span => span,
+                TimeOnly timeOnly => timeOnly.ToTimeSpan(),
+                DateTime date => date.TimeOfDay,
+                _ => throw new InvalidCastException(),
+            };
+            if (time < TimeSpan.Zero || time >= TimeSpan.FromDays(1) || time.Ticks % TimeSpan.TicksPerSecond != 0)
+            {
+                throw new FormatException("A time must be within one day and have whole-second precision.");
+            }
+
+            return new Time((int)time.TotalSeconds);
+        }
+
         return Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
     }
 
@@ -423,6 +444,7 @@ internal static class SqlValues
         string s => s,
         bool b => b ? "1" : "0",
         DateTime d => d.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture),
+        Time t => string.Create(CultureInfo.InvariantCulture, $"{t.Hour:D2}:{t.Minute:D2}:{t.Second:D2}"),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? "",
     };

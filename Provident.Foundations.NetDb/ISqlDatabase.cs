@@ -103,7 +103,11 @@ public interface ISqlDatabase
     /// NULLIF, CONCAT, UPPER, LOWER, LEN, LENGTH, TRIM, SUBSTRING, LEFT, RIGHT, REPLACE, CHARINDEX, ABS,
     /// ROUND, FLOOR, CEILING, YEAR, MONTH, DAY, GETDATE, NOW, NEWID and SCOPE_IDENTITY. <c>NOW()</c>
     /// returns the current UTC time, like <c>SYSUTCDATETIME()</c>; <c>GETDATE()</c> returns local time.
-    /// Time function calls are fixed when compiled for a statement. Comparisons with NULL are unknown,
+    /// Time function calls are fixed when compiled for a statement. SQL <c>TIME</c> values are
+    /// <see cref="Provident.Foundations.Common.Time"/> values with whole-second precision and no time zone;
+    /// string values use invariant <c>HH:mm</c> or <c>HH:mm:ss</c> notation. <c>TIME(0)</c> is
+    /// also accepted; fractional seconds, other precisions, time zones and out-of-range times are rejected.
+    /// Comparisons with NULL are unknown,
     /// so <c>WHERE c = NULL</c> matches nothing. Text compares without regard to case,
     /// as the unique keys do, and LIKE ignores case too. NULLs sort first, as in SQL Server.
     /// Joins, subqueries and UNION are not supported yet.

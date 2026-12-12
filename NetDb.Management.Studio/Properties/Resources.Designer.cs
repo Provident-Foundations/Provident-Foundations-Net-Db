@@ -353,6 +353,16 @@ namespace NetDb.Management.Studio.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap Primary_Logo_Design {
+            get {
+                object obj = ResourceManager.GetObject("Primary Logo Design", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap PrimaryKey {
             get {
                 object obj = ResourceManager.GetObject("PrimaryKey", resourceCulture);

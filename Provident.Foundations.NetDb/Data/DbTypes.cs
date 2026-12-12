@@ -1,4 +1,5 @@
 using System.Data;
+using Provident.Foundations.Common;
 
 namespace Provident.Foundations.NetDb.Data;
 
@@ -21,7 +22,7 @@ internal static class DbTypes
         Guid => DbType.Guid,
         byte[] => DbType.Binary,
         DateTimeOffset => DbType.DateTimeOffset,
-        TimeSpan => DbType.Time,
+        Time or TimeSpan or TimeOnly => DbType.Time,
         _ => Type.GetTypeCode(value.GetType()) switch
         {
             TypeCode.Boolean => DbType.Boolean,
@@ -62,6 +63,7 @@ internal static class DbTypes
         DbType.Single => typeof(float),
         DbType.Double => typeof(double),
         DbType.Date or DbType.DateTime or DbType.DateTime2 => typeof(DateTime),
+        DbType.Time => typeof(Time),
         DbType.Guid => typeof(Guid),
         _ => null,
     };
