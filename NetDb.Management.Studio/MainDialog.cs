@@ -19,7 +19,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     private System.Windows.Forms.Timer? _diagnosticTimer;
 
-    private readonly QueryWorkspace _queries;
+    private readonly QueryDialogManager _queries;
     #endregion
 
     #region Constructor / Dispose Methods
@@ -29,7 +29,7 @@ public partial class MainDialog : ProvidentDialogBase
     public MainDialog()
     {
         InitializeComponent();
-        _queries = new QueryWorkspace(this, () => _database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
+        _queries = new QueryDialogManager(this, () => _database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
         UpdateWorkspace();
     }
     /// <inheritdoc/>

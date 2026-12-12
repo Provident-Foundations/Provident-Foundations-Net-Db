@@ -8,7 +8,12 @@
 	<ImplicitUsings>enable</ImplicitUsings>
 	<PlatformTarget>x64</PlatformTarget>
 	<Features>runtime-async=on</Features>
+	<ApplicationIcon>Resources\ProvidentDatabase32.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Resources\ProvidentDatabase32.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Provident.Foundations" Version="11.98.4" />
@@ -29,12 +34,19 @@
     <Compile Update="Controls\ObjectExplorerControl.Designer.cs">
       <DependentUpon>ObjectExplorerControl.cs</DependentUpon>
     </Compile>
+    <Compile Update="Controls\SqlSyntaxEditor.cs" SubType="Component" />
+    <Compile Update="Controls\SqlSyntaxEditor.Designer.cs">
+      <DependentUpon>SqlSyntaxEditor.cs</DependentUpon>
+    </Compile>
     <Compile Update="Properties\Resources.Designer.cs">
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <Compile Update="QueryDocument.cs" SubType="Form" />
+    <Compile Update="QueryDocumentDialog.cs" SubType="Form" />
+    <Compile Update="QueryDocumentDialog.Designer.cs">
+      <DependentUpon>QueryDocumentDialog.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 
   <ItemGroup>
@@ -42,11 +54,17 @@
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
+    <EmbeddedResource Update="MainDialog.Commands.resx">
+      <ManifestResourceName>NetDb.Management.Studio.MainDialog.Commands</ManifestResourceName>
+    </EmbeddedResource>
     <EmbeddedResource Update="Controls\DatabaseTreeView.resx">
       <DependentUpon>DatabaseTreeView.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Update="Controls\ObjectExplorerControl.resx">
       <DependentUpon>ObjectExplorerControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Update="QueryDocumentDialog.resx">
+      <DependentUpon>QueryDocumentDialog.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
 

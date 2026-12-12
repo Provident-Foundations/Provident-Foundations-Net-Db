@@ -1,3 +1,4 @@
+using Provident.Foundations.Abstractions;
 using Provident.Foundations.NetDb;
 
 namespace NetDb.Management.Studio;
@@ -5,32 +6,46 @@ namespace NetDb.Management.Studio;
 /// <summary>
 /// Coordinates the query documents hosted by an MDI window and their execution.
 /// </summary>
-internal sealed class QueryWorkspace
+internal sealed class QueryDialogManager : DisposableObjectBase
 {
-    private readonly Form _owner;
+    #region Private Member Declarations
+    /// <summary>
+    /// A reference to the parent dialog.
+    /// </summary>
+    private readonly MainDialog _owner;
+
+    /// <summary>
+    /// Pointer to the function used to get the reference to the database.
+    /// </summary>
     private readonly Func<Database?> _getDatabase;
     private readonly Action _updateWorkspace;
     private readonly Action _refreshExplorer;
     private readonly Action _updateDisplayState;
     private readonly Action<string, string> _showError;
     private int _queryNumber;
+    #endregion
 
-    public QueryWorkspace(Form owner, Func<Database?> getDatabase, Action updateWorkspace,
-        Action refreshExplorer, Action updateDisplayState, Action<string, string> showError)
+    #region Constructor / Dispose Methods
+    public QueryDialogManager(MainDialog owner, Func<Database?> getDatabaseFunctionPtr, Action updateWorkspacePtr,
+        Action refreshExplorerPtr, Action updateDisplayStatePtr, Action<string, string> showErrorPtr)
     {
         _owner = owner;
-        _getDatabase = getDatabase;
-        _updateWorkspace = updateWorkspace;
-        _refreshExplorer = refreshExplorer;
-        _updateDisplayState = updateDisplayState;
-        _showError = showError;
+        _getDatabase = getDatabaseFunctionPtr;
+        _updateWorkspace = updateWorkspacePtr;
+        _refreshExplorer = refreshExplorerPtr;
+        _updateDisplayState = updateDisplayStatePtr;
+        _showError = showErrorPtr;
     }
+    #endregion
 
+    #region Public Properties
     public bool IsExecuting { get; private set; }
-    public QueryDocument? ActiveQuery => _owner.ActiveMdiChild as QueryDocument;
+    public QueryDocumentDialog? ActiveQuery => _owner.ActiveMdiChild as QueryDocumentDialog;
     public bool HasDocuments => _owner.MdiChildren.Length > 0;
-    public bool HasUnsavedQueries => _owner.MdiChildren.OfType<QueryDocument>().Any(query => query.IsDirty);
+    public bool HasUnsavedQueries => _owner.MdiChildren.OfType<QueryDocumentDialog>().Any(query => query.IsDirty);
+    #endregion
 
+    #region Public Methosd / Functions
     public void NewQuery(string? sql = null, string? fileName = null)
     {
         if (_getDatabase() is null || IsExecuting)
@@ -38,10 +53,11 @@ internal sealed class QueryWorkspace
             return;
         }
 
-        QueryDocument query = new QueryDocument(++_queryNumber, sql, fileName) { MdiParent = _owner };
+        QueryDocumentDialog query = new QueryDocumentDialog(++_queryNumber, sql, fileName) { MdiParent = _owner };
         query.ExecuteRequested += HandleExecuteRequested;
         query.DocumentStateChanged += HandleDocumentStateChanged;
         query.Show();
+
     }
 
     public void OpenSqlFile()
@@ -63,7 +79,7 @@ internal sealed class QueryWorkspace
 
     public void SaveAll()
     {
-        foreach (QueryDocument query in _owner.MdiChildren.OfType<QueryDocument>())
+        foreach (QueryDocumentDialog query in _owner.MdiChildren.OfType<QueryDocumentDialog>())
         {
             if (query.IsDirty && !query.Save(false))
             {
@@ -87,23 +103,27 @@ internal sealed class QueryWorkspace
 
     public void ExecuteActiveQuery()
     {
-        if (ActiveQuery is QueryDocument query)
+        if (ActiveQuery is QueryDocumentDialog query)
         {
             ExecuteQuery(query);
         }
     }
+    #endregion
 
+    #region Private Event Handlers
     private void HandleExecuteRequested(object? sender, EventArgs e)
     {
-        if (sender is QueryDocument query)
+        if (sender is QueryDocumentDialog query)
         {
             ExecuteQuery(query);
         }
     }
 
     private void HandleDocumentStateChanged(object? sender, EventArgs e) => _updateDisplayState();
+    #endregion
 
-    private void ExecuteQuery(QueryDocument query)
+    #region Private Methods / Functions
+    private void ExecuteQuery(QueryDocumentDialog query)
     {
         Database? target = _getDatabase();
         if (target is null || IsExecuting)
@@ -136,7 +156,7 @@ internal sealed class QueryWorkspace
         });
     }
 
-    private void CompleteQuery(QueryDocument query, Database target, Exception? previousCheckpointFailure,
+    private void CompleteQuery(QueryDocumentDialog query, Database target, Exception? previousCheckpointFailure,
         QueryResult? result, Exception? error)
     {
         try
@@ -162,4 +182,5 @@ internal sealed class QueryWorkspace
             _refreshExplorer();
         }
     }
+    #endregion
 }

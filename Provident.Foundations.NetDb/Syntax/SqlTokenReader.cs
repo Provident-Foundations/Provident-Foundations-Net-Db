@@ -45,89 +45,15 @@ internal sealed class SqlTokenReader
     /// </exception>
     public SqlTokenReader(string sql)
     {
-        int line = 1;
-        for (int i = 0; i < sql.Length;)
+        foreach (SqlSyntaxToken token in SqlSyntax.Scan(sql, true))
         {
-            char c = sql[i];
-            if (char.IsWhiteSpace(c))
+            if (token.Kind is SqlSyntaxKind.Whitespace or SqlSyntaxKind.Comment)
             {
-                line += c == '\n' ? 1 : 0;
-                i++;
                 continue;
             }
-
-            if (c == '-' && At(sql, i + 1, '-'))
-            {
-                int eol = sql.IndexOf('\n', i);
-                i = eol < 0 ? sql.Length : eol;
-                continue;
-            }
-
-            int start = i;
-            if (c == '/' && At(sql, i + 1, '*'))
-            {
-                int end = sql.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                if (end < 0)
-                {
-                    throw new FormatException($"Line {line}: Unterminated /* comment.");
-                }
-
-                i = end + 2;
-                line += sql.AsSpan(start, i - start).Count('\n');
-                continue;
-            }
-
-            char close = c switch { '[' => ']', '"' => '"', '\'' => '\'', _ => '\0' };
-            if (close != '\0')
-            {
-                for (i++; ; i++)
-                {
-                    if (i >= sql.Length)
-                    {
-                        throw new FormatException($"Line {line}: Unterminated {c}{close}.");
-                    }
-
-                    if (sql[i] == close)
-                    {
-                        if (!At(sql, i + 1, close))
-                        {
-                            break;
-                        }
-
-                        i++;
-                    }
-                }
-                i++;
-            }
-            else if (c is '(' or ')' or ',' or ';')
-            {
-                i++;
-            }
-            else if (c == ':' && At(sql, i + 1, ':'))
-            {
-                i += 2;
-            }
-            else if (IsOperatorChar(c))
-            {
-                i += (c is '<' or '>' or '!' && At(sql, i + 1, '=')) || (c == '<' && At(sql, i + 1, '>')) || (c == '|' && At(sql, i + 1, '|')) ? 2 : 1;
-            }
-            else
-            {
-                while (i < sql.Length && !char.IsWhiteSpace(sql[i]) && sql[i] is not ('(' or ')' or ',' or ';' or '[' or '"' or '\'')
-                       && !(sql[i] == ':' && At(sql, i + 1, ':'))
-                       && !(IsOperatorChar(sql[i]) && !(sql[i] is '+' or '-' && sql[i - 1] is 'e' or 'E' && (char.IsAsciiDigit(sql[start]) || sql[start] == '.'))))
-                {
-                    i++;
-                }
-            }
-
-            tokens.Add(sql[start..i]);
-            lines.Add(line);
-            line += sql.AsSpan(start, i - start).Count('\n');
+            tokens.Add(sql.Substring(token.Start, token.Length));
+            lines.Add(token.Line);
         }
-
-        static bool At(string s, int at, char c) => at < s.Length && s[at] == c;
-        static bool IsOperatorChar(char c) => c is '=' or '<' or '>' or '!' or '+' or '-' or '*' or '/' or '%' or '|';
     }
 
     /// <summary>

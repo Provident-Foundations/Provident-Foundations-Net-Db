@@ -1,0 +1,804 @@
+using Provident.Foundations.IO;
+using Provident.Foundations.WinForm.Dialogs;
+using System.ComponentModel;
+using System.Data;
+
+namespace NetDb.Management.Studio;
+
+/// <summary>
+/// Provides a SQL editor and displays its results in an MDI document.
+/// </summary>
+internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
+{
+    #region Public Events
+    /// <summary>
+    /// Occurs when the user requests execution of the query.
+    /// </summary>
+    public event EventHandler? ExecuteRequested;
+    /// <summary>
+    /// Occurs when the document's save state changes.
+    /// </summary>
+    public event EventHandler? DocumentStateChanged;
+    #endregion
+
+    #region Private Member Declarations
+    private readonly string _untitledName;
+    private string? _fileName;
+    private string? _startSql;
+    private bool _dirty;
+    private bool _executing;
+    #endregion
+
+    #region Constructor / Dispose Methods
+    /// <summary>
+    /// Initializes an empty query document for the designer.
+    /// </summary>
+    public QueryDocumentDialog() : this(1, null, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new query document.
+    /// </summary>
+    /// <param name="number">
+    /// An integer specifying the sequential query number used for the title in an untitled document.
+    /// </param>
+    /// <param name="sql">
+    /// A string containing the initial SQL text for the query editor.
+    /// </param>
+    /// <param name="fileName">
+    /// A string containing the name of the source file, if the document was opened from disk.
+    /// </param>
+    public QueryDocumentDialog(int number, string? sql, string? fileName)
+    {
+        _untitledName = $"Query {number}";
+        _fileName = fileName;
+        _startSql = sql;
+        InitializeComponent();
+    }
+
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="disposing">True if managed resources should be disposed.</param>
+    protected override void Dispose(bool disposing)
+    {
+        if (!IsDisposed && disposing)
+        {
+            components?.Dispose();
+        }
+
+        _fileName = null;
+        _startSql = null;
+        components = null;
+        base.Dispose(disposing);
+    }
+    #endregion
+
+    #region Public Properties
+    /// <summary>
+    /// Gets whether the current output contains an error.
+    /// </summary>
+    /// <value>
+    /// <b>true</b> if the output contains an error; otherwise, <b>false</b>.
+    /// </value>
+    public bool HasError { get; private set; }
+
+    /// <summary>
+    /// Gets whether the document has unsaved changes.
+    /// </summary>
+    /// <value>
+    /// <b>true</b> if there are unsaved changes; otherwise, <b>false</b>.
+    /// </value>
+    public bool IsDirty => _dirty;
+
+    /// <summary>
+    /// Gets the selected SQL, or all SQL when there is no selection.
+    /// </summary>
+    /// <value>
+    /// A string containing the SQL code.
+    /// </value>
+    public string SelectedSql
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(QueryEditor.SelectedText))
+            {
+                return QueryEditor.Text;
+            }
+            else
+            {
+                return QueryEditor.SelectedText;
+            }
+        }
+    }
+    #endregion
+
+    #region Protected Method Overrides
+    /// <summary>
+    /// Initializes the dialog and dialog state based on the data content.
+    /// </summary>
+    protected override void InitializeDataContent()
+    {
+        QueryEditorMenu.Visible= !IsMdiChild;
+        Text = DocumentName;
+        QueryEditor.Text = _startSql ?? string.Empty;
+        _dirty = _fileName is null && !string.IsNullOrEmpty(_startSql);
+        UpdateTitle();
+        ResetOutput();
+    }
+
+    /// <summary>
+    /// Creates and assigns event handlers for the dialog controls.
+    /// </summary>
+    protected override void AssignEventHandlers()
+    {
+        // Query Text Editor Events.
+        QueryEditor.TextChanged += HandleTextChanged;
+        QueryEditor.KeyDown += HandleKeyDown;
+
+        // Edit Menu
+        EditMenuFind.Click += HandleEditMenuFindClicked;
+        EditMenuReplace.Click += HandleEditMenuReplaceClicked;
+        EditMenuCut.Click += HandleEditMenuCutClicked;
+        EditMenuCopy.Click += HandleEditMenuCopyClicked;
+        EditMenuPaste.Click += HandleEditMenuPasteClicked;
+        EditMenuDelete.Click += HandleEditMenuDeleteClicked;
+        EditMenuSelectAll.Click += HandleEditMenuSelectAllClicked;
+        EditMenuInsertFile.Click += HandleEditMenuInsertFileClicked;
+
+        // Query Menu
+        QueryMenuExecute.Click += HandleExecuteClick;
+        QueryMenuCancelStop.Click += HandleCancelClick;
+        QueryMenuParse.Click += HandleParseClick;
+
+        // Table Menu
+        TableMenuCreateTableScript.Click += HandleCreateTableScriptClick;
+        TableMenuCreateTableTemplate.Click += HandleCreateTableTemplateClick;
+        TableMenuUseTemplate.Click += HandleUseTemplateClick;
+    }
+
+    /// <summary>
+    /// Removes the event handlers for the dialog controls.
+    /// </summary>
+    protected override void RemoveEventHandlers()
+    {
+        // Query Text Editor Events.
+        QueryEditor.TextChanged -= HandleTextChanged;
+        QueryEditor.KeyDown -= HandleKeyDown;
+
+        // Edit Menu
+        EditMenuFind.Click -= HandleEditMenuFindClicked;
+        EditMenuReplace.Click -= HandleEditMenuReplaceClicked;
+        EditMenuCut.Click -= HandleEditMenuCutClicked;
+        EditMenuCopy.Click -= HandleEditMenuCopyClicked;
+        EditMenuPaste.Click -= HandleEditMenuPasteClicked;
+        EditMenuDelete.Click -= HandleEditMenuDeleteClicked;
+        EditMenuSelectAll.Click -= HandleEditMenuSelectAllClicked;
+        EditMenuInsertFile.Click -= HandleEditMenuInsertFileClicked;
+
+        // Query Menu
+        QueryMenuExecute.Click -= HandleExecuteClick;
+        QueryMenuCancelStop.Click -= HandleCancelClick;
+        QueryMenuParse.Click -= HandleParseClick;
+
+        // Table Menu
+        TableMenuCreateTableScript.Click -= HandleCreateTableScriptClick;
+        TableMenuCreateTableTemplate.Click -= HandleCreateTableTemplateClick;
+        TableMenuUseTemplate.Click -= HandleUseTemplateClick;
+    }
+
+    /// <summary>
+    /// Sets the display state for the dialog and contained controls based on the data content.
+    /// </summary>
+    protected override void SetDisplayState()
+    {
+        bool hasText = QueryEditor.Text.Length > 0;
+        bool canPaste = Clipboard.ContainsData("Text");
+        bool canCutCopy = QueryEditor.SelectionLength > 0;
+
+        EditMenuCut.Enabled = canCutCopy;
+        EditMenuCopy.Enabled = canCutCopy;
+        EditMenuPaste.Enabled = canPaste;
+        EditMenuDelete.Enabled = canCutCopy;
+        EditMenuSelectAll.Enabled = hasText;
+        EditMenuFind.Enabled = hasText;
+        EditMenuReplace.Enabled = hasText;
+
+        QueryMenu.Enabled = true;
+        QueryMenuExecute.Enabled = hasText && !_executing;
+        QueryMenuParse.Enabled = hasText && !_executing;
+        QueryMenuCancelStop.Enabled = _executing;
+    }
+
+    /// <summary>
+    /// Sets the state of the dialog when busy.
+    /// </summary>
+    protected override void SetPreLoadState()
+    {
+        Cursor = Cursors.WaitCursor;
+        EditMenu.Enabled = false;
+        QueryMenu.Enabled = false;
+        TableMenu.Enabled = false;
+        QueryEditor.Enabled = false;
+        OutputTabs.Enabled = false;
+        Application.DoEvents();
+        SuspendLayout();
+    }
+
+    /// <summary>
+    /// Sets the state of the dialog when idle.
+    /// </summary>
+    protected override void SetPostLoadState()
+    {
+        Cursor = Cursors.Default;
+        EditMenu.Enabled = true;
+        QueryMenu.Enabled = true;
+        TableMenu.Enabled = true;
+        QueryEditor.Enabled = true;
+        OutputTabs.Enabled = true;
+        ResumeLayout();
+    }
+
+    /// <summary>
+    /// Provides a virtual method for executing code before the form is closed, allowing the 
+    /// caller to cancel the close operation.
+    /// </summary>
+    /// <param name="e">
+    /// The <see cref="FormClosingEventArgs"/> event arguments instance from the 
+    /// <see cref="Form.FormClosing"/> event.
+    /// </param>
+    protected override void OnPreFormClosing(FormClosingEventArgs e)
+    {
+        if (_executing)
+        {
+            e.Cancel = true;
+            ShowMessage("Query Running", "Wait for the query to finish before closing this window.");
+        }
+        else
+        {
+            if (_dirty)
+            {
+                DialogResult result = MessageBox.Show(this, $"Save changes to {DocumentName}?", "Save Query?", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (result == DialogResult.Yes)
+                {
+                    Save(false);
+                }
+                else if (result == DialogResult.Cancel)
+                {
+                    e.Cancel = true;
+                }
+            }
+        }
+    }
+    #endregion
+
+    #region Private Properties
+    /// <summary>
+    /// Gets the document name for display purposes.
+    /// </summary>
+    /// <value>
+    /// A string containing the document name, or "Untitled" when the document has not been saved.
+    /// </value>
+    private string DocumentName => _fileName is null ? _untitledName : Path.GetFileName(_fileName);
+    #endregion
+
+    #region Public Methods / Functions
+    /// <summary>
+    /// Displays the query messages.
+    /// </summary>
+    public void ShowMessages() => OutputTabs.SelectedTab = OutputTabs.TabPages[OutputTabs.TabPages.Count - 1];
+
+    /// <summary>
+    /// Sets the editor state while a query is executing.
+    /// </summary>
+    /// <param name="value">
+    /// A value indicating whether a query is executing.
+    /// </param>
+    public void SetExecuting(bool value)
+    {
+        ContinueInMainThread(() =>
+        {
+            _executing = value;
+            QueryEditor.ReadOnly = value;
+            if (value)
+                SetPreLoadState();
+            else
+                SetPostLoadState();
+        });
+    }
+
+    /// <summary>
+    /// Saves the query text to a file.
+    /// </summary>
+    /// <param name="saveAs">
+    /// A value indicating whether to request a new file name.
+    /// </param>
+    /// <returns>
+    /// A value indicting whether the query was saved.
+    /// </returns>
+    public bool Save(bool saveAs)
+    {
+        bool saved = false;
+
+        string? path = _fileName;
+        if (saveAs || path is null)
+        {
+            path = GetSaveAsFileName();
+        }
+
+        if (path is not null)
+        {
+            string? message = SaveSqlQueryFile(path, QueryEditor.Text);
+            saved = message is null;
+            if (!saved)
+            {
+                ShowError("Save Query Failed", message);
+            }
+        }
+        return saved;
+    }
+
+    /// <summary>
+    /// Displays the result sets and execution summary.
+    /// </summary>
+    /// <param name="result">
+    /// A <see cref="QueryResult"/> containing the materialized query result.
+    /// </param>
+    public void ShowResult(QueryResult result)
+    {
+        ResetOutput();
+        int number = 0;
+        foreach (DataTable table in result.Tables)
+        {
+            DataGridView grid = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                ReadOnly = true,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells
+            };
+
+            grid.DefaultCellStyle.NullValue = "NULL";
+            grid.DataSource = table;
+            var resultsPage = new TabPage
+            {
+                ImageIndex = 1,
+                Text = $"Result {++number} ({table.Rows.Count} rows)",
+                ToolTipText = $"Result set {number} with {table.Rows.Count} row(s)."
+            };
+            resultsPage.Controls.Add(grid);
+            OutputTabs.TabPages.Insert(OutputTabs.TabPages.Count - 1, resultsPage);
+        }
+        MessagesText.Text = result.RecordsAffected < 0
+            ? $"Query completed. {result.Tables.Count} result set(s)."
+            : $"Query completed. {result.RecordsAffected} row(s) affected; {result.Tables.Count} result set(s).";
+        OutputTabs.SelectedIndex = 0;
+    }
+
+    /// <summary>
+    /// Displays an automatic checkpoint failure.
+    /// </summary>
+    /// <param name="error">
+    /// An <see cref="Exception"/> specifying the checkpoint failure.
+    /// </param>
+    public void ShowCheckpointWarning(Exception error)
+    {
+        MessagesText.AppendText(
+            Environment.NewLine + Environment.NewLine +
+            "An automatic checkpoint failed. The write may have committed; review the database before continuing." +
+            Environment.NewLine + error.Message);
+        OutputTabs.SelectedTab = OutputTabs.TabPages[OutputTabs.TabPages.Count - 1];
+    }
+
+    /// <summary>
+    /// Displays a query execution failure.
+    /// </summary>
+    /// <param name="error">
+    /// An <see cref="Exception"/> specifying the execution failure.
+    /// </param>
+    public void ShowFailure(Exception error)
+    {
+        ResetOutput();
+        HasError = true;
+        MessagesText.Text = "Execution or result loading failed. Changes may have committed; check the database before retrying."
+            + Environment.NewLine + Environment.NewLine + error.Message;
+        OutputTabs.SelectedIndex = 0;
+    }
+    #endregion
+
+    #region Private Event Handlers
+
+    #region Query Editor Text Box Events
+    /// <summary>
+    /// Handles the event when the content of the query text changes.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleTextChanged(object? sender, EventArgs e)
+    {
+        if (!_dirty)
+        {
+            _dirty = true;
+            UpdateTitle();
+        }
+    }
+
+    /// <summary>
+    /// Handles the event when a key is pressed in the text editor.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.F5 && e.Modifiers == Keys.None)
+        {
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            ExecuteRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    #endregion
+
+    #region Edit Menu Events
+    /// <summary>
+    /// Handles the event when the Edit -> Find... menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuFindClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Replace... menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuReplaceClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Cut menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuCutClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        if (QueryEditor.SelectionLength > 0)
+        {
+            string text = QueryEditor.SelectedText;
+            Clipboard.SetText(text);
+            QueryEditor.Text = QueryEditor.Text.Remove(QueryEditor.SelectionStart, text.Length);
+        }
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Copy menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuCopyClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        if (QueryEditor.SelectionLength > 0)
+        {
+            string text = QueryEditor.SelectedText;
+            Clipboard.SetText(text);
+        }
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Paste menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuPasteClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        if (QueryEditor.CanPaste(DataFormats.GetFormat(DataFormats.Text)))
+        {
+            string text = Clipboard.GetText();
+            QueryEditor.Text = QueryEditor.Text.Insert(QueryEditor.SelectionStart, text);
+            QueryEditor.SelectionLength = text.Length;
+        }
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Delete menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuDeleteClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        if (QueryEditor.SelectionLength > 0)
+        {
+            QueryEditor.Text = QueryEditor.Text.Remove(QueryEditor.SelectionStart, QueryEditor.SelectionLength);
+        }
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Select All menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuSelectAllClicked(object? sender, EventArgs e)
+    {
+        QueryEditor.SelectAll();
+        SetDisplayState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Edit -> Insert File... menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleEditMenuInsertFileClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        string? fileName = GetTextFileNameToOpen();
+        if (fileName is not null)
+        {
+            string? newText = SafeIO.ReadTextFromFile(fileName, false);
+            if (newText is not null)
+            {
+                if (QueryEditor.Text.Length == 0)
+                {
+                    QueryEditor.Text = newText;
+                }
+                else
+                {
+                    QueryEditor.Text = QueryEditor.Text.Insert(QueryEditor.SelectionStart, newText);
+                }
+            }
+        }
+        SetDisplayState();
+        SetPostLoadState();
+    }
+    #endregion
+
+    #region Query Menu Events
+    /// <summary>
+    /// Handles the event when the Query -> Execute menu item is clicked or an execute button is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleExecuteClick(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+
+    /// <summary>
+    /// Handles the event when the Query -> Cancel/Stop menu item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleCancelClick(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Parse Menu item or the Parse toolbar button is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleParseClick(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        string sql = SelectedSql;
+        if (string.IsNullOrWhiteSpace(sql))
+        {
+            HasError = true;
+            MessagesText.Text = "Enter or select a SQL statement to parse.";
+        }
+        else
+        {
+            try
+            {
+                QueryEditor.ValidateSyntax(sql);
+                HasError = false;
+                MessagesText.Text = "Parse completed successfully. No statements were executed.";
+            }
+            catch (FormatException ex)
+            {
+                HasError = true;
+                MessagesText.Text = ex.Message;
+            }
+        }
+        OutputTabs.SelectedTab = MessagePage;
+        OnDocumentStateChanged(EventArgs.Empty);
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+    #endregion
+
+    #region Table Menu Events
+    /// <summary>
+    /// Handles the event when the Table Menu -> Create Table Script item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleCreateTableScriptClick(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+
+    /// <summary>
+    /// Handles the event when the Table Menu -> Create Table Template item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleCreateTableTemplateClick(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetDisplayState();
+        SetPostLoadState();
+
+    }
+
+    /// <summary>
+    /// Handles the event when the Table Menu -> Use Template item is clicked.
+    /// </summary>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+    private void HandleUseTemplateClick(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+    #endregion
+
+    #endregion
+
+    #region Event Methods
+    /// <summary>
+    /// Raises the <see cref="DocumentStateChanged"/> event.
+    /// </summary>
+    /// <param name="e"></param>
+    private void OnDocumentStateChanged(EventArgs e)
+    {
+        ContinueInMainThread(() =>
+        {
+            DocumentStateChanged?.Invoke(this, EventArgs.Empty);
+        });
+    }
+    #endregion
+
+    #region Private Methods / Functions
+    /// <summary>
+    /// Resets the output display.
+    /// </summary>
+    private void ResetOutput()
+    {
+        SetPreLoadState();
+        ContinueInMainThread(() =>
+        {
+            HasError = false;
+            foreach(TabPage page in OutputTabs.TabPages)
+            {
+                if (page != MessagePage)
+                {
+                    OutputTabs.TabPages.Remove(page);
+                    page.Dispose();
+                }
+            }
+            Application.DoEvents();
+            MessagesText.Clear();
+        });
+        SetDisplayState();
+        SetPostLoadState();
+    }
+
+    /// <summary>
+    /// Updates the dialog title.
+    /// </summary>
+    private void UpdateTitle()
+    {
+        Text = DocumentName + (_dirty ? " *" : "");
+        OnDocumentStateChanged(EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Displays the open file dialog to get a file name for a text file to load.
+    /// </summary>
+    /// <returns>The selected file name, or null if no file was selected.</returns>
+    private string? GetTextFileNameToOpen()
+    {
+        string? fileName = null;
+
+        OpenFileDialog dialog = new OpenFileDialog
+        {
+            Filter = "SQL files (*.sql)|*.sql|Text Files (*.txt)|*.txt|All files (*.*)|*.*",
+            DefaultExt = "sql",
+            AddExtension = true,
+            CheckFileExists=true,
+            CheckPathExists=true,
+            AutoUpgradeEnabled=true,
+            AddToRecent=true,
+            Multiselect=false,
+            SupportMultiDottedExtensions=true,
+            FileName = _fileName is null ? string.Empty : Path.GetFileName(_fileName)
+        };
+
+        DialogResult result = dialog.ShowDialog(this);
+        if (result == DialogResult.OK)
+        {
+            fileName = dialog.FileName;
+        }
+        dialog.Dispose();
+        return fileName;
+    }
+
+    private string? GetSaveAsFileName()
+    {
+        string? fileName = null;
+
+        SaveFileDialog dialog = new SaveFileDialog
+        {
+            Filter = "SQL files (*.sql)|*.sql|All files (*.*)|*.*",
+            DefaultExt = "sql",
+            AddExtension = true,
+            FileName = _fileName is null ? string.Empty : Path.GetFileName(_fileName)
+        };
+
+        DialogResult result = dialog.ShowDialog(this);
+        if (result == DialogResult.OK)
+        {
+            fileName = dialog.FileName;
+        }
+        dialog.Dispose();
+        return fileName;
+    }
+    private string? SaveSqlQueryFile(string pathAndFileName, string sqlText)
+    {
+        string? result = null;
+
+        try
+        {
+            File.WriteAllText(pathAndFileName, sqlText);
+            _fileName = pathAndFileName;
+            _dirty = false;
+            UpdateTitle();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            result = $"Could not save the SQL file.\n\n{ex.Message}";
+        }
+        return result;
+    }
+    #endregion
+}
