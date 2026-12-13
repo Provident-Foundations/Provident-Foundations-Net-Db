@@ -244,4 +244,52 @@
   <data name="SelectRows" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\SelectRows.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="ApplicationTitle" xml:space="preserve">
+    <value>Provident Foundations NetDB Management Studio</value>
+  </data>
+  <data name="ErrorFileAlreadyExists" xml:space="preserve">
+    <value>The database file you specified already exists. Open it instead, or choose another name.</value>
+  </data>
+  <data name="ErrorLogAlreadyExists" xml:space="preserve">
+    <value>The database file you specified cannot be used because a log file already exists. Choose another name for your database.</value>
+  </data>
+  <data name="ErrorWaitForQueriesToFinish" xml:space="preserve">
+    <value>Can not perform the operation until the current queries finish executing.</value>
+  </data>
+  <data name="RecoveryNotice" xml:space="preserve">
+    <value>Recovery Notice</value>
+  </data>
+  <data name="ErrorCantCloseQuery" xml:space="preserve">
+    <value>An error occurred trying to close an open query dialog.</value>
+  </data>
+  <data name="ErrorNoFile" xml:space="preserve">
+    <value>An in-memory database has no file to checkpoint. Use Back Up to save a copy.</value>
+  </data>
+  <data name="SucessCheckpoint" xml:space="preserve">
+    <value>Database Checkpoint Successful.</value>
+  </data>
+  <data name="ErrorCheckpointFailed" xml:space="preserve">
+    <value>The attempt to save the database content failed.  Try again in a moment.</value>
+  </data>
+  <data name="TitleReloadDatabase" xml:space="preserve">
+    <value>Reload Database?</value>
+  </data>
+  <data name="ReloadDatabasePrompt" xml:space="preserve">
+    <value>Are you sure you want to close the current database and reopen it?</value>
+  </data>
+  <data name="ErrorReloadingDatabase" xml:space="preserve">
+    <value>An error occurred while reloading the database file.</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="StatusExecutingQuery" xml:space="preserve">
+    <value>Executing Query...</value>
+  </data>
+  <data name="StatusDatabaseOpen" xml:space="preserve">
+    <value>Database Open and In Use</value>
+  </data>
+  <data name="ErrorCantRefreshDetails" xml:space="preserve">
+    <value>Could not refresh Object Explorer.</value>
+  </data>
 </root>

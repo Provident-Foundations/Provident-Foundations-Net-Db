@@ -6,8 +6,12 @@
   <Project Path="../../../Windows/ui/Provident.Foundations.WinForms.Controls/Provident.Foundations.WinForms.Controls.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
-  <Project Path="../NetDb.Example.Console/NetDb.Example.Cli.csproj" Id="12d6705b-f6b3-410c-a7b7-9db5ee1de72f" />
-  <Project Path="../NetDb.Management.Studio/NetDb.Management.Studio.csproj" />
+  <Project Path="../NetDb.Example.Console/NetDb.Example.Cli.csproj" Id="12d6705b-f6b3-410c-a7b7-9db5ee1de72f">
+    <Platform Solution="Debug|x64" Project="x64" />
+  </Project>
+  <Project Path="../NetDb.Management.Studio/NetDb.Management.Studio.csproj">
+    <Platform Solution="Debug|x64" Project="x64" />
+  </Project>
   <Project Path="../Provident.Foundations.NetDb.Test/Provident.Foundations.NetDb.Test.csproj" Id="ddf2e37e-3778-42b2-b876-298ac0614287">
     <Platform Solution="*|x64" Project="x64" />
   </Project>

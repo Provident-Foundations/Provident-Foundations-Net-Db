@@ -1,4 +1,4 @@
-namespace NetDb.Management.Studio;
+namespace NetDb.Management.Studio.MainUI;
 
 /// <summary>
 /// Provides file selection dialogs for creating and opening databases.

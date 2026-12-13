@@ -101,6 +101,15 @@ namespace NetDb.Management.Studio.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Provident Foundations NetDB Management Studio.
+        /// </summary>
+        internal static string ApplicationTitle {
+            get {
+                return ResourceManager.GetString("ApplicationTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
         internal static System.Drawing.Bitmap CascadingDropDown {
@@ -217,6 +226,78 @@ namespace NetDb.Management.Studio.Properties {
             get {
                 object obj = ResourceManager.GetObject("Disconnect", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred trying to close an open query dialog..
+        /// </summary>
+        internal static string ErrorCantCloseQuery {
+            get {
+                return ResourceManager.GetString("ErrorCantCloseQuery", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not refresh Object Explorer..
+        /// </summary>
+        internal static string ErrorCantRefreshDetails {
+            get {
+                return ResourceManager.GetString("ErrorCantRefreshDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The attempt to save the database content failed.  Try again in a moment..
+        /// </summary>
+        internal static string ErrorCheckpointFailed {
+            get {
+                return ResourceManager.GetString("ErrorCheckpointFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The database file you specified already exists. Open it instead, or choose another name..
+        /// </summary>
+        internal static string ErrorFileAlreadyExists {
+            get {
+                return ResourceManager.GetString("ErrorFileAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The database file you specified cannot be used because a log file already exists. Choose another name for your database..
+        /// </summary>
+        internal static string ErrorLogAlreadyExists {
+            get {
+                return ResourceManager.GetString("ErrorLogAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An in-memory database has no file to checkpoint. Use Back Up to save a copy..
+        /// </summary>
+        internal static string ErrorNoFile {
+            get {
+                return ResourceManager.GetString("ErrorNoFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An error occurred while reloading the database file..
+        /// </summary>
+        internal static string ErrorReloadingDatabase {
+            get {
+                return ResourceManager.GetString("ErrorReloadingDatabase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Can not perform the operation until the current queries finish executing..
+        /// </summary>
+        internal static string ErrorWaitForQueriesToFinish {
+            get {
+                return ResourceManager.GetString("ErrorWaitForQueriesToFinish", resourceCulture);
             }
         }
         
@@ -401,12 +482,30 @@ namespace NetDb.Management.Studio.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Recovery Notice.
+        /// </summary>
+        internal static string RecoveryNotice {
+            get {
+                return ResourceManager.GetString("RecoveryNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
         internal static System.Drawing.Bitmap Refresh {
             get {
                 object obj = ResourceManager.GetObject("Refresh", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to close the current database and reopen it?.
+        /// </summary>
+        internal static string ReloadDatabasePrompt {
+            get {
+                return ResourceManager.GetString("ReloadDatabasePrompt", resourceCulture);
             }
         }
         
@@ -461,6 +560,33 @@ namespace NetDb.Management.Studio.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Database Open and In Use.
+        /// </summary>
+        internal static string StatusDatabaseOpen {
+            get {
+                return ResourceManager.GetString("StatusDatabaseOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Executing Query....
+        /// </summary>
+        internal static string StatusExecutingQuery {
+            get {
+                return ResourceManager.GetString("StatusExecutingQuery", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ready.
+        /// </summary>
+        internal static string StatusReady {
+            get {
+                return ResourceManager.GetString("StatusReady", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
         internal static System.Drawing.Bitmap Stop16 {
@@ -471,12 +597,30 @@ namespace NetDb.Management.Studio.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Database Checkpoint Successful..
+        /// </summary>
+        internal static string SucessCheckpoint {
+            get {
+                return ResourceManager.GetString("SucessCheckpoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
         internal static System.Drawing.Bitmap Table {
             get {
                 object obj = ResourceManager.GetObject("Table", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reload Database?.
+        /// </summary>
+        internal static string TitleReloadDatabase {
+            get {
+                return ResourceManager.GetString("TitleReloadDatabase", resourceCulture);
             }
         }
     }

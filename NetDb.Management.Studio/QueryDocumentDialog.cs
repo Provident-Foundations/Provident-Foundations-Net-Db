@@ -25,11 +25,36 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     #endregion
 
     #region Private Member Declarations
+    /// <summary>
+    /// The title used while the document has no file.
+    /// </summary>
     private readonly string _untitledName;
+
+    /// <summary>
+    /// The name of the file the document was opened from or saved to.
+    /// </summary>
     private string? _fileName;
+
+    /// <summary>
+    /// The SQL the editor starts with.
+    /// </summary>
     private string? _startSql;
+
+    /// <summary>
+    /// Indicates whether the document has unsaved changes.
+    /// </summary>
     private bool _dirty;
+
+    /// <summary>
+    /// Indicates whether a query is executing.
+    /// </summary>
     private bool _executing;
+
+    /// <summary>
+    /// The SQL inserted by the Table menu templates.
+    /// </summary>
+    private const string CreateTableTemplate =
+        "CREATE TABLE [TableName] (\r\n    [Id] INT IDENTITY(1, 1) NOT NULL,\r\n    [Name] VARCHAR(100) NULL,\r\n    CONSTRAINT [PK_TableName] PRIMARY KEY ([Id])\r\n);\r\n";
     #endregion
 
     #region Constructor / Dispose Methods
@@ -123,7 +148,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// </summary>
     protected override void InitializeDataContent()
     {
-        QueryEditorMenu.Visible= !IsMdiChild;
+        QueryEditorMenu.Visible = !IsMdiChild;
         Text = DocumentName;
         QueryEditor.Text = _startSql ?? string.Empty;
         _dirty = _fileName is null && !string.IsNullOrEmpty(_startSql);
@@ -288,6 +313,17 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
 
     #region Public Methods / Functions
     /// <summary>
+    /// Runs an action on the user interface thread of this dialog.
+    /// </summary>
+    /// <param name="target">
+    /// The <see cref="Action"/> to run.
+    /// </param>
+    public void ExecuteInMainThread(Action target)
+    {
+        ContinueInMainThread(target);
+    }
+
+    /// <summary>
     /// Displays the query messages.
     /// </summary>
     public void ShowMessages() => OutputTabs.SelectedTab = OutputTabs.TabPages[OutputTabs.TabPages.Count - 1];
@@ -336,7 +372,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             saved = message is null;
             if (!saved)
             {
-                ShowError("Save Query Failed", message);
+                ShowError("Save Query Failed", message!);
             }
         }
         return saved;
@@ -381,6 +417,11 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         OutputTabs.SelectedIndex = 0;
     }
 
+    /// <summary>
+    /// Formats TIME values in a result grid as HH:mm:ss.
+    /// </summary>
+    /// <param name="sender">The grid raising the event.</param>
+    /// <param name="e">The <see cref="DataGridViewCellFormattingEventArgs"/> instance containing the event data.</param>
     private static void FormatResultCell(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (e.Value is Time time)
@@ -427,8 +468,8 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <summary>
     /// Handles the event when the content of the query text changes.
     /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleTextChanged(object? sender, EventArgs e)
     {
         if (!_dirty)
@@ -439,10 +480,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     }
 
     /// <summary>
-    /// Handles the event when a key is pressed in the text editor.
+    /// Handles the event when a key is pressed in the text editor; F5 requests execution.
     /// </summary>
-    /// <param name="sender"></param>
-    /// <param name="e"></param>
+    /// <param name="sender">The object raising the event.</param>
+    /// <param name="e">The <see cref="KeyEventArgs"/> instance containing the event data.</param>
     private void HandleKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyCode == Keys.F5 && e.Modifiers == Keys.None)
@@ -478,9 +519,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleEditMenuReplaceClicked(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-
-        SetPostLoadState();
+        ShowMessage("Replace", "Replacing text is not available. Use Find to locate text.");
     }
 
     /// <summary>
@@ -490,15 +529,13 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleEditMenuCutClicked(object? sender, EventArgs e)
     {
-        SetPreLoadState();
         if (QueryEditor.SelectionLength > 0)
         {
-            string text = QueryEditor.SelectedText;
-            Clipboard.SetText(text);
-            QueryEditor.Text = QueryEditor.Text.Remove(QueryEditor.SelectionStart, text.Length);
+            Clipboard.SetText(QueryEditor.SelectedText);
+            QueryEditor.SelectedText = string.Empty;
         }
         QueryEditor.Focus();
-        SetPostLoadState();
+        SetDisplayState();
     }
 
     /// <summary>
@@ -508,14 +545,11 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleEditMenuCopyClicked(object? sender, EventArgs e)
     {
-        SetPreLoadState();
         if (QueryEditor.SelectionLength > 0)
         {
-            string text = QueryEditor.SelectedText;
-            Clipboard.SetText(text);
+            Clipboard.SetText(QueryEditor.SelectedText);
         }
         QueryEditor.Focus();
-        SetPostLoadState();
     }
 
     /// <summary>
@@ -525,16 +559,13 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleEditMenuPasteClicked(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-        if (QueryEditor.CanPaste(DataFormats.GetFormat(DataFormats.Text)))
+        DataFormats.Format textFormat = DataFormats.GetFormat(DataFormats.Text);
+        if (QueryEditor.CanPaste(textFormat))
         {
-            string text = Clipboard.GetText();
-            QueryEditor.Text = QueryEditor.Text.Insert(QueryEditor.SelectionStart, text);
-            QueryEditor.SelectionLength = text.Length;
+            QueryEditor.Paste(textFormat);
         }
-        SetDisplayState();
-        SetPostLoadState();
         QueryEditor.Focus();
+        SetDisplayState();
     }
 
     /// <summary>
@@ -544,14 +575,12 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleEditMenuDeleteClicked(object? sender, EventArgs e)
     {
-        SetPreLoadState();
         if (QueryEditor.SelectionLength > 0)
         {
-            QueryEditor.Text = QueryEditor.Text.Remove(QueryEditor.SelectionStart, QueryEditor.SelectionLength);
+            QueryEditor.SelectedText = string.Empty;
         }
-        SetDisplayState();
-        SetPostLoadState();
         QueryEditor.Focus();
+        SetDisplayState();
     }
 
     /// <summary>
@@ -579,14 +608,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             string? newText = SafeIO.ReadTextFromFile(fileName, false);
             if (newText is not null)
             {
-                if (QueryEditor.Text.Length == 0)
-                {
-                    QueryEditor.Text = newText;
-                }
-                else
-                {
-                    QueryEditor.Text = QueryEditor.Text.Insert(QueryEditor.SelectionStart, newText);
-                }
+                QueryEditor.SelectedText = newText;
             }
         }
         QueryEditor.Focus();
@@ -603,12 +625,9 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleExecuteClick(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-
-        SetDisplayState();
-        SetPostLoadState();
+        ExecuteRequested?.Invoke(this, EventArgs.Empty);
+        QueryEditor.Focus();
     }
-
 
     /// <summary>
     /// Handles the event when the Query -> Cancel/Stop menu item is clicked.
@@ -617,10 +636,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleCancelClick(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-
-        SetDisplayState();
-        SetPostLoadState();
+        ShowMessage("Cancel Query", "A running query cannot be interrupted. Wait for it to finish.");
     }
 
     /// <summary>
@@ -668,12 +684,8 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleCreateTableScriptClick(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-
-        SetDisplayState();
-        SetPostLoadState();
+        ShowMessage("Create Table Script", "Select a table in the Object Explorer and choose Script CREATE TABLE.");
     }
-
 
     /// <summary>
     /// Handles the event when the Table Menu -> Create Table Template item is clicked.
@@ -682,11 +694,9 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleCreateTableTemplateClick(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-
+        QueryEditor.SelectedText = CreateTableTemplate;
+        QueryEditor.Focus();
         SetDisplayState();
-        SetPostLoadState();
-
     }
 
     /// <summary>
@@ -696,10 +706,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleUseTemplateClick(object? sender, EventArgs e)
     {
-        SetPreLoadState();
-
-        SetDisplayState();
-        SetPostLoadState();
+        HandleCreateTableTemplateClick(sender, e);
     }
 
     #endregion
@@ -710,7 +717,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <summary>
     /// Raises the <see cref="DocumentStateChanged"/> event.
     /// </summary>
-    /// <param name="e"></param>
+    /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void OnDocumentStateChanged(EventArgs e)
     {
         ContinueInMainThread(() =>
@@ -730,13 +737,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         ContinueInMainThread(() =>
         {
             HasError = false;
-            foreach(TabPage page in OutputTabs.TabPages)
+            foreach (TabPage page in OutputTabs.TabPages.Cast<TabPage>().Where(p => p != MessagePage).ToList())
             {
-                if (page != MessagePage)
-                {
-                    OutputTabs.TabPages.Remove(page);
-                    page.Dispose();
-                }
+                OutputTabs.TabPages.Remove(page);
+                page.Dispose();
             }
             Application.DoEvents();
             MessagesText.Clear();
@@ -785,6 +789,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         return fileName;
     }
 
+    /// <summary>
+    /// Displays the save file dialog to get a file name for the query.
+    /// </summary>
+    /// <returns>The selected file name, or null if no file was selected.</returns>
     private string? GetSaveAsFileName()
     {
         string? fileName = null;
@@ -805,6 +813,12 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         dialog.Dispose();
         return fileName;
     }
+    /// <summary>
+    /// Writes the query to a file and marks the document as saved.
+    /// </summary>
+    /// <param name="pathAndFileName">The file to write.</param>
+    /// <param name="sqlText">The SQL to write.</param>
+    /// <returns>An error message, or null if the file was saved.</returns>
     private string? SaveSqlQueryFile(string pathAndFileName, string sqlText)
     {
         string? result = null;

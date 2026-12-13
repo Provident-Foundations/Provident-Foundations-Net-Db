@@ -2,7 +2,7 @@ namespace NetDb.Management.Studio;
 
 partial class QueryDocumentDialog
 {
-    private System.ComponentModel.IContainer? components;
+    private System.ComponentModel.IContainer components;
 
     #region Windows Form Designer generated code
 

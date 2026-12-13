@@ -1,3 +1,4 @@
+using NetDb.Management.Studio.MainUI;
 using Provident.Foundations.Abstractions;
 using Provident.Foundations.NetDb;
 
@@ -152,7 +153,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
             {
                 error = ex;
             }
-            _owner.DispatchToUiThread(() => CompleteQuery(query, target, previousCheckpointFailure, result, error));
+            _owner.ExecuteInMainThread(() => CompleteQuery(query, target, previousCheckpointFailure, result, error));
         });
     }
 

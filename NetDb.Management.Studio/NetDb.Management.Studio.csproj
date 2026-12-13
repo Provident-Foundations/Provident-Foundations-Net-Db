@@ -9,6 +9,7 @@
 	<PlatformTarget>x64</PlatformTarget>
 	<Features>runtime-async=on</Features>
 	<ApplicationIcon>Resources\ProvidentDatabase32.ico</ApplicationIcon>
+	<Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="MainDialog.cs" SubType="Form" />
+    <Compile Update="MainUI\MainDialog.cs" SubType="Form" />
     <Compile Update="Controls\DatabaseTreeView.cs" SubType="UserControl" />
     <Compile Update="Controls\DatabaseTreeView.Designer.cs">
       <DependentUpon>DatabaseTreeView.cs</DependentUpon>
@@ -53,9 +54,6 @@
     <EmbeddedResource Update="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Update="MainDialog.Commands.resx">
-      <ManifestResourceName>NetDb.Management.Studio.MainDialog.Commands</ManifestResourceName>
     </EmbeddedResource>
     <EmbeddedResource Update="Controls\DatabaseTreeView.resx">
       <DependentUpon>DatabaseTreeView.cs</DependentUpon>
