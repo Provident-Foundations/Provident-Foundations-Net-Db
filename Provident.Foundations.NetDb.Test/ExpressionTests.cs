@@ -158,6 +158,6 @@ public sealed class ExpressionTests : IDisposable
         DateTime after = DateTime.Now;
         Assert.InRange(local.Ticks, before.Ticks, after.Ticks);
         Assert.IsType<Guid>(db.Scalar("SELECT NEWID()"));
-        Assert.Equal(DateTime.Today, db.Scalar("SELECT CURRENT_DATE"));
+        Assert.Equal(DateOnly.FromDateTime(DateTime.Today), db.Scalar("SELECT CURRENT_DATE"));
     }
 }

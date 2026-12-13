@@ -163,6 +163,16 @@ internal static class SqlValues
             return a is IComparable comparable ? comparable.CompareTo(b) : throw Incomparable(a, b);
         }
 
+        if (a is DateOnly leftDate && b is DateTime rightDateTime)
+        {
+            return leftDate.ToDateTime(TimeOnly.MinValue).CompareTo(rightDateTime);
+        }
+
+        if (a is DateTime leftDateTime && b is DateOnly rightDate)
+        {
+            return leftDateTime.CompareTo(rightDate.ToDateTime(TimeOnly.MinValue));
+        }
+
         if (a is string)
         {
             return Compare(Towards(a, b), b);
@@ -254,6 +264,28 @@ internal static class SqlValues
         if (a is DateTime date && op is BinaryOperator.Add or BinaryOperator.Subtract && IsNumber(b))
         {
             return date.AddDays(op == BinaryOperator.Add ? ToDouble(b) : -ToDouble(b));
+        }
+
+        if (a is DateOnly dateOnly && op is BinaryOperator.Add or BinaryOperator.Subtract && IsNumber(b))
+        {
+            if (b is double or float)
+            {
+                double days = ToDouble(b);
+                if (!double.IsFinite(days) || days != System.Math.Truncate(days))
+                {
+                    throw new InvalidOperationException("A DATE can only be adjusted by a whole number of days.");
+                }
+
+                return dateOnly.AddDays(checked((int)(op == BinaryOperator.Add ? days : -days)));
+            }
+
+            decimal wholeDays = ToDecimal(b);
+            if (wholeDays != System.Math.Truncate(wholeDays))
+            {
+                throw new InvalidOperationException("A DATE can only be adjusted by a whole number of days.");
+            }
+
+            return dateOnly.AddDays(checked((int)(op == BinaryOperator.Add ? wholeDays : -wholeDays)));
         }
 
         a = Numeric(a, b);
@@ -385,6 +417,21 @@ internal static class SqlValues
             return value is string text ? Guid.Parse(text) : throw new InvalidCastException();
         }
 
+        if (type == typeof(DateOnly))
+        {
+            return value switch
+            {
+                DateTime date => DateOnly.FromDateTime(date),
+                string text => DateOnly.Parse(text, CultureInfo.InvariantCulture),
+                _ => throw new InvalidCastException(),
+            };
+        }
+
+        if (type == typeof(DateTime) && value is DateOnly dateOnly)
+        {
+            return dateOnly.ToDateTime(TimeOnly.MinValue);
+        }
+
         if (type == typeof(Time))
         {
             TimeSpan time = value switch
@@ -432,8 +479,8 @@ internal static class SqlValues
     }
 
     /// <summary>
-    /// Writes a value as text: booleans as 1 and 0, dates as <c>yyyy-MM-dd HH:mm:ss.fffffff</c>
-    /// without trailing zeros, and numbers in the invariant culture.
+    /// Writes a value as text: booleans as 1 and 0, dates as <c>yyyy-MM-dd</c>, timestamps as
+    /// <c>yyyy-MM-dd HH:mm:ss.fffffff</c> without trailing zeros, and numbers in the invariant culture.
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>
@@ -443,6 +490,7 @@ internal static class SqlValues
     {
         string s => s,
         bool b => b ? "1" : "0",
+        DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         DateTime d => d.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture),
         Time t => string.Create(CultureInfo.InvariantCulture, $"{t.Hour:D2}:{t.Minute:D2}:{t.Second:D2}"),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
@@ -558,6 +606,7 @@ internal static class SqlValues
     {
         null => 0,
         string s => StringComparer.OrdinalIgnoreCase.GetHashCode(s),
+        DateOnly date => date.ToDateTime(TimeOnly.MinValue).GetHashCode(),
         _ when IsNumber(value) => ToDouble(value).GetHashCode(),
         _ => value.GetHashCode(),
     };

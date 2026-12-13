@@ -141,7 +141,7 @@ public partial class MainDialog : ProvidentDialogBase
     {
         Cursor = Cursors.WaitCursor;
         MainMenu.Enabled = false;
-        toolStrip1.Enabled = false;
+        MainToolbar.Enabled = false;
         ExplorerPanel.Enabled = false;
         ExplorerSplitter.Enabled = false;
         Application.DoEvents();
@@ -155,7 +155,7 @@ public partial class MainDialog : ProvidentDialogBase
     {
         Cursor = Cursors.Default;
         MainMenu.Enabled = true;
-        toolStrip1.Enabled = true;
+        MainToolbar.Enabled = true;
         ExplorerPanel.Enabled = true;
         ExplorerSplitter.Enabled = true;
         ResumeLayout();
@@ -194,8 +194,15 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     private void CreateDiagnosticsTimer()
     {
-        _diagnosticTimer = new System.Windows.Forms.Timer(components!) { Interval = 2000, Enabled = true };
-        _diagnosticTimer.Tick += HandleDiagnosticsTimerClick;
+        try
+        {
+            _diagnosticTimer = new System.Windows.Forms.Timer(components!) { Interval = 2000, Enabled = true };
+            _diagnosticTimer.Tick += HandleDiagnosticsTimerClick;
+        }
+        catch(Exception ex)
+        {
+
+        }
     }
 
     private void NewDatabase()
@@ -378,11 +385,31 @@ public partial class MainDialog : ProvidentDialogBase
 
     private void CreateTableScript() => _queries.NewQuery("CREATE TABLE [NewTable] (\r\n    [Id] INT PRIMARY KEY\r\n);");
 
-    private void SelectTable()
+    private void SelectTable() => SelectTable(ObjectExplorer.SelectedTable);
+
+    private void SelectTable(string? name, int? top = null)
     {
-        if (ObjectExplorer.SelectedTable is string name)
+        if (name is not null)
         {
-            _queries.NewQuery($"SELECT * FROM [{name.Replace("]", "]]")}];");
+            string limit = top is int count ? $"TOP {count} " : string.Empty;
+            _queries.NewQuery($"SELECT {limit}* FROM [{name.Replace("]", "]]")}];");
+        }
+    }
+
+    private void ScriptCreateTable(string? name)
+    {
+        if (_database is null || name is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _queries.NewQuery(TableScriptGenerator.Generate(_database, name));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        {
+            ShowError("Script CREATE TABLE", ex.Message);
         }
     }
 

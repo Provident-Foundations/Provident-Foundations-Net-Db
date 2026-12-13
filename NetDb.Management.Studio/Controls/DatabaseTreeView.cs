@@ -62,6 +62,14 @@ namespace NetDb.Management.Studio.Controls
         /// </summary>
         public event TableEventHandler? EditTableProfile;
         /// <summary>
+        /// Occurs when the first 1000 rows of a table are requested.
+        /// </summary>
+        public event TableEventHandler? SelectTopRowsRequested;
+        /// <summary>
+        /// Occurs when editing a table's rows is requested.
+        /// </summary>
+        public event TableEventHandler? EditRowsRequested;
+        /// <summary>
         /// Occurs when a create table SQL generation is requested.
         /// </summary>
         public event TableEventHandler? GenerateCreateTableSql;
@@ -71,13 +79,10 @@ namespace NetDb.Management.Studio.Controls
 
         #region Private Constants
         // Tree Node Objects Names
-        private const string NodeNameServer = "RootServer";
-        private const string NodeNameDatabasesFolder = "DatabasesFolder";
         private const string NodeNameDatabase = "Database";
         private const string NodeNameTablesFolder = "TablesFolder";
         private const string NodeNameColumnsFolder = "ColumnsFolder";
         private const string NodeNameColumn = "Column";
-        private const string NodeTextDatabasesFolder = "Databases";
         private const string NodeTextTablesFolder = "Tables";
         private const string NodeTextColumnsFolder = "Columns";
         #endregion
@@ -171,29 +176,19 @@ namespace NetDb.Management.Studio.Controls
         /// <param name="e">A <see cref="TreeViewEventArgs" /> that contains the event data.</param>
         protected override void OnAfterSelect(TreeViewEventArgs e)
         {
+            _selectedTable = e.Node?.Tag as DataTable;
             base.OnAfterSelect(e);
-            if (e.Node == null)
+        }
+
+        /// <inheritdoc/>
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Right && GetNodeAt(e.Location) is TreeNode node)
             {
-                _database = null;
-                _selectedTable = null;
-                TableMenu.Enabled = false;
+                SelectedNode = node;
             }
-            else
-            {
-                _database = e.Node.Tag as Database;
-                if (_database != null)
-                {
-                    _selectedTable = null;
-                }
-                else
-                {
-                    _selectedTable = e.Node.Tag as DataTable;
-                    if (_selectedTable != null)
-                    {
-                        TableMenu.Enabled = true;
-                    }
-                }
-            }
+
+            base.OnMouseDown(e);
         }
         #endregion
 
@@ -344,36 +339,20 @@ namespace NetDb.Management.Studio.Controls
         /// </summary>
         protected override void AssignEventHandlers()
         {
-            // Table Menu
-            TableMenuGenInsert.Click += HandleTableGenerateInsertClick;
-            TableMenuGenUpdate.Click += HandleTableGenerateUpdateClick;
-            TableMenuGenDelete.Click += HandleTableGenerateDeleteClick;
-            TableMenuGenGetAll.Click += HandleTableGenerateGetAllClick;
-            TableMenuGenGetById.Click += HandleTableGenerateGetByIdClick;
-            TableMenuGenAllSp.Click += HandleTableGenerateAllStoredProcsClick;
-            TableMenuGenDataDefinition.Click += HandleTableGenerateDataDefinitionClick;
-            TableMenuGenDataAccess.Click += HandleTableGenerateDataAccessClick;
-            TableMenuGenClassesDiv.Click += HandleTableGenerateClassesClick;
-            TableMenuGenEditProfile.Click += HandleTableGenerateEditProfileClick;
+            RemoveEventHandlers();
+            TableMenu.Opening += HandleTableMenuOpening;
+            TableMenuSelectTop1000.Click += HandleTableSelectTopRowsClick;
+            TableMenuEditRows.Click += HandleTableEditRowsClick;
             TableMenuScriptCreate.Click += HandleTableGenerateCreateTableClick;
-
         }
         /// <summary>
         /// Removes the event handlers.
         /// </summary>
         protected override void RemoveEventHandlers()
         {
-            // Table Menu
-            TableMenuGenInsert.Click -= HandleTableGenerateInsertClick;
-            TableMenuGenUpdate.Click -= HandleTableGenerateUpdateClick;
-            TableMenuGenDelete.Click -= HandleTableGenerateDeleteClick;
-            TableMenuGenGetAll.Click -= HandleTableGenerateGetAllClick;
-            TableMenuGenGetById.Click -= HandleTableGenerateGetByIdClick;
-            TableMenuGenAllSp.Click -= HandleTableGenerateAllStoredProcsClick;
-            TableMenuGenDataDefinition.Click -= HandleTableGenerateDataDefinitionClick;
-            TableMenuGenDataAccess.Click -= HandleTableGenerateDataAccessClick;
-            TableMenuGenClassesDiv.Click -= HandleTableGenerateClassesClick;
-            TableMenuGenEditProfile.Click -= HandleTableGenerateEditProfileClick;
+            TableMenu.Opening -= HandleTableMenuOpening;
+            TableMenuSelectTop1000.Click -= HandleTableSelectTopRowsClick;
+            TableMenuEditRows.Click -= HandleTableEditRowsClick;
             TableMenuScriptCreate.Click -= HandleTableGenerateCreateTableClick;
         }
         /// <summary>
@@ -382,10 +361,8 @@ namespace NetDb.Management.Studio.Controls
         private void SetPreloadState()
         {
             Cursor = Cursors.WaitCursor;
-            Nodes.Clear();
             SuspendLayout();
             Enabled = false;
-            Application.DoEvents();
         }
         /// <summary>
         /// Sets the state of the UI after performing a load operation.
@@ -399,6 +376,27 @@ namespace NetDb.Management.Studio.Controls
         #endregion
 
         #region Private Event Handlers		
+        private void HandleTableMenuOpening(object? sender, CancelEventArgs e)
+        {
+            e.Cancel = !Enabled || _selectedTable is null;
+        }
+
+        private void HandleTableSelectTopRowsClick(object? sender, EventArgs e)
+        {
+            if (_selectedTable is DataTable table)
+            {
+                SelectTopRowsRequested?.Invoke(this, new TableEventArgs(table));
+            }
+        }
+
+        private void HandleTableEditRowsClick(object? sender, EventArgs e)
+        {
+            if (_selectedTable is DataTable table)
+            {
+                EditRowsRequested?.Invoke(this, new TableEventArgs(table));
+            }
+        }
+
         /// <summary>
         /// Handles the event when the Table Menu-> Generate Insert SP menu item is clicked.
         /// </summary>
@@ -537,61 +535,55 @@ namespace NetDb.Management.Studio.Controls
         /// <summary>
         /// Updates the control with the content from the schema reference.
         /// </summary>
-        private void SetDbContent()
+        public void SetDbContent(Database? database)
         {
+            _database = database;
+            _selectedTable = null;
             SetPreloadState();
-            Visible = false;
             BeginUpdate();
-
-            // Clear current content.
-            Nodes.Clear();
-
-            // Temporarily remove menu event handlers.
-            RemoveEventHandlers();
-
-            // Create the root database node.
-            if (_database == null)
-                Nodes.Clear();
-            else
+            try
             {
-                OnProgressUpdate(new ProgressUpdateEventArgs("Database", 0));
+                Nodes.Clear();
+                if (database is null)
+                {
+                    return;
+                }
 
+                OnProgressUpdate(new ProgressUpdateEventArgs("Database", 0));
                 TreeNode dbNode = new TreeNode
                 {
-                    Name = NodeNameDatabase + _database.Name,
-                    Tag = _database,
-                    Text = _database.Name,
-                    ToolTipText = "The source NetDB database instance: " + _database.Name
+                    ImageIndex = 0,
+                    SelectedImageIndex = 0,
+                    Name = NodeNameDatabase + database.Name,
+                    Tag = database,
+                    Text = database.Name,
+                    ToolTipText = "The source NetDB database instance: " + database.Name
                 };
                 Nodes.Add(dbNode);
 
-                // Add the tables folder node.
                 TreeNode tablesFolderNode = new TreeNode
                 {
+                    ImageIndex = 1,
+                    SelectedImageIndex = 1,
                     Name = NodeNameTablesFolder,
-                    Tag = _database.TableNames,
                     Text = NodeTextTablesFolder,
                     ToolTipText = NodeTextTablesFolder
                 };
                 dbNode.Nodes.Add(tablesFolderNode);
 
-                // Add all the table and stored procedure sub-nodes.
-                if (_database.TableNames != null)
+                database.Read(() =>
                 {
-                    foreach (string name in _database.TableNames)
+                    foreach (string name in database.TableNames)
                     {
-                        DataTable table = _database.Table(name);
-                        AddTableNode(tablesFolderNode, table);
+                        AddTableNode(tablesFolderNode, database.Table(name));
                     }
-                }
+                });
             }
-
-            // Re-assign menu event handlers.
-            AssignEventHandlers();
-
-            EndUpdate();
-            Visible = true;
-            SetPostloadState();
+            finally
+            {
+                EndUpdate();
+                SetPostloadState();
+            }
         }
         /// <summary>
         /// Adds the tree node for the specified table.
@@ -607,6 +599,8 @@ namespace NetDb.Management.Studio.Controls
             // Create the table tree node.
             TreeNode tableNode = new TreeNode
             {
+                SelectedImageIndex = 2,
+                ImageIndex = 2,
                 Name = table.TableName!,
                 Tag = table,
                 Text = table.TableName!,
@@ -618,6 +612,8 @@ namespace NetDb.Management.Studio.Controls
             // Add the columns folder node for that table.
             TreeNode columnsNode = new TreeNode
             {
+                ImageIndex=1,
+                SelectedImageIndex = 1,
                 Name = table.TableName + NodeNameColumnsFolder,
                 Tag = table.Columns,
                 Text = NodeTextColumnsFolder,
@@ -662,6 +658,8 @@ namespace NetDb.Management.Studio.Controls
             // Create and add the column node.
             TreeNode columnNode = new TreeNode
             {
+                SelectedImageIndex = 3,
+                ImageIndex = 3,
                 Name = column.ColumnName + NodeNameColumn,
                 Tag = column,
                 Text = column.ColumnName,

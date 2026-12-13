@@ -36,7 +36,8 @@ internal static class TypeParser
             "DECIMAL" or "NUMERIC" or "MONEY" => typeof(decimal),
             "FLOAT" or "REAL" or "FLOAT4" => typeof(float),
             "DOUBLE" or "DOUBLE PRECISION" or "FLOAT8" => typeof(double),
-            "DATETIME" or "DATETIME2" or "DATE" or "SMALLDATETIME" or "TIMESTAMP" or "TIMESTAMPTZ" => typeof(DateTime),
+            "DATETIME" or "DATETIME2" or "SMALLDATETIME" or "TIMESTAMP" or "TIMESTAMPTZ" => typeof(DateTime),
+            "DATE" => typeof(DateOnly),
             "TIME" => typeof(Provident.Foundations.Common.Time),
             "STRING" or "VARCHAR" or "NVARCHAR" or "CHAR" or "NCHAR" or "TEXT" or "NTEXT"
                 or "CHARACTER" or "CHARACTER VARYING" => typeof(string),

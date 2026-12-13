@@ -25,12 +25,35 @@ internal static class ScriptParser
     /// <exception cref="FormatException">
     /// A statement is malformed or unsupported; the message starts with its line.
     /// </exception>
-    public static List<SqlStatement> Parse(string text)
+    public static List<SqlStatement> Parse(string text) => Parse(text, CancellationToken.None);
+
+    /// <summary>
+    /// Parses every statement of a script on a thread-pool thread.
+    /// </summary>
+    /// <param name="text">The script.</param>
+    /// <param name="cancellationToken">Cancels the parse; it is checked before each statement.</param>
+    /// <returns>
+    /// The statements, in order.
+    /// </returns>
+    /// <exception cref="FormatException">
+    /// A statement is malformed or unsupported; the message starts with its line.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// The token was canceled.
+    /// </exception>
+    public static Task<List<SqlStatement>> ParseAsync(string text, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Task.Run(() => Parse(text, cancellationToken), cancellationToken);
+    }
+
+    private static List<SqlStatement> Parse(string text, CancellationToken cancellationToken)
     {
         var sql = new SqlTokenReader(text);
         var script = new List<SqlStatement>();
         while (!sql.AtEnd)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (sql.Accept(";") || sql.Accept("GO"))
             {
                 continue;

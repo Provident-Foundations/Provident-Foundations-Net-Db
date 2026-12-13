@@ -49,12 +49,18 @@ public partial class MainDialog
         EventHandler newQuery = (_, _) => _queries.NewQuery();
         EventHandler createTable = (_, _) => CreateTableScript();
         EventHandler selectRows = (_, _) => SelectTable();
+        Events.TableEventHandler selectTopRows = (_, e) => SelectTable(e.Table?.TableName, top: 1000);
+        Events.TableEventHandler editRows = (_, _) => ShowError("Edit Rows", "Editing rows in a grid is not available. Use a SQL query to update the table.");
+        Events.TableEventHandler scriptTable = (_, e) => ScriptCreateTable(e.Table?.TableName);
         EventHandler refresh = (_, _) => RefreshExplorer();
         EventHandler closeExplorer = (_, _) => ShowExplorer(false);
         EventHandler activation = (_, _) => SetDisplayState();
         ObjectExplorer.NewQueryRequested += newQuery;
         ObjectExplorer.CreateTableRequested += createTable;
         ObjectExplorer.SelectRowsRequested += selectRows;
+        ObjectExplorer.SelectTopRowsRequested += selectTopRows;
+        ObjectExplorer.EditRowsRequested += editRows;
+        ObjectExplorer.ScriptTableRequested += scriptTable;
         ObjectExplorer.RefreshRequested += refresh;
         ObjectExplorer.CloseRequested += closeExplorer;
         MdiChildActivate += activation;
@@ -63,6 +69,9 @@ public partial class MainDialog
             ObjectExplorer.NewQueryRequested -= newQuery;
             ObjectExplorer.CreateTableRequested -= createTable;
             ObjectExplorer.SelectRowsRequested -= selectRows;
+            ObjectExplorer.SelectTopRowsRequested -= selectTopRows;
+            ObjectExplorer.EditRowsRequested -= editRows;
+            ObjectExplorer.ScriptTableRequested -= scriptTable;
             ObjectExplorer.RefreshRequested -= refresh;
             ObjectExplorer.CloseRequested -= closeExplorer;
             MdiChildActivate -= activation;

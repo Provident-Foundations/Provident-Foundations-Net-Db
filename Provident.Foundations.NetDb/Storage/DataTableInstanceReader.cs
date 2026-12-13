@@ -319,6 +319,7 @@ public sealed class DataTableInstanceReader : IDisposable
         (DataTableInstanceWriter.GuidTypeCode, 16) => new Guid(Fill(16)),
         (DataTableInstanceWriter.ByteArrayTypeCode, var n) => Fill(n).ToArray(),
         (DataTableInstanceWriter.TimeTypeCode, 4) => ReadTime(),
+        (DataTableInstanceWriter.DateOnlyTypeCode, 4) => ReadDateOnly(),
         (var c, var n) => throw new InvalidDataException($"A {TypeFromCode(c).Name} value cannot be {n} bytes."),
     };
 
@@ -331,6 +332,17 @@ public sealed class DataTableInstanceReader : IDisposable
         }
 
         return new Provident.Foundations.Common.Time(seconds);
+    }
+
+    private DateOnly ReadDateOnly()
+    {
+        int dayNumber = reader.ReadInt32();
+        if (dayNumber < DateOnly.MinValue.DayNumber || dayNumber > DateOnly.MaxValue.DayNumber)
+        {
+            throw new InvalidDataException($"Date day number {dayNumber} is outside the supported range.");
+        }
+
+        return DateOnly.FromDayNumber(dayNumber);
     }
 
     /// <summary>
@@ -580,6 +592,7 @@ public sealed class DataTableInstanceReader : IDisposable
         DataTableInstanceWriter.GuidTypeCode => typeof(Guid),
         DataTableInstanceWriter.ByteArrayTypeCode => typeof(byte[]),
         DataTableInstanceWriter.TimeTypeCode => typeof(Provident.Foundations.Common.Time),
+        DataTableInstanceWriter.DateOnlyTypeCode => typeof(DateOnly),
         _ => throw new InvalidDataException($"Unknown column type code {code}."),
     };
 }

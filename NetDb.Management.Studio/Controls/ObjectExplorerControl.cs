@@ -16,6 +16,12 @@ namespace NetDb.Management.Studio.Controls
         public event EventHandler? CreateTableRequested;
         /// <summary>Occurs when rows from the selected table are requested.</summary>
         public event EventHandler? SelectRowsRequested;
+        /// <summary>Occurs when the first 1000 rows of a table are requested.</summary>
+        public event Events.TableEventHandler? SelectTopRowsRequested;
+        /// <summary>Occurs when editing a table's rows is requested.</summary>
+        public event Events.TableEventHandler? EditRowsRequested;
+        /// <summary>Occurs when a table creation script is requested for an existing table.</summary>
+        public event Events.TableEventHandler? ScriptTableRequested;
         /// <summary>Occurs when a refresh is requested.</summary>
         public event EventHandler? RefreshRequested;
         /// <summary>Occurs when the selected tree node changes.</summary>
@@ -49,6 +55,9 @@ namespace NetDb.Management.Studio.Controls
             DatabaseTreeControl.NodeMouseClick += HandleNodeMouseClick;
             DatabaseTreeControl.NodeMouseDoubleClick += HandleNodeMouseDoubleClick;
             DatabaseTreeControl.AfterSelect += HandleSelectionChanged;
+            DatabaseTreeControl.SelectTopRowsRequested += HandleSelectTopRowsRequested;
+            DatabaseTreeControl.EditRowsRequested += HandleEditRowsRequested;
+            DatabaseTreeControl.GenerateCreateTableSql += HandleScriptTableRequested;
             CloseButton.Click += HandleCloseClick;
         }
         #endregion
@@ -60,7 +69,7 @@ namespace NetDb.Management.Studio.Controls
 
         /// <summary>Gets the name of the selected table, if any.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public string? SelectedTable => DatabaseTreeControl.SelectedNode?.Tag as string;
+        public string? SelectedTable => (DatabaseTreeControl.SelectedNode?.Tag as System.Data.DataTable)?.TableName;
         #endregion
 
         #region Public Methods / Functions
@@ -79,40 +88,42 @@ namespace NetDb.Management.Studio.Controls
         /// <summary>Rebuilds the tree while preserving selection and expanded nodes where possible.</summary>
         public void RefreshDatabaseTree()
         {
-            if (_database is null)
-            {
-                DatabaseTreeControl.Nodes.Clear();
-                return;
-            }
+            DatabaseTreeControl.SetDbContent(_database);
 
-            var expanded = new List<string[]>();
-            foreach (TreeNode node in DatabaseTreeControl.Nodes)
-                SaveExpanded(node, expanded);
-            string[]? selected = DatabaseTreeControl.SelectedNode is TreeNode selectedNode ? GetPath(selectedNode) : null;
-            bool firstLoad = DatabaseTreeControl.Nodes.Count == 0;
-            TreeNode root = ExplorerTreeBuilder.Build(_database);
-            DatabaseTreeControl.BeginUpdate();
-            try
-            {
-                DatabaseTreeControl.Nodes.Clear();
-                DatabaseTreeControl.Nodes.Add(root);
-                if (firstLoad)
-                {
-                    root.Expand();
-                    root.Nodes[0].Expand();
-                }
-                else
-                {
-                    foreach (string[] path in expanded)
-                        FindNode(path)?.Expand();
-                }
-                if (selected is not null)
-                    DatabaseTreeControl.SelectedNode = FindNode(selected);
-            }
-            finally
-            {
-                DatabaseTreeControl.EndUpdate();
-            }
+            //if (_database is null)
+            //{
+            //    DatabaseTreeControl.Nodes.Clear();
+            //    return;
+            //}
+
+            //var expanded = new List<string[]>();
+            //foreach (TreeNode node in DatabaseTreeControl.Nodes)
+            //    SaveExpanded(node, expanded);
+            //string[]? selected = DatabaseTreeControl.SelectedNode is TreeNode selectedNode ? GetPath(selectedNode) : null;
+            //bool firstLoad = DatabaseTreeControl.Nodes.Count == 0;
+            //TreeNode root = ExplorerTreeBuilder.Build(_database);
+            //DatabaseTreeControl.BeginUpdate();
+            //try
+            //{
+            //    DatabaseTreeControl.Nodes.Clear();
+            //    DatabaseTreeControl.Nodes.Add(root);
+            //    if (firstLoad)
+            //    {
+            //        root.Expand();
+            //        root.Nodes[0].Expand();
+            //    }
+            //    else
+            //    {
+            //        foreach (string[] path in expanded)
+            //            FindNode(path)?.Expand();
+            //    }
+            //    if (selected is not null)
+            //        DatabaseTreeControl.SelectedNode = FindNode(selected);
+            //}
+            //finally
+            //{
+            //    DatabaseTreeControl.EndUpdate();
+            //}
         }
         #endregion
 
@@ -123,6 +134,12 @@ namespace NetDb.Management.Studio.Controls
 
         private void HandleSelectRowsClick(object? sender, EventArgs e) => SelectRowsRequested?.Invoke(this, EventArgs.Empty);
 
+        private void HandleSelectTopRowsRequested(object? sender, Events.TableEventArgs e) => SelectTopRowsRequested?.Invoke(this, e);
+
+        private void HandleEditRowsRequested(object? sender, Events.TableEventArgs e) => EditRowsRequested?.Invoke(this, e);
+
+        private void HandleScriptTableRequested(object? sender, Events.TableEventArgs e) => ScriptTableRequested?.Invoke(this, e);
+
         private void HandleRefreshClick(object? sender, EventArgs e) => RefreshRequested?.Invoke(this, EventArgs.Empty);
 
         private void HandleMenuOpening(object? sender, CancelEventArgs e) => UpdateMenu();
@@ -131,7 +148,7 @@ namespace NetDb.Management.Studio.Controls
 
         private void HandleNodeMouseDoubleClick(object? sender, TreeNodeMouseClickEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && e.Node.Tag is string)
+            if (e.Button == MouseButtons.Left && e.Node.Tag is System.Data.DataTable)
                 SelectRowsRequested?.Invoke(this, EventArgs.Empty);
         }
 

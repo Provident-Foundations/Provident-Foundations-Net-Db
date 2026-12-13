@@ -55,7 +55,7 @@ internal static class ScalarFunctions
                 }
             case "CURRENT_DATE" when n == 0:
                 {
-                    DateTime today = DateTime.Today;
+                    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
                     return _ => today;
                 }
             case "NOW" or "GETUTCDATE" or "SYSUTCDATETIME" when n == 0:

@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Provident.Foundations" Version="11.98.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Provident.Foundations.NetDb\Provident.Foundations.NetDb.csproj" />
+  </ItemGroup>
+
+</Project>

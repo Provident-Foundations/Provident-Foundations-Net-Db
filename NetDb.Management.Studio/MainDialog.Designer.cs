@@ -8,7 +8,6 @@ partial class MainDialog
 
     private void InitializeComponent()
     {
-        components = new System.ComponentModel.Container();
         MainMenu = new MenuStrip();
         FileMenu = new ToolStripMenuItem();
         FileMenuCreateNewDb = new ToolStripMenuItem();
@@ -47,7 +46,7 @@ partial class MainDialog
         HelpMenuAbout = new ToolStripMenuItem();
         HelpMenuDiv = new ToolStripSeparator();
         HelpMenuProvidentFoundations = new ToolStripMenuItem();
-        toolStrip1 = new ToolStrip();
+        MainToolbar = new ToolStrip();
         CreateNewDbButton = new ToolStripButton();
         OpenDbButton = new ToolStripButton();
         CheckpointButton = new ToolStripButton();
@@ -66,14 +65,14 @@ partial class MainDialog
         ObjectExplorer = new NetDb.Management.Studio.Controls.ObjectExplorerControl();
         ExplorerSplitter = new Splitter();
         MainMenu.SuspendLayout();
-        toolStrip1.SuspendLayout();
+        MainToolbar.SuspendLayout();
         MainStatus.SuspendLayout();
         ExplorerPanel.SuspendLayout();
         SuspendLayout();
         // 
         // MainMenu
         // 
-        MainMenu.Items.AddRange(new ToolStripItem[] { FileMenu, DatabaseMenu, ViewMenu, WindowMenu, HelpMenu });
+        MainMenu.Items.AddRange(new ToolStripItem[] { FileMenu, WindowMenu, DatabaseMenu, ViewMenu, HelpMenu });
         MainMenu.Location = new Point(0, 0);
         MainMenu.MdiWindowListItem = WindowMenu;
         MainMenu.Name = "MainMenu";
@@ -286,32 +285,32 @@ partial class MainDialog
         // 
         WindowMenuCascade.Image = Properties.Resources.CascadingDropDown;
         WindowMenuCascade.Name = "WindowMenuCascade";
-        WindowMenuCascade.Size = new Size(172, 22);
+        WindowMenuCascade.Size = new Size(180, 22);
         WindowMenuCascade.Text = "&Cascade";
         // 
         // WindowMenuTileHorizontal
         // 
         WindowMenuTileHorizontal.Name = "WindowMenuTileHorizontal";
-        WindowMenuTileHorizontal.Size = new Size(172, 22);
+        WindowMenuTileHorizontal.Size = new Size(180, 22);
         WindowMenuTileHorizontal.Text = "&Tile Horizontal";
         // 
         // WindowMenuTileVertical
         // 
         WindowMenuTileVertical.Name = "WindowMenuTileVertical";
-        WindowMenuTileVertical.Size = new Size(172, 22);
+        WindowMenuTileVertical.Size = new Size(180, 22);
         WindowMenuTileVertical.Text = "Tile &Vertical";
         // 
         // WindowMenuDiv
         // 
         WindowMenuDiv.Name = "WindowMenuDiv";
-        WindowMenuDiv.Size = new Size(169, 6);
+        WindowMenuDiv.Size = new Size(177, 6);
         // 
         // WindowMenuCloseAll
         // 
         WindowMenuCloseAll.Enabled = false;
         WindowMenuCloseAll.Image = Properties.Resources.CloseDocumentGroup;
         WindowMenuCloseAll.Name = "WindowMenuCloseAll";
-        WindowMenuCloseAll.Size = new Size(172, 22);
+        WindowMenuCloseAll.Size = new Size(180, 22);
         WindowMenuCloseAll.Text = "Close All Windows";
         // 
         // HelpMenu
@@ -340,14 +339,14 @@ partial class MainDialog
         HelpMenuProvidentFoundations.Size = new Size(258, 22);
         HelpMenuProvidentFoundations.Text = "&Provident Foundations";
         // 
-        // toolStrip1
+        // MainToolbar
         // 
-        toolStrip1.Items.AddRange(new ToolStripItem[] { CreateNewDbButton, OpenDbButton, CheckpointButton, ReloadDbButton, ToolDbDiv, NewQueryButton, ToolQueryDiv, ExecuteButton, ToolExecuteDiv, SaveButton, SaveAllButton, ToolLastDiv });
-        toolStrip1.Location = new Point(0, 24);
-        toolStrip1.Name = "toolStrip1";
-        toolStrip1.Size = new Size(1200, 25);
-        toolStrip1.TabIndex = 3;
-        toolStrip1.Text = "toolStrip1";
+        MainToolbar.Items.AddRange(new ToolStripItem[] { CreateNewDbButton, OpenDbButton, CheckpointButton, ReloadDbButton, ToolDbDiv, NewQueryButton, ToolQueryDiv, ExecuteButton, ToolExecuteDiv, SaveButton, SaveAllButton, ToolLastDiv });
+        MainToolbar.Location = new Point(0, 24);
+        MainToolbar.Name = "MainToolbar";
+        MainToolbar.Size = new Size(1200, 25);
+        MainToolbar.TabIndex = 3;
+        MainToolbar.Text = "toolStrip1";
         // 
         // CreateNewDbButton
         // 
@@ -489,7 +488,7 @@ partial class MainDialog
         Controls.Add(ExplorerSplitter);
         Controls.Add(ExplorerPanel);
         Controls.Add(MainStatus);
-        Controls.Add(toolStrip1);
+        Controls.Add(MainToolbar);
         Controls.Add(MainMenu);
         FormRevealMode = FormRevealMode.Deferred;
         IsMdiContainer = true;
@@ -503,8 +502,8 @@ partial class MainDialog
         WindowState = FormWindowState.Maximized;
         MainMenu.ResumeLayout(false);
         MainMenu.PerformLayout();
-        toolStrip1.ResumeLayout(false);
-        toolStrip1.PerformLayout();
+        MainToolbar.ResumeLayout(false);
+        MainToolbar.PerformLayout();
         MainStatus.ResumeLayout(false);
         MainStatus.PerformLayout();
         ExplorerPanel.ResumeLayout(false);
@@ -550,7 +549,7 @@ partial class MainDialog
     private ToolStripMenuItem HelpMenuProvidentFoundations;
     private ToolStripSeparator WindowMenuDiv;
     private ToolStripMenuItem WindowMenuCloseAll;
-    private ToolStrip toolStrip1;
+    private ToolStrip MainToolbar;
     private ToolStripButton CreateNewDbButton;
     private ToolStripButton OpenDbButton;
     private ToolStripButton CheckpointButton;

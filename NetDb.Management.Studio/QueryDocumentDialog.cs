@@ -450,6 +450,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             e.Handled = true;
             e.SuppressKeyPress = true;
             ExecuteRequested?.Invoke(this, EventArgs.Empty);
+            QueryEditor.Focus();
         }
     }
     #endregion
@@ -466,6 +467,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         TextFindDialog dialog = new TextFindDialog(QueryEditor);
         dialog.ShowDialog();
         dialog.Dispose();
+        QueryEditor.Focus();
         SetPostLoadState();
     }
 
@@ -495,6 +497,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             Clipboard.SetText(text);
             QueryEditor.Text = QueryEditor.Text.Remove(QueryEditor.SelectionStart, text.Length);
         }
+        QueryEditor.Focus();
         SetPostLoadState();
     }
 
@@ -511,6 +514,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             string text = QueryEditor.SelectedText;
             Clipboard.SetText(text);
         }
+        QueryEditor.Focus();
         SetPostLoadState();
     }
 
@@ -530,6 +534,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         }
         SetDisplayState();
         SetPostLoadState();
+        QueryEditor.Focus();
     }
 
     /// <summary>
@@ -546,6 +551,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         }
         SetDisplayState();
         SetPostLoadState();
+        QueryEditor.Focus();
     }
 
     /// <summary>
@@ -583,6 +589,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
                 }
             }
         }
+        QueryEditor.Focus();
         SetDisplayState();
         SetPostLoadState();
     }

@@ -21,6 +21,7 @@ internal static class DbTypes
         null or DBNull => DbType.String,
         Guid => DbType.Guid,
         byte[] => DbType.Binary,
+        DateOnly => DbType.Date,
         DateTimeOffset => DbType.DateTimeOffset,
         Time or TimeSpan or TimeOnly => DbType.Time,
         _ => Type.GetTypeCode(value.GetType()) switch
@@ -62,7 +63,8 @@ internal static class DbTypes
         DbType.Decimal or DbType.Currency or DbType.VarNumeric => typeof(decimal),
         DbType.Single => typeof(float),
         DbType.Double => typeof(double),
-        DbType.Date or DbType.DateTime or DbType.DateTime2 => typeof(DateTime),
+        DbType.DateTime or DbType.DateTime2 => typeof(DateTime),
+        DbType.Date => typeof(DateOnly),
         DbType.Time => typeof(Time),
         DbType.Guid => typeof(Guid),
         _ => null,

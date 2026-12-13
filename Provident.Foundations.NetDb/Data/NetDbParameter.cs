@@ -13,7 +13,9 @@ namespace Provident.Foundations.NetDb.Data;
 /// the type NetDb stores for it before the command runs, so <c>"5"</c> sent as
 /// <see cref="DbType.Int32"/> arrives as 5; otherwise the value is passed on as it is.
 /// <see cref="Size"/>, <see cref="DbParameter.Precision"/> and <see cref="DbParameter.Scale"/> are
-/// kept for callers but do not change the value. An explicitly set <see cref="DbType.Time"/> converts
+/// kept for callers but do not change the value. An explicitly set <see cref="DbType.Date"/> converts
+/// date strings and <see cref="DateTime"/> values to <see cref="DateOnly"/>, discarding the time.
+/// An explicitly set <see cref="DbType.Time"/> converts
 /// time strings, <see cref="TimeSpan"/>, <see cref="TimeOnly"/> and <see cref="DateTime"/> to
 /// <see cref="Provident.Foundations.Common.Time"/> when they are within a day and have whole-second precision.
 /// </remarks>

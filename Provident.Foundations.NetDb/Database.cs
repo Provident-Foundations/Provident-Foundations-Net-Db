@@ -37,7 +37,7 @@ namespace Provident.Foundations.NetDb;
 /// largest value present.
 /// </para>
 /// </remarks>
-public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSchema, IDurableDatabase, IDisposable
+public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSchema, IDurableDatabase, IDisposable, IAsyncDisposable
 {
     private readonly DatabaseLock gate = new();
     private readonly IDatabaseStore store;
@@ -247,6 +247,27 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         }
     }
 
+    /// <summary>
+    /// Saves the database to its file on a thread-pool thread; see <see cref="Checkpoint"/>.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the call only if it has not started.</param>
+    public Task CheckpointAsync(CancellationToken cancellationToken = default)
+    {
+        gate.RequireNone(nameof(CheckpointAsync));
+        return Task.Run(Checkpoint, cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes a backup of the database on a thread-pool thread; see <see cref="Backup"/>.
+    /// </summary>
+    /// <param name="fileName">The backup file.</param>
+    /// <param name="cancellationToken">Cancels the call only if it has not started.</param>
+    public Task BackupAsync(string fileName, CancellationToken cancellationToken = default)
+    {
+        gate.RequireNone(nameof(BackupAsync));
+        return Task.Run(() => Backup(fileName), cancellationToken);
+    }
+
     /// <inheritdoc/>
     public void Backup(string fileName)
     {
@@ -277,9 +298,50 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         return Write(() => Runner(values).Run(script).Affected);
     }
 
+    /// <summary>
+    /// Executest the procided SQl.
+    /// </summary>
+    /// <param name="sql"></param>
+    /// <param name="parameters"></param>
+    /// <returns></returns>
+    public async Task<int> ExecuteAsync(string sql, object? parameters = null)
+    {
+        await Task.Yield();
+
+        List<SqlStatement> script = await ScriptParser.ParseAsync(sql).ConfigureAwait(false);
+
+        Dictionary<string, object?> values = ParameterValues.From(parameters);
+
+        return Write(() => Runner(values).Run(script).Affected);
+    }
+
     /// <inheritdoc/>
     public DataTable Query(string sql, object? parameters = null) =>
         Run(ScriptParser.Parse(sql), parameters).Results.LastOrDefault() ?? new DataTable("Result");
+
+    /// <summary>
+    /// Runs a script and returns the rows of its last result, parsing and running off the calling thread.
+    /// </summary>
+    /// <param name="sql">The script.</param>
+    /// <param name="parameters">The parameter values.</param>
+    /// <param name="cancellationToken">Cancels the parse; a running script is not interrupted.</param>
+    public async Task<DataTable> QueryAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default)
+    {
+        List<SqlStatement> script = await ScriptParser.ParseAsync(sql, cancellationToken).ConfigureAwait(false);
+        (List<DataTable> results, _) = await Task.Run(() => Run(script, parameters), cancellationToken).ConfigureAwait(false);
+        return results.LastOrDefault() ?? new DataTable("Result");
+    }
+
+    /// <summary>
+    /// Runs a script and returns the first value of its last result, or null; see <see cref="QueryAsync"/>.
+    /// </summary>
+    /// <param name="sql">The script.</param>
+    /// <param name="parameters">The parameter values.</param>
+    /// <param name="cancellationToken">Cancels the parse; a running script is not interrupted.</param>
+    public async Task<object?> ScalarAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default) =>
+        await QueryAsync(sql, parameters, cancellationToken).ConfigureAwait(false) is { Rows.Count: > 0, Columns.Count: > 0 } result
+            ? SqlValues.Value(result.Rows[0][0])
+            : null;
 
     /// <inheritdoc/>
     public object? Scalar(string sql, object? parameters = null) =>
@@ -363,6 +425,11 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
             }
         }
     }
+
+    /// <summary>
+    /// Closes the database as <see cref="Dispose"/> does, running the final checkpoint off the calling thread.
+    /// </summary>
+    public ValueTask DisposeAsync() => new(Task.Run(Dispose));
 
     /// <summary>
     /// Closes the files without a final checkpoint, as a crash would, leaving changes in the log.

@@ -103,6 +103,12 @@ public interface ISqlDatabase
     /// NULLIF, CONCAT, UPPER, LOWER, LEN, LENGTH, TRIM, SUBSTRING, LEFT, RIGHT, REPLACE, CHARINDEX, ABS,
     /// ROUND, FLOOR, CEILING, YEAR, MONTH, DAY, GETDATE, NOW, NEWID and SCOPE_IDENTITY. <c>NOW()</c>
     /// returns the current UTC time, like <c>SYSUTCDATETIME()</c>; <c>GETDATE()</c> returns local time.
+    /// <c>DATE</c> columns and <c>CURRENT_DATE</c> use <see cref="DateOnly"/>; date strings are
+    /// parsed with the invariant culture. Converting from a timestamp discards its time, converting
+    /// to a timestamp uses midnight, and comparisons with a timestamp use midnight. Whole days may be
+    /// added to or subtracted from a date. Previously stored DATE columns remain DateTime because their
+    /// original SQL type was not retained; retype them explicitly to migrate them. Older readers cannot
+    /// read the new DATE storage encoding.
     /// Time function calls are fixed when compiled for a statement. SQL <c>TIME</c> values are
     /// <see cref="Provident.Foundations.Common.Time"/> values with whole-second precision and no time zone;
     /// string values use invariant <c>HH:mm</c> or <c>HH:mm:ss</c> notation. <c>TIME(0)</c> is

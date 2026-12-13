@@ -293,6 +293,16 @@ namespace NetDb.Management.Studio.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap Logo_Square_Alternate {
+            get {
+                object obj = ResourceManager.GetObject("Logo Square Alternate", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap ObjectLifetimeView {
             get {
                 object obj = ResourceManager.GetObject("ObjectLifetimeView", resourceCulture);
@@ -436,6 +446,16 @@ namespace NetDb.Management.Studio.Properties {
         internal static System.Drawing.Bitmap SelectAll {
             get {
                 object obj = ResourceManager.GetObject("SelectAll", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap SelectRows {
+            get {
+                object obj = ResourceManager.GetObject("SelectRows", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
