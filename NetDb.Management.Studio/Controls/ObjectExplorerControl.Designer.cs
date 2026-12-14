@@ -38,27 +38,27 @@
             // 
             // TitlePanel
             // 
-            TitlePanel.BackColor = SystemColors.ActiveCaption;
+            TitlePanel.BackColor = SystemColors.Highlight;
             TitlePanel.Controls.Add(TitleLabel);
             TitlePanel.Controls.Add(CloseButton);
             TitlePanel.Dock = DockStyle.Top;
             TitlePanel.Font = new Font("Segoe UI", 9.75F);
-            TitlePanel.ForeColor = SystemColors.ActiveCaptionText;
+            TitlePanel.ForeColor = SystemColors.HighlightText;
             TitlePanel.Location = new Point(0, 0);
             TitlePanel.Name = "TitlePanel";
             TitlePanel.Padding = new Padding(10, 0, 0, 0);
-            TitlePanel.Size = new Size(784, 24);
+            TitlePanel.Size = new Size(784, 32);
             TitlePanel.TabIndex = 0;
             // 
             // TitleLabel
             // 
             TitleLabel.BackColor = Color.Transparent;
             TitleLabel.Dock = DockStyle.Fill;
-            TitleLabel.Font = new Font("Segoe UI", 9.75F);
+            TitleLabel.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
+            TitleLabel.ForeColor = SystemColors.HighlightText;
             TitleLabel.Location = new Point(10, 0);
             TitleLabel.Name = "TitleLabel";
-            TitleLabel.Shadow = true;
-            TitleLabel.Size = new Size(750, 24);
+            TitleLabel.Size = new Size(742, 32);
             TitleLabel.TabIndex = 1;
             TitleLabel.Text = " Object Explorer";
             TitleLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -67,32 +67,33 @@
             // 
             // CloseButton
             // 
+            CloseButton.AccessibleName = "Close Object Explorer";
             CloseButton.BorderWidth = 0;
             CloseButton.Checked = false;
             CloseButton.Dock = DockStyle.Right;
             CloseButton.FlatStyle = FlatStyle.Flat;
             CloseButton.Font = new Font("Segoe MDL2 Assets", 9.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            CloseButton.HoverBorderColor = Color.Black;
+            CloseButton.HoverBorderColor = SystemColors.Control;
             CloseButton.HoverDirection = System.Drawing.Drawing2D.LinearGradientMode.BackwardDiagonal;
-            CloseButton.HoverEndColor = Color.FromArgb(255, 192, 192);
+            CloseButton.HoverEndColor = SystemColors.Control;
             CloseButton.HoverFont = new Font("Segoe MDL2 Assets", 8.25F);
-            CloseButton.HoverForeColor = Color.Black;
-            CloseButton.HoverStartColor = Color.FromArgb(255, 128, 128);
-            CloseButton.Location = new Point(760, 0);
+            CloseButton.HoverForeColor = SystemColors.ControlText;
+            CloseButton.HoverStartColor = SystemColors.Control;
+            CloseButton.Location = new Point(752, 0);
             CloseButton.Name = "CloseButton";
             CloseButton.NormalBorderColor = Color.Transparent;
             CloseButton.NormalDirection = System.Drawing.Drawing2D.LinearGradientMode.Horizontal;
-            CloseButton.NormalEndColor = SystemColors.ButtonFace;
-            CloseButton.NormalFont = new Font("Segoe MDL2 Assets", 7F);
-            CloseButton.NormalForeColor = Color.Black;
-            CloseButton.NormalStartColor = SystemColors.ActiveCaption;
-            CloseButton.PressedBorderColor = Color.Gray;
+            CloseButton.NormalEndColor = SystemColors.Highlight;
+            CloseButton.NormalFont = new Font("Segoe MDL2 Assets", 8.25F);
+            CloseButton.NormalForeColor = SystemColors.HighlightText;
+            CloseButton.NormalStartColor = SystemColors.Highlight;
+            CloseButton.PressedBorderColor = SystemColors.Highlight;
             CloseButton.PressedDirection = System.Drawing.Drawing2D.LinearGradientMode.BackwardDiagonal;
-            CloseButton.PressedEndColor = Color.Gray;
+            CloseButton.PressedEndColor = SystemColors.Highlight;
             CloseButton.PressedFont = new Font("Segoe MDL2 Assets", 8.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            CloseButton.PressedForeColor = SystemColors.ActiveCaption;
-            CloseButton.PressedStartColor = SystemColors.ActiveCaptionText;
-            CloseButton.Size = new Size(24, 24);
+            CloseButton.PressedForeColor = SystemColors.HighlightText;
+            CloseButton.PressedStartColor = SystemColors.Highlight;
+            CloseButton.Size = new Size(32, 32);
             CloseButton.TabIndex = 0;
             CloseButton.Text = "";
             CloseButton.UseCompatibleTextRendering = true;
@@ -103,10 +104,10 @@
             // 
             DatabaseTreeControl.Dock = DockStyle.Fill;
             DatabaseTreeControl.ImageIndex = 0;
-            DatabaseTreeControl.Location = new Point(0, 24);
+            DatabaseTreeControl.Location = new Point(0, 32);
             DatabaseTreeControl.Name = "DatabaseTreeControl";
             DatabaseTreeControl.SelectedImageIndex = 0;
-            DatabaseTreeControl.Size = new Size(784, 489);
+            DatabaseTreeControl.Size = new Size(784, 481);
             DatabaseTreeControl.TabIndex = 1;
             // 
             // ObjectExplorerControl

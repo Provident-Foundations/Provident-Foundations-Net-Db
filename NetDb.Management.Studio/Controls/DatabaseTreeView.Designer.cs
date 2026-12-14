@@ -34,7 +34,6 @@
             // 
             // TableMenuSelectTop1000
             // 
-            TableMenuSelectTop1000.BackColor = SystemColors.ActiveCaption;
             TableMenuSelectTop1000.Image = Properties.Resources.SelectRows;
             TableMenuSelectTop1000.Name = "TableMenuSelectTop1000";
             TableMenuSelectTop1000.Size = new Size(237, 22);

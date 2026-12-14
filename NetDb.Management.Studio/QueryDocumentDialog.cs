@@ -83,6 +83,9 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         _fileName = fileName;
         _startSql = sql;
         InitializeComponent();
+        SqlEditorLineNumbers lineNumbers = new SqlEditorLineNumbers(QueryEditor);
+        Splitter.Panel1.Controls.Add(lineNumbers);
+        Splitter.Panel1.Controls.SetChildIndex(lineNumbers, 1);
     }
 
     /// <summary>
@@ -344,6 +347,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
                 SetPreLoadState();
             else
                 SetPostLoadState();
+            SetDisplayState();
         });
     }
 
@@ -395,11 +399,23 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
                 Dock = DockStyle.Fill,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
+                BackgroundColor = SystemColors.Window,
+                BorderStyle = BorderStyle.None,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+                EnableHeadersVisualStyles = false,
+                GridColor = SystemColors.ControlDark,
                 ReadOnly = true,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells
             };
 
+            grid.ColumnHeadersDefaultCellStyle.BackColor = SystemColors.Control;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = SystemColors.ControlText;
+            grid.DefaultCellStyle.BackColor = SystemColors.Window;
+            grid.DefaultCellStyle.ForeColor = SystemColors.WindowText;
+            grid.DefaultCellStyle.Padding = new Padding(6, 0, 6, 0);
             grid.DefaultCellStyle.NullValue = "NULL";
+            grid.AlternatingRowsDefaultCellStyle.BackColor = SystemColors.Control;
+            grid.AlternatingRowsDefaultCellStyle.ForeColor = SystemColors.ControlText;
             grid.CellFormatting += FormatResultCell;
             grid.DataSource = table;
             var resultsPage = new TabPage
@@ -644,7 +660,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// </summary>
     /// <param name="sender">The object raising the event.</param>
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
-    private void HandleParseClick(object? sender, EventArgs e)
+    private void HandleParseClick(object? sender, EventArgs e) => ParseQuery();
+
+    /// <summary>Validates the selected SQL, or the whole script, without executing it.</summary>
+    public void ParseQuery()
     {
         SetPreLoadState();
 

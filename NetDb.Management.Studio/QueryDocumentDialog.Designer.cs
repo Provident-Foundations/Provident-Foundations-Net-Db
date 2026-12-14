@@ -54,6 +54,7 @@ partial class QueryDocumentDialog
         // 
         // Splitter
         // 
+        Splitter.BackColor = SystemColors.ControlDark;
         Splitter.Dock = DockStyle.Fill;
         Splitter.Location = new Point(0, 0);
         Splitter.Name = "Splitter";
@@ -79,7 +80,7 @@ partial class QueryDocumentDialog
         QueryEditor.DetectUrls = false;
         QueryEditor.Dock = DockStyle.Fill;
         QueryEditor.EnableAutoDragDrop = true;
-        QueryEditor.Font = new Font("Consolas", 15.75F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        QueryEditor.Font = new Font("Consolas", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
         QueryEditor.HideSelection = false;
         QueryEditor.Location = new Point(0, 24);
         QueryEditor.Name = "QueryEditor";
@@ -115,27 +116,27 @@ partial class QueryDocumentDialog
         EditMenuFind.Image = Properties.Resources.FindSymbol;
         EditMenuFind.Name = "EditMenuFind";
         EditMenuFind.ShortcutKeys = Keys.Control | Keys.F;
-        EditMenuFind.Size = new Size(180, 22);
+        EditMenuFind.Size = new Size(173, 22);
         EditMenuFind.Text = "&Find...";
         // 
         // EditMenuReplace
         // 
         EditMenuReplace.Name = "EditMenuReplace";
         EditMenuReplace.ShortcutKeys = Keys.Control | Keys.R;
-        EditMenuReplace.Size = new Size(180, 22);
+        EditMenuReplace.Size = new Size(173, 22);
         EditMenuReplace.Text = "&Replace...";
         // 
         // EditMenuClipDiv
         // 
         EditMenuClipDiv.Name = "EditMenuClipDiv";
-        EditMenuClipDiv.Size = new Size(177, 6);
+        EditMenuClipDiv.Size = new Size(170, 6);
         // 
         // EditMenuCut
         // 
         EditMenuCut.Image = Properties.Resources.Cut;
         EditMenuCut.Name = "EditMenuCut";
         EditMenuCut.ShortcutKeys = Keys.Control | Keys.X;
-        EditMenuCut.Size = new Size(180, 22);
+        EditMenuCut.Size = new Size(173, 22);
         EditMenuCut.Text = "Cu&t";
         // 
         // EditMenuCopy
@@ -143,7 +144,7 @@ partial class QueryDocumentDialog
         EditMenuCopy.Image = Properties.Resources.Copy;
         EditMenuCopy.Name = "EditMenuCopy";
         EditMenuCopy.ShortcutKeys = Keys.Control | Keys.C;
-        EditMenuCopy.Size = new Size(180, 22);
+        EditMenuCopy.Size = new Size(173, 22);
         EditMenuCopy.Text = "&Copy";
         // 
         // EditMenuPaste
@@ -151,7 +152,7 @@ partial class QueryDocumentDialog
         EditMenuPaste.Image = Properties.Resources.Paste;
         EditMenuPaste.Name = "EditMenuPaste";
         EditMenuPaste.ShortcutKeys = Keys.Control | Keys.V;
-        EditMenuPaste.Size = new Size(180, 22);
+        EditMenuPaste.Size = new Size(173, 22);
         EditMenuPaste.Text = "&Paste";
         // 
         // EditMenuDelete
@@ -159,31 +160,31 @@ partial class QueryDocumentDialog
         EditMenuDelete.Image = Properties.Resources.DeleteClause;
         EditMenuDelete.Name = "EditMenuDelete";
         EditMenuDelete.ShortcutKeys = Keys.Delete;
-        EditMenuDelete.Size = new Size(180, 22);
+        EditMenuDelete.Size = new Size(173, 22);
         EditMenuDelete.Text = "&Delete";
         // 
         // EditMenuSelectDiv
         // 
         EditMenuSelectDiv.Name = "EditMenuSelectDiv";
-        EditMenuSelectDiv.Size = new Size(177, 6);
+        EditMenuSelectDiv.Size = new Size(170, 6);
         // 
         // EditMenuSelectAll
         // 
         EditMenuSelectAll.Image = Properties.Resources.SelectAll;
         EditMenuSelectAll.Name = "EditMenuSelectAll";
         EditMenuSelectAll.ShortcutKeys = Keys.Control | Keys.A;
-        EditMenuSelectAll.Size = new Size(180, 22);
+        EditMenuSelectAll.Size = new Size(173, 22);
         EditMenuSelectAll.Text = "Select &All";
         // 
         // EditMenuInsertDiv
         // 
         EditMenuInsertDiv.Name = "EditMenuInsertDiv";
-        EditMenuInsertDiv.Size = new Size(177, 6);
+        EditMenuInsertDiv.Size = new Size(170, 6);
         // 
         // EditMenuInsertFile
         // 
         EditMenuInsertFile.Name = "EditMenuInsertFile";
-        EditMenuInsertFile.Size = new Size(180, 22);
+        EditMenuInsertFile.Size = new Size(173, 22);
         EditMenuInsertFile.Text = "Insert File As Text...";
         // 
         // QueryMenu
@@ -261,6 +262,7 @@ partial class QueryDocumentDialog
         OutputTabs.ImageList = Images;
         OutputTabs.Location = new Point(0, 0);
         OutputTabs.Name = "OutputTabs";
+        OutputTabs.Padding = new Point(12, 5);
         OutputTabs.SelectedIndex = 0;
         OutputTabs.Size = new Size(834, 251);
         OutputTabs.TabIndex = 0;
@@ -270,23 +272,26 @@ partial class QueryDocumentDialog
         // 
         MessagePage.Controls.Add(MessagesText);
         MessagePage.ImageIndex = 0;
-        MessagePage.Location = new Point(4, 26);
+        MessagePage.Location = new Point(4, 30);
         MessagePage.Name = "MessagePage";
-        MessagePage.Size = new Size(826, 221);
+        MessagePage.Size = new Size(826, 217);
         MessagePage.TabIndex = 0;
         MessagePage.Text = "Messages";
         MessagePage.ToolTipText = "Operation, Status or Error messges.";
         // 
         // MessagesText
         // 
+        MessagesText.BackColor = SystemColors.Window;
+        MessagesText.BorderStyle = BorderStyle.None;
         MessagesText.Dock = DockStyle.Fill;
-        MessagesText.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        MessagesText.Font = new Font("Consolas", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        MessagesText.ForeColor = SystemColors.WindowText;
         MessagesText.Location = new Point(0, 0);
         MessagesText.Multiline = true;
         MessagesText.Name = "MessagesText";
         MessagesText.ReadOnly = true;
         MessagesText.ScrollBars = ScrollBars.Both;
-        MessagesText.Size = new Size(826, 221);
+        MessagesText.Size = new Size(826, 217);
         MessagesText.TabIndex = 0;
         MessagesText.VisualStylesMode = VisualStylesMode.Latest;
         MessagesText.WordWrap = false;

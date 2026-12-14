@@ -340,9 +340,11 @@ partial class MainDialog
         // 
         // MainToolbar
         // 
+        MainToolbar.GripStyle = ToolStripGripStyle.Hidden;
         MainToolbar.Items.AddRange(new ToolStripItem[] { CreateNewDbButton, OpenDbButton, CheckpointButton, ReloadDbButton, ToolDbDiv, NewQueryButton, ToolQueryDiv, ExecuteButton, ToolExecuteDiv, ParseButton, toolStripSeparator1, SaveButton, SaveAllButton, ToolLastDiv });
         MainToolbar.Location = new Point(0, 24);
         MainToolbar.Name = "MainToolbar";
+        MainToolbar.Padding = new Padding(6, 3, 6, 3);
         MainToolbar.Size = new Size(1200, 27);
         MainToolbar.TabIndex = 3;
         MainToolbar.Text = "toolStrip1";
@@ -447,9 +449,12 @@ partial class MainDialog
         // 
         // MainStatus
         // 
+        MainStatus.BackColor = SystemColors.Highlight;
+        MainStatus.ForeColor = SystemColors.HighlightText;
         MainStatus.Items.AddRange(new ToolStripItem[] { MainStatusLabel });
         MainStatus.Location = new Point(0, 738);
         MainStatus.Name = "MainStatus";
+        MainStatus.RenderMode = ToolStripRenderMode.System;
         MainStatus.Size = new Size(1200, 22);
         MainStatus.TabIndex = 4;
         MainStatus.Text = "statusStrip1";

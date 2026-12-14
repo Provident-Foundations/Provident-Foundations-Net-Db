@@ -169,6 +169,12 @@ namespace NetDb.Management.Studio.Controls
         }
         #endregion
 
+        internal void ClearTableSelection()
+        {
+            _selectedTable = null;
+            SelectedNode = null;
+        }
+
         #region Protected Method Overrides
         /// <summary>
         /// Raises the <see cref="TreeView.AfterSelect" /> event.
@@ -552,8 +558,8 @@ namespace NetDb.Management.Studio.Controls
                 OnProgressUpdate(new ProgressUpdateEventArgs("Database", 0));
                 TreeNode dbNode = new TreeNode
                 {
-                    ImageIndex = 0,
-                    SelectedImageIndex = 0,
+                    ImageKey = ExplorerTreeImages.Database,
+                    SelectedImageKey = ExplorerTreeImages.Database,
                     Name = NodeNameDatabase + database.Name,
                     Tag = database,
                     Text = database.Name,
@@ -563,8 +569,8 @@ namespace NetDb.Management.Studio.Controls
 
                 TreeNode tablesFolderNode = new TreeNode
                 {
-                    ImageIndex = 1,
-                    SelectedImageIndex = 1,
+                    ImageKey = ExplorerTreeImages.Folder,
+                    SelectedImageKey = ExplorerTreeImages.Folder,
                     Name = NodeNameTablesFolder,
                     Text = NodeTextTablesFolder,
                     ToolTipText = NodeTextTablesFolder
@@ -599,8 +605,8 @@ namespace NetDb.Management.Studio.Controls
             // Create the table tree node.
             TreeNode tableNode = new TreeNode
             {
-                SelectedImageIndex = 2,
-                ImageIndex = 2,
+                SelectedImageKey = ExplorerTreeImages.Table,
+                ImageKey = ExplorerTreeImages.Table,
                 Name = table.TableName!,
                 Tag = table,
                 Text = table.TableName!,
@@ -612,8 +618,8 @@ namespace NetDb.Management.Studio.Controls
             // Add the columns folder node for that table.
             TreeNode columnsNode = new TreeNode
             {
-                ImageIndex=1,
-                SelectedImageIndex = 1,
+                ImageKey = ExplorerTreeImages.Folder,
+                SelectedImageKey = ExplorerTreeImages.Folder,
                 Name = table.TableName + NodeNameColumnsFolder,
                 Tag = table.Columns,
                 Text = NodeTextColumnsFolder,
@@ -658,8 +664,8 @@ namespace NetDb.Management.Studio.Controls
             // Create and add the column node.
             TreeNode columnNode = new TreeNode
             {
-                SelectedImageIndex = 3,
-                ImageIndex = 3,
+                SelectedImageKey = ExplorerTreeImages.Column,
+                ImageKey = ExplorerTreeImages.Column,
                 Name = column.ColumnName + NodeNameColumn,
                 Tag = column,
                 Text = column.ColumnName,

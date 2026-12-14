@@ -37,6 +37,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// Visibility of the object explorer.
     /// </summary>
     private bool _explorerVisible = false;
+    private Font? _executeFont;
 
     private const string PfUrl = "https://samjones.azurewebsites.net";
     private const string GitGHubUrl = "https://github.com/gpburdell74/Provident-Foundations-Net-Db";
@@ -52,6 +53,18 @@ public partial class MainDialog : ProvidentDialogBase
     public MainDialog()
     {
         InitializeComponent();
+        _executeFont = new Font(MainToolbar.Font, FontStyle.Bold);
+        ExecuteButton.Font = _executeFont;
+        ExecuteButton.Padding = new Padding(6, 2, 6, 2);
+        ExecuteButton.ToolTipText = "Execute selected SQL or the entire query (F5).";
+        CreateNewDbButton.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+        CreateNewDbButton.Text = "New Database";
+        OpenDbButton.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+        OpenDbButton.Text = "Open";
+        NewQueryButton.Padding = new Padding(4, 2, 4, 2);
+        ParseButton.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+        ParseButton.Text = "Parse";
+        ParseButton.Padding = new Padding(4, 2, 4, 2);
         _dbManager = new DatabaseInstanceManager();
         _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
         UpdateWorkspace();
@@ -67,8 +80,10 @@ public partial class MainDialog : ProvidentDialogBase
             _dbManager?.Dispose();
             _diagnosticTimer?.Dispose();
             components?.Dispose();
+            _executeFont?.Dispose();
         }
 
+        _executeFont = null;
         _detailsDialog = null;
         _dbManager = null;
         _diagnosticTimer = null;
@@ -126,8 +141,9 @@ public partial class MainDialog : ProvidentDialogBase
         ReloadDbButton.Click += HandleFileMenuReloadClicked;
         NewQueryButton.Click += HandleFileMenuNewQueryClicked;
         SaveButton.Click += HandleFileMenuSaveQueryClicked;
-        SaveAllButton.Click += HandleFileMenuSaveQueryAsClicked;
+        SaveAllButton.Click += HandleFileMenuSaveAllClicked;
         ExecuteButton.Click += HandleExecuteQueryClicked;
+        ParseButton.Click += HandleParseQueryClicked;
 
         // Object Explorer Events
         ObjectExplorer.NewQueryRequested += HandleFileMenuNewQueryClicked;
@@ -193,8 +209,9 @@ public partial class MainDialog : ProvidentDialogBase
         ReloadDbButton.Click -= HandleFileMenuReloadClicked;
         NewQueryButton.Click -= HandleFileMenuNewQueryClicked;
         SaveButton.Click -= HandleFileMenuSaveQueryClicked;
-        SaveAllButton.Click -= HandleFileMenuSaveQueryAsClicked;
+        SaveAllButton.Click -= HandleFileMenuSaveAllClicked;
         ExecuteButton.Click -= HandleExecuteQueryClicked;
+        ParseButton.Click -= HandleParseQueryClicked;
 
         // Object Explorer Events
         ObjectExplorer.NewQueryRequested -= HandleFileMenuNewQueryClicked;
@@ -267,6 +284,7 @@ public partial class MainDialog : ProvidentDialogBase
         FileMenuSaveQuery.Enabled = FileMenuSaveQueryAs.Enabled = SaveButton.Enabled = hasQuery && !executing;
         FileMenuSaveAll.Enabled = SaveAllButton.Enabled = dirty && !executing;
         ExecuteButton.Enabled = hasQuery && available;
+        ParseButton.Enabled = hasQuery && !executing;
         WindowMenuCascade.Enabled = WindowMenuTileHorizontal.Enabled = WindowMenuTileVertical.Enabled = hasDocuments && !executing;
         WindowMenuCloseAll.Enabled = hasDocuments && !executing;
 
@@ -993,6 +1011,12 @@ public partial class MainDialog : ProvidentDialogBase
         _queries?.ExecuteActiveQuery();
         SetState();
     }
+
+    private void HandleParseQueryClicked(object? sender, EventArgs e)
+    {
+        _queries.ActiveQuery?.ParseQuery();
+        SetState();
+    }
     /// <summary>
     /// Handles the event when the diagnostic timer interval occurs.
     /// </summary>
@@ -1015,6 +1039,7 @@ public partial class MainDialog : ProvidentDialogBase
     {
         if (_detailsDialog is not null)
         {
+            _detailsDialog.FormClosed -= HandleExplorerDetailsClosed;
             _detailsDialog.Close();
             _detailsDialog.Dispose();
         }

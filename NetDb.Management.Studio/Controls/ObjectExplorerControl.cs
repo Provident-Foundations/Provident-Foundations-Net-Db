@@ -36,6 +36,8 @@ namespace NetDb.Management.Studio.Controls
         private readonly ToolStripMenuItem _newQuery;
         private readonly ToolStripMenuItem _createTable;
         private readonly ToolStripMenuItem _refresh;
+        private readonly TextBox _search;
+        private TreeNode[] _unfilteredNodes = Array.Empty<TreeNode>();
         #endregion
 
         #region Constructor / Dispose Methods
@@ -43,6 +45,20 @@ namespace NetDb.Management.Studio.Controls
         public ObjectExplorerControl() : base()
         {
             InitializeComponent();
+            _search = new TextBox
+            {
+                Name = "ExplorerSearch",
+                AccessibleName = "Search database objects",
+                PlaceholderText = "Search objects...",
+                Dock = DockStyle.Top
+            };
+            Panel searchPanel = new Panel { Dock = DockStyle.Top, Padding = new Padding(6), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+            searchPanel.Controls.Add(_search);
+            Controls.Add(searchPanel);
+            Controls.SetChildIndex(searchPanel, 1);
+            _search.TextChanged += HandleSearchChanged;
+            DatabaseTreeControl.HideSelection = false;
+            DatabaseTreeControl.HotTracking = true;
             components = new Container();
             ContextMenuStrip menu = new ContextMenuStrip(components);
             _newQuery = new ToolStripMenuItem("New Query", Properties.Resources.QueryView, HandleNewQueryClick);
@@ -89,6 +105,8 @@ namespace NetDb.Management.Studio.Controls
         public void RefreshDatabaseTree()
         {
             DatabaseTreeControl.SetDbContent(_database);
+            _unfilteredNodes = DatabaseTreeControl.Nodes.Cast<TreeNode>().ToArray();
+            ApplySearch();
 
             //if (_database is null)
             //{
@@ -128,6 +146,8 @@ namespace NetDb.Management.Studio.Controls
         #endregion
 
         #region Private Event Handlers
+        private void HandleSearchChanged(object? sender, EventArgs e) => ApplySearch();
+
         private void HandleNewQueryClick(object? sender, EventArgs e) => NewQueryRequested?.Invoke(this, EventArgs.Empty);
 
         private void HandleCreateTableClick(object? sender, EventArgs e) => CreateTableRequested?.Invoke(this, EventArgs.Empty);
@@ -158,6 +178,49 @@ namespace NetDb.Management.Studio.Controls
         #endregion
 
         #region Private Methods / Functions
+        private void ApplySearch()
+        {
+            string search = _search.Text.Trim();
+            DatabaseTreeControl.BeginUpdate();
+            try
+            {
+                DatabaseTreeControl.ClearTableSelection();
+                DatabaseTreeControl.Nodes.Clear();
+                foreach (TreeNode node in _unfilteredNodes)
+                {
+                    if (search.Length == 0)
+                    {
+                        DatabaseTreeControl.Nodes.Add(node);
+                    }
+                    else if (FilterNode(node, search) is TreeNode match)
+                    {
+                        DatabaseTreeControl.Nodes.Add(match);
+                        match.ExpandAll();
+                    }
+                }
+            }
+            finally
+            {
+                DatabaseTreeControl.EndUpdate();
+            }
+        }
+
+        private static TreeNode? FilterNode(TreeNode node, string search)
+        {
+            TreeNode copy = (TreeNode)node.Clone();
+            copy.ContextMenuStrip = node.ContextMenuStrip;
+            if (node.Text.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+                return copy;
+
+            copy.Nodes.Clear();
+            foreach (TreeNode child in node.Nodes)
+            {
+                if (FilterNode(child, search) is TreeNode match)
+                    copy.Nodes.Add(match);
+            }
+            return copy.Nodes.Count > 0 ? copy : null;
+        }
+
         private void UpdateMenu()
         {
             bool available = _database is not null && DatabaseTreeControl.Enabled;

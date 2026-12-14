@@ -17,6 +17,9 @@ public partial class SqlSyntaxEditor : SyntaxEditor
     private static readonly Guid TextDocumentId = new("8CC497C0-A1DF-11CE-8098-00AA0047BE5D");
     private bool _coloring;
 
+    /// <summary>Occurs when the editor zoom changes.</summary>
+    public event EventHandler? ZoomChanged;
+
     /// <summary>Initializes a SQL editor.</summary>
     public SqlSyntaxEditor()
     {
@@ -30,9 +33,47 @@ public partial class SqlSyntaxEditor : SyntaxEditor
     public void ValidateSyntax(string sql) => SqlSyntax.Validate(sql);
 
     /// <inheritdoc/>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Control && !e.Alt)
+        {
+            float zoom = ZoomFactor;
+            if (e.KeyCode is Keys.Add or Keys.Oemplus) zoom += 0.1f;
+            else if (!e.Shift && e.KeyCode is Keys.Subtract or Keys.OemMinus) zoom -= 0.1f;
+            else if (!e.Shift && e.KeyCode is Keys.D0 or Keys.NumPad0) zoom = 1f;
+            else { base.OnKeyDown(e); return; }
+            ZoomFactor = Math.Clamp(zoom, 0.5f, 3f);
+            ZoomChanged?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        }
+        base.OnKeyDown(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        float zoom = ZoomFactor;
+        base.OnMouseWheel(e);
+        if (ZoomFactor != zoom)
+            ZoomChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc/>
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        if (_highlightTimer is not null && LicenseManager.UsageMode != LicenseUsageMode.Designtime)
+        {
+            _highlightTimer.Stop();
+            _highlightTimer.Start();
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnSystemColorsChanged(EventArgs e)
+    {
+        base.OnSystemColorsChanged(e);
         if (_highlightTimer is not null && LicenseManager.UsageMode != LicenseUsageMode.Designtime)
         {
             _highlightTimer.Stop();
@@ -73,14 +114,14 @@ public partial class SqlSyntaxEditor : SyntaxEditor
             SelectionColor = ForeColor;
             foreach (SqlSyntaxToken token in tokens)
             {
-                Color? color = token.Kind switch
+                Color? color = SystemInformation.HighContrast ? null : token.Kind switch
                 {
-                    SqlSyntaxKind.Keyword => Color.Blue,
-                    SqlSyntaxKind.Function => Color.FromArgb(128, 0, 128),
-                    SqlSyntaxKind.String => Color.FromArgb(163, 21, 21),
-                    SqlSyntaxKind.Comment => Color.Green,
-                    SqlSyntaxKind.Number => Color.FromArgb(9, 134, 88),
-                    SqlSyntaxKind.Parameter => Color.FromArgb(0, 102, 153),
+                    SqlSyntaxKind.Keyword => Color.FromArgb(0, 71, 171),
+                    SqlSyntaxKind.Function => Color.FromArgb(105, 45, 145),
+                    SqlSyntaxKind.String => Color.FromArgb(160, 45, 35),
+                    SqlSyntaxKind.Comment => Color.FromArgb(35, 110, 65),
+                    SqlSyntaxKind.Number => Color.FromArgb(0, 105, 90),
+                    SqlSyntaxKind.Parameter => Color.FromArgb(0, 100, 145),
                     _ => null
                 };
                 if (color is not null)

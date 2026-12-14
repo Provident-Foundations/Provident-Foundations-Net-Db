@@ -140,6 +140,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
         IsExecuting = true;
         query.SetExecuting(true);
         _updateWorkspace();
+        _updateDisplayState();
         Exception? previousCheckpointFailure = target.LastCheckpointException;
         _ = Task.Run(() =>
         {
@@ -181,6 +182,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
             query.SetExecuting(false);
             _updateWorkspace();
             _refreshExplorer();
+            _updateDisplayState();
         }
     }
     #endregion
