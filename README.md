@@ -2,7 +2,7 @@
 
 # Provident Foundations NetDB Library
 
-The Provident Foundations NetDB library supplies a lighweight, single-used RDBMS system for storing and organizing
+The Provident Foundations NetDB library supplies a lightweight, single-used RDBMS system for storing and organizing
 local data.  The concept is the same as using a local MS Access database file, or a local SQLite file.  The difference
 is that the database objects are built in, and for, .NET applications.  The core of the library is centered around
 the .NET System.Data.DataTable and System.Net.Dataset classes.
