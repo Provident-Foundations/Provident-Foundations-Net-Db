@@ -103,9 +103,9 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     public void Rollback(DataSet set)
     {
         settling = true;
-        set.EnforceConstraints = false;
         try
         {
+            set.EnforceConstraints = false;
             foreach (DataRow row in changedRows)
             {
                 if (row.RowState is not (DataRowState.Detached or DataRowState.Unchanged))

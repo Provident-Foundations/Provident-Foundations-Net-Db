@@ -191,7 +191,7 @@ public class SelectTests
         Assert.Equal("Line 2: Column 'nope' does not exist in table 'people'.",
             Assert.Throws<InvalidOperationException>(() => db.Query("SELECT 1;\nSELECT nope FROM people")).Message);
         Assert.Contains("Unknown table 'q'", Assert.Throws<InvalidOperationException>(() => db.Query("SELECT q.name FROM people p")).Message);
-        Assert.Contains("Joins are not supported", Assert.Throws<FormatException>(() => db.Query("SELECT * FROM people a JOIN people b ON a.id = b.id")).Message);
+        Assert.Contains("RIGHT, FULL and CROSS joins are not supported", Assert.Throws<FormatException>(() => db.Query("SELECT * FROM people a RIGHT JOIN people b ON a.id = b.id")).Message);
         Assert.Contains("COUNT cannot be used here", Assert.Throws<FormatException>(() => db.Query("SELECT name FROM people WHERE COUNT(*) > 1")).Message);
         Assert.Contains("Expected ',' or FROM", Assert.Throws<FormatException>(() => db.Query("SELECT name age city FROM people")).Message);
         Assert.Contains("Expected true or false", Assert.Throws<InvalidOperationException>(() => db.Query("SELECT name FROM people WHERE age")).Message);

@@ -47,6 +47,6 @@ internal static class LikePattern
                 re.Append(Regex.Escape(c.ToString()));
             }
         }
-        return new Regex(re.Append(@"\z").ToString(), RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        return new Regex(re.Append(@"\z").ToString(), RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     }
 }

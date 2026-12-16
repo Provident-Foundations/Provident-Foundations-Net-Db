@@ -32,7 +32,8 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         compiler.Scope = ColumnScope.None;
         Evaluator? limit = compiler.CompileOptional(s.Limit);
         Evaluator? offset = compiler.CompileOptional(s.Offset);
-        compiler.Scope = new ColumnScope(table, s.Alias);
+        compiler.Scope = s.Joins.Count == 0 ? new ColumnScope(table, s.Alias) : JoinedScope(s);
+        table = compiler.Scope.Table;
         List<CompiledColumn> items = compiler.Compile(s.Items);
         Evaluator? where = compiler.CompileOptional(s.Where);
         List<Evaluator> groupBy = s.GroupBy.Select(compiler.Compile).ToList();
@@ -107,6 +108,99 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         }
 
         return ResultTable.Build(table?.TableName ?? "Result", items, results.Select(r => r.Values).ToList());
+    }
+
+    /// <summary>
+    /// Joins the statement's tables into one table of combined rows.
+    /// </summary>
+    /// <remarks>
+    /// Each join is a nested loop over the rows so far and the rows of the joined table, so the cost
+    /// grows with the product of the row counts. A LEFT join keeps each unmatched row once, with NULLs
+    /// for the joined table's columns.
+    /// </remarks>
+    /// <param name="s">The statement, which has a FROM table and at least one join.</param>
+    /// <returns>
+    /// A scope over the combined rows, which are named for the FROM table.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// A table does not exist, or an ON condition cannot be computed.
+    /// </exception>
+    private ColumnScope JoinedScope(SelectStatement s)
+    {
+        DataTable first = catalog.Get(s.Table!);
+        var tables = new List<(DataTable Source, string? Alias)> { (first, s.Alias) };
+        tables.AddRange(s.Joins.Select(join => (catalog.Get(join.Table), join.Alias)));
+
+        var parts = new List<ScopeSource>();
+        var joined = new DataTable(first.TableName);
+        foreach ((DataTable source, string? alias) in tables)
+        {
+            parts.Add(new ScopeSource(source, alias, joined.Columns.Count));
+            foreach (DataColumn column in source.Columns)
+            {
+                joined.Columns.Add(new DataColumn($"Column{joined.Columns.Count}", column.DataType));
+            }
+        }
+
+        int width = joined.Columns.Count;
+        List<object[]> combos = first.LiveRows().Select(row => Padded(row, parts[0], width)).ToList();
+        for (int k = 1; k < parts.Count; k++)
+        {
+            ScopeSource right = parts[k];
+            JoinClause join = s.Joins[k - 1];
+            compiler.Scope = new ColumnScope(joined, null, false, parts.Take(k + 1).ToList());
+            Evaluator on = compiler.Compile(join.On);
+            var scratch = joined.NewRow();
+            var group = new[] { scratch };
+            var next = new List<object[]>();
+            foreach (object[] left in combos)
+            {
+                bool matched = false;
+                foreach (DataRow row in right.Source.LiveRows())
+                {
+                    object[] candidate = (object[])left.Clone();
+                    Array.Copy(row.ItemArray, 0, candidate, right.Offset, right.Source.Columns.Count);
+                    scratch.ItemArray = candidate;
+                    if (SqlValues.IsTrue(on(group)))
+                    {
+                        next.Add(candidate);
+                        matched = true;
+                    }
+                }
+
+                if (!matched && join.Kind == JoinKind.Left)
+                {
+                    next.Add(left);
+                }
+            }
+
+            combos = next;
+        }
+
+        foreach (object[] combo in combos)
+        {
+            joined.Rows.Add(combo);
+        }
+
+        joined.AcceptChanges();
+        return new ColumnScope(joined, null, false, parts);
+    }
+
+    /// <summary>
+    /// Makes the first row of a join: the row's values, with NULLs for every column of the tables still to join.
+    /// </summary>
+    /// <param name="row">The row of the first table.</param>
+    /// <param name="first">The first table's place in the joined table.</param>
+    /// <param name="width">The number of columns in the joined table.</param>
+    /// <returns>
+    /// The values, in the joined table's column order.
+    /// </returns>
+    private static object[] Padded(DataRow row, ScopeSource first, int width)
+    {
+        object[] values = new object[width];
+        Array.Fill(values, DBNull.Value);
+        Array.Copy(row.ItemArray, 0, values, first.Offset, first.Source.Columns.Count);
+        return values;
     }
 
     /// <summary>

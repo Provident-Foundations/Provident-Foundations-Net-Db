@@ -31,6 +31,7 @@ partial class MainDialog
         DatabaseMenuCreateTableScript = new ToolStripMenuItem();
         DatabaseMenuNewTable = new ToolStripMenuItem();
         DatabaseMenuDesignTable = new ToolStripMenuItem();
+        DatabaseMenuEditRows = new ToolStripMenuItem();
         DatabaseMenuTableDiv = new ToolStripSeparator();
         DatabaseMenuRefreshExplorer = new ToolStripMenuItem();
         DatabaseMenuOpsDiv = new ToolStripSeparator();
@@ -233,7 +234,7 @@ partial class MainDialog
         // 
         // DatabaseMenu
         // 
-        DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuNewTable, DatabaseMenuDesignTable, DatabaseMenuCreateTableScript, DatabaseMenuTableDiv, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup });
+        DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuNewTable, DatabaseMenuDesignTable, DatabaseMenuEditRows, DatabaseMenuCreateTableScript, DatabaseMenuTableDiv, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup });
         DatabaseMenu.Name = "DatabaseMenu";
         DatabaseMenu.Size = new Size(67, 20);
         DatabaseMenu.Text = "&Database";
@@ -252,6 +253,13 @@ partial class MainDialog
         DatabaseMenuDesignTable.Size = new Size(187, 22);
         DatabaseMenuDesignTable.Text = "&Design Table...";
         DatabaseMenuDesignTable.ToolTipText = "Opens the table selected in the Object Explorer in the table designer.";
+        // 
+        // DatabaseMenuEditRows
+        // 
+        DatabaseMenuEditRows.Name = "DatabaseMenuEditRows";
+        DatabaseMenuEditRows.Size = new Size(187, 22);
+        DatabaseMenuEditRows.Text = "&Edit Rows...";
+        DatabaseMenuEditRows.ToolTipText = "Opens the rows of the table selected in the Object Explorer in a grid where they can be changed.";
         // 
         // DatabaseMenuTableDiv
         // 
@@ -582,6 +590,7 @@ partial class MainDialog
     private ToolStripMenuItem DatabaseMenuCreateTableScript;
     private ToolStripMenuItem DatabaseMenuNewTable;
     private ToolStripMenuItem DatabaseMenuDesignTable;
+    private ToolStripMenuItem DatabaseMenuEditRows;
     private ToolStripSeparator DatabaseMenuTableDiv;
     private ToolStripMenuItem DatabaseMenuRefreshExplorer;
     private ToolStripSeparator DatabaseMenuOpsDiv;

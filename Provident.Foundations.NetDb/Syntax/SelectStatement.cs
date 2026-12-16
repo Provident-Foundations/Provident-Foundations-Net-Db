@@ -6,7 +6,8 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// <remarks>
 /// <code>
 /// SELECT [DISTINCT | ALL] [TOP term] item [, item]...
-///   [FROM t [[AS] alias] [WITH ( hints )]]
+///   [FROM t [[AS] alias] [WITH ( hints )]
+///     [{ [INNER] JOIN | LEFT [OUTER] JOIN } t [[AS] alias] ON condition]...]
 ///   [WHERE condition] [GROUP BY expr [, expr]...] [HAVING condition]
 ///   [ORDER BY expr [ASC | DESC] [NULLS FIRST | NULLS LAST] [, ...]...]
 ///   [LIMIT term [OFFSET term] | OFFSET term { ROW | ROWS } [FETCH { FIRST | NEXT } term { ROW | ROWS } ONLY]]
@@ -36,6 +37,11 @@ internal sealed record SelectStatement(int Line) : SqlStatement(Line)
     /// The table's alias, or null.
     /// </summary>
     public string? Alias { get; init; }
+
+    /// <summary>
+    /// The tables joined to the first, in order; empty when the statement joins none.
+    /// </summary>
+    public IReadOnlyList<JoinClause> Joins { get; init; } = [];
 
     /// <summary>
     /// The condition rows must meet, or null.

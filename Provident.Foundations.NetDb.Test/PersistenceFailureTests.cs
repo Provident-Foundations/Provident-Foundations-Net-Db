@@ -40,6 +40,37 @@ public sealed class PersistenceFailureTests
         });
     }
 
+    [Fact]
+    public void Dispose_AfterFailedFinalCheckpoint_IsNoOpWhenCalledAgain()
+    {
+        var store = new CheckpointFailingStore();
+        var db = new Database(store);
+
+        Assert.Throws<IOException>(() => db.Dispose());
+        db.Dispose();
+
+        Assert.Equal(1, store.SaveCalls);
+    }
+
+    private sealed class CheckpointFailingStore : IDatabaseStore
+    {
+        public int SaveCalls { get; private set; }
+        public string? FileName => "unused.fakedb";
+        public bool SyncToDisk { get; set; }
+        public bool IsDirty => true;
+        public long LogLength => 0;
+        public DataSet Load() => new();
+        public void Persist(DataSet set, bool schemaChanged, IEnumerable<DataRow> changedRows) { }
+
+        public void Save(DataSet set)
+        {
+            SaveCalls++;
+            throw new IOException("Injected checkpoint failure.");
+        }
+
+        public void Dispose() { }
+    }
+
     private sealed class FailingStore : IDatabaseStore
     {
         public bool FailNextPersist { get; set; }

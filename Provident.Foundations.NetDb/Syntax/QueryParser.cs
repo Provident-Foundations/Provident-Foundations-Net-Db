@@ -19,9 +19,9 @@ internal static class QueryParser
         "COMMENT", "SET", "GO");
 
     /// <summary>
-    /// The words that begin a join, which is not supported yet.
+    /// The words that begin a join kind which is not supported yet.
     /// </summary>
-    private static readonly string[] JoinWords = ["JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS"];
+    private static readonly string[] UnsupportedJoinWords = ["RIGHT", "FULL", "CROSS"];
 
     /// <summary>
     /// Parses a SELECT.
@@ -50,6 +50,7 @@ internal static class QueryParser
         }
 
         string? table = null, alias = null;
+        var joins = new List<JoinClause>();
         if (sql.Accept("FROM"))
         {
             table = sql.ReadName();
@@ -59,9 +60,9 @@ internal static class QueryParser
                 sql.SkipGroup();
             }
 
-            if (sql.PeekIs(",") || JoinWords.Any(word => sql.PeekIs(word)))
+            while (ParseJoin(sql) is { } join)
             {
-                throw sql.Error("Joins are not supported yet.");
+                joins.Add(join);
             }
         }
 
@@ -134,6 +135,7 @@ internal static class QueryParser
             Items = items,
             Table = table,
             Alias = alias,
+            Joins = joins,
             Where = where,
             GroupBy = groupBy,
             Having = having,
@@ -141,6 +143,53 @@ internal static class QueryParser
             Limit = limit,
             Offset = offset,
         };
+    }
+
+    /// <summary>
+    /// Parses one join of a FROM clause, if the next words begin one.
+    /// </summary>
+    /// <param name="sql">The script, positioned after the last table named.</param>
+    /// <returns>
+    /// The join, or null when the next words do not begin one.
+    /// </returns>
+    /// <exception cref="FormatException">
+    /// The join is malformed or is of a kind that is not supported.
+    /// </exception>
+    private static JoinClause? ParseJoin(SqlTokenReader sql)
+    {
+        JoinKind kind;
+        if (sql.Accept("INNER"))
+        {
+            sql.Expect("JOIN");
+            kind = JoinKind.Inner;
+        }
+        else if (sql.Accept("JOIN"))
+        {
+            kind = JoinKind.Inner;
+        }
+        else if (sql.Accept("LEFT"))
+        {
+            sql.Accept("OUTER");
+            sql.Expect("JOIN");
+            kind = JoinKind.Left;
+        }
+        else if (sql.PeekIs(","))
+        {
+            throw sql.Error("Tables cannot be listed with commas; use JOIN ... ON instead.");
+        }
+        else if (UnsupportedJoinWords.Any(word => sql.PeekIs(word)))
+        {
+            throw sql.Error("RIGHT, FULL and CROSS joins are not supported yet; use INNER JOIN or LEFT JOIN.");
+        }
+        else
+        {
+            return null;
+        }
+
+        string table = sql.ReadName();
+        string? alias = sql.ReadAlias();
+        sql.Expect("ON");
+        return new JoinClause(kind, table, alias, ExpressionParser.Parse(sql));
     }
 
     /// <summary>

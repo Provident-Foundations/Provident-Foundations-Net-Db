@@ -46,6 +46,18 @@ public sealed class ExpressionTests : IDisposable
     public void Computes(string expression, object? expected) => Assert.Equal(expected, db.Scalar($"SELECT {expression}"));
 
     [Fact]
+    public void Like_ManyWildcardsAgainstLongText_FinishesPromptly()
+    {
+        string text = new('a', 60);
+        string pattern = string.Concat(Enumerable.Repeat("%a", 12)) + "%b";
+
+        Task<object?> match = Task.Run(() => db.Scalar($"SELECT '{text}' LIKE '{pattern}'"));
+
+        Assert.True(match.Wait(TimeSpan.FromSeconds(10)), "LIKE did not finish within 10 seconds.");
+        Assert.Equal(false, match.Result);
+    }
+
+    [Fact]
     public void Numbers_WidenAsNeeded()
     {
         Assert.Equal(2147483648L, db.Scalar("SELECT 2147483648 - 1 + 1"));

@@ -1,4 +1,5 @@
 using NetDb.Management.Studio.Properties;
+using NetDb.Management.Studio.TableData;
 using NetDb.Management.Studio.TableDesigner;
 using Provident.Foundations.Common;
 using Provident.Foundations.WinForm.Dialogs;
@@ -33,6 +34,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// The table designer interaction manager.
     /// </summary>
     private readonly TableDesignerManager _designers;
+    private readonly TableDataManager _tableData;
 
     /// <summary>
     /// The object explorer details dialog instance.
@@ -74,6 +76,7 @@ public partial class MainDialog : ProvidentDialogBase
         _dbManager = new DatabaseInstanceManager();
         _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
         _designers = new TableDesignerManager(this, () => _dbManager.Database, RefreshExplorer, SetDisplayState, ShowError);
+        _tableData = new TableDataManager(this, () => _dbManager.Database, SetDisplayState, ShowError);
         UpdateWorkspace();
     }
 
@@ -123,6 +126,7 @@ public partial class MainDialog : ProvidentDialogBase
         DatabaseMenuCreateTableScript.Click += HandleCreateTableScriptClicked;
         DatabaseMenuNewTable.Click += HandleCreateTableClicked;
         DatabaseMenuDesignTable.Click += HandleDesignTableMenuClicked;
+        DatabaseMenuEditRows.Click += HandleEditRowsMenuClicked;
         DatabaseMenu.DropDownOpening += HandleDatabaseMenuOpening;
         DatabaseMenuRefreshExplorer.Click += HandleRefreshExplorerClicked;
         DatabaseMenuLastCheckpointError.Click += HandleLastCheckpointErrorClicked;
@@ -190,6 +194,7 @@ public partial class MainDialog : ProvidentDialogBase
         DatabaseMenuCreateTableScript.Click -= HandleCreateTableScriptClicked;
         DatabaseMenuNewTable.Click -= HandleCreateTableClicked;
         DatabaseMenuDesignTable.Click -= HandleDesignTableMenuClicked;
+        DatabaseMenuEditRows.Click -= HandleEditRowsMenuClicked;
         DatabaseMenu.DropDownOpening -= HandleDatabaseMenuOpening;
         DatabaseMenuRefreshExplorer.Click -= HandleRefreshExplorerClicked;
         DatabaseMenuLastCheckpointError.Click -= HandleLastCheckpointErrorClicked;
@@ -1014,34 +1019,51 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void HandleDatabaseMenuOpening(object? sender, EventArgs e) =>
-        DatabaseMenuDesignTable.Enabled = ObjectExplorer.SelectedTable is not null;
+    private void HandleDatabaseMenuOpening(object? sender, EventArgs e)
+    {
+        bool hasTable = ObjectExplorer.SelectedTable is not null;
+        DatabaseMenuDesignTable.Enabled = hasTable;
+        DatabaseMenuEditRows.Enabled = hasTable;
+    }
 
     /// <summary>
     /// Handles the event when a select rows context menu item is clicked in the object explorer.
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void HandleSelectRowsClicked(object? sender, EventArgs e)
-    {
-    }
+    private void HandleSelectRowsClicked(object? sender, EventArgs e) =>
+        _tableData.Open((e as Events.TableEventArgs)?.Table?.TableName ?? ObjectExplorer.SelectedTable, false);
 
     /// <summary>
     /// Handles the event when a select top rows context menu item is clicked in the object explorer.
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void HandleSelectTopRowsClicked(object? sender, EventArgs e)
-    {
-    }
+    private void HandleSelectTopRowsClicked(object? sender, EventArgs e) =>
+        _tableData.Open((e as Events.TableEventArgs)?.Table?.TableName ?? ObjectExplorer.SelectedTable, false);
 
     /// <summary>
     /// Handles the event when an Edit rows context menu item is clicked in the object explorer.
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void HandleEditRowsClicked(object? sender, EventArgs e)
+    private void HandleEditRowsClicked(object? sender, EventArgs e) =>
+        _tableData.Open((e as Events.TableEventArgs)?.Table?.TableName ?? ObjectExplorer.SelectedTable, true);
+
+    /// <summary>
+    /// Handles the event when the Database -> Edit Rows menu item is clicked.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleEditRowsMenuClicked(object? sender, EventArgs e)
     {
+        if (ObjectExplorer.SelectedTable is not { } table)
+        {
+            ShowError("Edit Rows", "Select a table in the Object Explorer first.");
+            return;
+        }
+
+        _tableData.Open(table, true);
     }
 
     #endregion

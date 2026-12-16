@@ -72,8 +72,8 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
         {
             if (item.Value is ColumnReference { IsStar: true } star)
             {
-                (IEnumerable<DataColumn> columns, bool before) = Scope.Expand(star);
-                compiled.AddRange(columns.Select(c => new CompiledColumn(c.ColumnName, Reference(c, before), c.DataType)));
+                (IReadOnlyList<(string Name, DataColumn Column)> columns, bool before) = Scope.Expand(star);
+                compiled.AddRange(columns.Select(c => new CompiledColumn(c.Name, Reference(c.Column, before), c.Column.DataType)));
             }
             else if (item.Value is ColumnReference reference)
             {

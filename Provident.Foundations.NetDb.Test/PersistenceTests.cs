@@ -40,6 +40,44 @@ public sealed class PersistenceTests : IDisposable
         db.Query(sql).Rows.Cast<DataRow>().Select(r => string.Join(" ", r.ItemArray)).ToList();
 
     [Fact]
+    public void Backup_ToCaseVariantOfLiveFile_IsRefused()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using (Database db = Open())
+        {
+            db.Execute("CREATE TABLE t (id INT); INSERT INTO t VALUES (1), (2)");
+            db.Checkpoint();
+            db.Execute("INSERT INTO t VALUES (3)");
+
+            Assert.Throws<InvalidOperationException>(() => db.Backup(path.ToUpperInvariant()));
+        }
+
+        using Database reopened = Open();
+        Assert.Equal(3, reopened.Scalar("SELECT COUNT(*) FROM t"));
+    }
+
+    [Fact]
+    public void Open_TruncatedFile_ThrowsInvalidData()
+    {
+        using (Database db = Open())
+        {
+            db.Execute($"CREATE TABLE t (id INT, name VARCHAR(200)); INSERT INTO t VALUES (1, '{new string('x', 150)}'), (2, 'b')");
+            db.Checkpoint();
+        }
+
+        using (var file = new FileStream(path, FileMode.Open, FileAccess.Write))
+        {
+            file.SetLength(file.Length / 2);
+        }
+
+        Assert.Throws<InvalidDataException>(() => Open());
+    }
+
+    [Fact]
     public void Reopening_KeepsTablesKeysDefaultsIndexesAndRows()
     {
         using (Database db = Open())

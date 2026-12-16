@@ -20,7 +20,16 @@ internal static class SnapshotFile
     public static (DataSet Set, long Sequence) Read(string path)
     {
         using var reader = new DataTableInstanceReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16));
-        List<DataTable> tables = reader.ReadAll();
+        List<DataTable> tables;
+        try
+        {
+            tables = reader.ReadAll();
+        }
+        catch (EndOfStreamException failure)
+        {
+            throw new InvalidDataException("The database file is truncated or damaged.", failure);
+        }
+
         return (tables.Count > 0 ? tables[0].DataSet! : new DataSet(), reader.Sequence);
     }
 

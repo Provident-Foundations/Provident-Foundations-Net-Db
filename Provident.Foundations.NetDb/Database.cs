@@ -46,6 +46,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     private readonly WriteCoordinator writes;
     private readonly CheckpointScheduler scheduler;
     private Exception? lastCheckpointException;
+    private int disposed;
 
     /// <summary>
     /// Lets one checkpoint or backup at a time write files under the read lock. Taken before the
@@ -90,27 +91,24 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     internal Database(IDatabaseStore store)
     {
         this.store = store;
-        DataSet set;
         try
         {
-            set = store.Load();
+            catalog = new Catalog(store.Load());
+            var tracker = new ChangeTracker(gate);
+            foreach (DataTable table in catalog.Tables)
+            {
+                tracker.Watch(table);
+            }
+
+            schema = new SchemaEditor(catalog, tracker);
+            writes = new WriteCoordinator(gate, tracker, catalog, store, RecordCheckpointFailure);
+            scheduler = new CheckpointScheduler(CheckpointIfDirty);
         }
         catch
         {
             store.Dispose();
             throw;
         }
-
-        catalog = new Catalog(set);
-        var tracker = new ChangeTracker(gate);
-        foreach (DataTable table in catalog.Tables)
-        {
-            tracker.Watch(table);
-        }
-
-        schema = new SchemaEditor(catalog, tracker);
-        writes = new WriteCoordinator(gate, tracker, catalog, store, RecordCheckpointFailure);
-        scheduler = new CheckpointScheduler(CheckpointIfDirty);
     }
 
     /// <summary>
@@ -272,7 +270,12 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     public void Backup(string fileName)
     {
         string path = Path.GetFullPath(fileName);
-        if (path.Equals(FileName, StringComparison.Ordinal))
+
+        // Windows and macOS file systems are case-insensitive by default, so a case variant names the same file.
+        StringComparison comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        if (string.Equals(path, FileName, comparison))
         {
             throw new InvalidOperationException("A backup cannot replace the database's own file; use Checkpoint.");
         }
@@ -306,13 +309,11 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <returns></returns>
     public async Task<int> ExecuteAsync(string sql, object? parameters = null)
     {
-        await Task.Yield();
-
         List<SqlStatement> script = await ScriptParser.ParseAsync(sql).ConfigureAwait(false);
 
         Dictionary<string, object?> values = ParameterValues.From(parameters);
 
-        return Write(() => Runner(values).Run(script).Affected);
+        return await Task.Run(() => Write(() => Runner(values).Run(script).Affected)).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -411,6 +412,11 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </summary>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        {
+            return;
+        }
+
         scheduler.Dispose();
         try
         {

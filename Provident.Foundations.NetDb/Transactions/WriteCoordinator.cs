@@ -108,6 +108,8 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
             {
+                // The write is already in the log. A StorageStateException (an IOException) means the snapshot's
+                // outcome is unknown, so the database goes unavailable and reopening recovers from the log.
                 if (failure is StorageStateException)
                 {
                     gate.MarkUnavailable(failure);

@@ -48,6 +48,14 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
+    <Compile Update="TableDesigner\TableDesignerDialog.cs" SubType="Form" />
+    <Compile Update="TableDesigner\TableDesignerDialog.Designer.cs">
+      <DependentUpon>TableDesignerDialog.cs</DependentUpon>
+    </Compile>
+    <Compile Update="TableData\TableDataDialog.cs" SubType="Form" />
+    <Compile Update="TableData\TableDataDialog.Designer.cs">
+      <DependentUpon>TableDataDialog.cs</DependentUpon>
+    </Compile>
     <Compile Update="QueryDocumentDialog.cs" SubType="Form" />
     <Compile Update="QueryDocumentDialog.Designer.cs">
       <DependentUpon>QueryDocumentDialog.cs</DependentUpon>
@@ -64,6 +72,12 @@
     </EmbeddedResource>
     <EmbeddedResource Update="Controls\ObjectExplorerControl.resx">
       <DependentUpon>ObjectExplorerControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Update="TableDesigner\TableDesignerDialog.resx">
+      <DependentUpon>TableDesignerDialog.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Update="TableData\TableDataDialog.resx">
+      <DependentUpon>TableDataDialog.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Update="QueryDocumentDialog.resx">
       <DependentUpon>QueryDocumentDialog.cs</DependentUpon>

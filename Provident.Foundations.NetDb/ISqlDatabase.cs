@@ -117,7 +117,7 @@ public interface ISqlDatabase
     /// Comparisons with NULL are unknown,
     /// so <c>WHERE c = NULL</c> matches nothing. Text compares without regard to case,
     /// as the unique keys do, and LIKE ignores case too. NULLs sort first, as in SQL Server.
-    /// Joins, subqueries and UNION are not supported yet.
+    /// INNER and LEFT joins are supported; RIGHT, FULL and CROSS joins, comma joins, subqueries and UNION are not supported yet.
     /// </para>
     /// </remarks>
     /// <param name="sql">The script.</param>
