@@ -44,8 +44,9 @@ public interface ISqlDatabase
     /// SELECT ...  (see <see cref="Query"/>)
     /// SET ...  (read and ignored: SET NOCOUNT ON, SET IDENTITY_INSERT t ON, SET search_path = x, ...)
     /// </code>
-    /// The whole script is parsed before any of it runs. The <c>CHECK</c> expressions, <c>::</c>
-    /// casts and comments are read and discarded. Unnamed keys and indexes get PostgreSQL-style
+    /// The whole script is parsed before any of it runs. The <c>CHECK</c> expressions and <c>::</c>
+    /// casts are read and discarded. <c>COMMENT ON</c> saves a table's or column's description (see
+    /// <see cref="IDatabaseSchema.GetDescription"/>). Unnamed keys and indexes get PostgreSQL-style
     /// names: <c>t_pkey</c>, <c>t_c_key</c>, <c>t_c_fkey</c>, <c>t_c_idx</c>. A comma that splits a
     /// column from its own keys (<c>SHORT, NOT NULL</c>) is tolerated.
     /// <c>ALTER TABLE ... ADD a INT, b INT</c> and <c>DROP COLUMN a, b</c> repeat the previous action;

@@ -65,6 +65,31 @@ public static class TableScriptGenerator
             script.AppendLine($"CREATE INDEX {Quote(name)} ON {Quote(table.TableName)} ({Names(columns)});");
         }
 
+        var comments = new List<string>();
+        string? tableDescription = database.GetDescription(table.TableName);
+        if (!string.IsNullOrEmpty(tableDescription))
+        {
+            comments.Add(TableDesigner.SqlText.Comment(table.TableName, null, tableDescription) + ";");
+        }
+
+        foreach (DataColumn column in table.Columns)
+        {
+            string? description = database.GetDescription(table.TableName, column.ColumnName);
+            if (!string.IsNullOrEmpty(description))
+            {
+                comments.Add(TableDesigner.SqlText.Comment(table.TableName, column.ColumnName, description) + ";");
+            }
+        }
+
+        if (comments.Count > 0)
+        {
+            script.AppendLine();
+            foreach (string comment in comments)
+            {
+                script.AppendLine(comment);
+            }
+        }
+
         return script.ToString();
     });
     #endregion

@@ -15,6 +15,21 @@ internal static class TableExtensions
     public const string IndexKey = "Provident.Foundations.NetDb.Index:";
 
     /// <summary>
+    /// The <see cref="DataTable.ExtendedProperties"/> key of a table's description; a column's
+    /// description is this plus <c>:</c> and the column's name.
+    /// </summary>
+    public const string DescriptionKey = "Provident.Foundations.NetDb.Description";
+
+    /// <summary>
+    /// Gets the <see cref="DataTable.ExtendedProperties"/> key that holds a description.
+    /// </summary>
+    /// <param name="column">The column's name; null for the table's description.</param>
+    /// <returns>
+    /// The key.
+    /// </returns>
+    public static string DescriptionKeyFor(string? column) => column is null ? DescriptionKey : DescriptionKey + ":" + column;
+
+    /// <summary>
     /// Finds a column by name, ignoring case.
     /// </summary>
     /// <param name="table">The table.</param>

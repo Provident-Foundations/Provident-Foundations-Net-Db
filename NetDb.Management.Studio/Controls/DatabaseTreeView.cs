@@ -70,6 +70,10 @@ namespace NetDb.Management.Studio.Controls
         /// </summary>
         public event TableEventHandler? EditRowsRequested;
         /// <summary>
+        /// Occurs when a table is to be opened in the table designer.
+        /// </summary>
+        public event TableEventHandler? DesignTableRequested;
+        /// <summary>
         /// Occurs when a create table SQL generation is requested.
         /// </summary>
         public event TableEventHandler? GenerateCreateTableSql;
@@ -349,6 +353,7 @@ namespace NetDb.Management.Studio.Controls
             TableMenu.Opening += HandleTableMenuOpening;
             TableMenuSelectTop1000.Click += HandleTableSelectTopRowsClick;
             TableMenuEditRows.Click += HandleTableEditRowsClick;
+            TableMenuDesign.Click += HandleTableDesignClick;
             TableMenuScriptCreate.Click += HandleTableGenerateCreateTableClick;
         }
         /// <summary>
@@ -359,6 +364,7 @@ namespace NetDb.Management.Studio.Controls
             TableMenu.Opening -= HandleTableMenuOpening;
             TableMenuSelectTop1000.Click -= HandleTableSelectTopRowsClick;
             TableMenuEditRows.Click -= HandleTableEditRowsClick;
+            TableMenuDesign.Click -= HandleTableDesignClick;
             TableMenuScriptCreate.Click -= HandleTableGenerateCreateTableClick;
         }
         /// <summary>
@@ -400,6 +406,14 @@ namespace NetDb.Management.Studio.Controls
             if (_selectedTable is DataTable table)
             {
                 EditRowsRequested?.Invoke(this, new TableEventArgs(table));
+            }
+        }
+
+        private void HandleTableDesignClick(object? sender, EventArgs e)
+        {
+            if (_selectedTable is DataTable table)
+            {
+                DesignTableRequested?.Invoke(this, new TableEventArgs(table));
             }
         }
 

@@ -247,4 +247,33 @@ public interface IDatabaseSchema
     /// The table does not exist.
     /// </exception>
     IReadOnlyList<(string Name, string[] Columns)> GetIndexes(string table);
+
+    /// <summary>
+    /// Gets the description of a table or column.
+    /// </summary>
+    /// <remarks>
+    /// Descriptions are saved in the table's <see cref="DataTable.ExtendedProperties"/>, keyed
+    /// <c>Provident.Foundations.NetDb.Description</c> for the table and that plus <c>:</c> and the column's
+    /// name for a column. Renaming a column moves its description and dropping it removes it.
+    /// </remarks>
+    /// <param name="table">The table's name.</param>
+    /// <param name="column">The column's name; null for the table's description.</param>
+    /// <returns>
+    /// The description, or null when there is none.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The table or column does not exist.
+    /// </exception>
+    string? GetDescription(string table, string? column = null);
+
+    /// <summary>
+    /// Sets or removes the description of a table or column, as <c>COMMENT ON</c> does.
+    /// </summary>
+    /// <param name="table">The table's name.</param>
+    /// <param name="column">The column's name; null for the table's description.</param>
+    /// <param name="text">The description; null or empty to remove it.</param>
+    /// <exception cref="InvalidOperationException">
+    /// The table or column does not exist.
+    /// </exception>
+    void SetDescription(string table, string? column, string? text);
 }

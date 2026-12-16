@@ -116,17 +116,10 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     }
 
     /// <summary>
-    /// Runs COMMENT ON, which checks that its target exists and otherwise does nothing.
+    /// Runs COMMENT ON, which stores or removes the description of a table or column.
     /// </summary>
     /// <param name="s">The statement.</param>
-    public void Comment(CommentStatement s)
-    {
-        DataTable t = catalog.Get(s.Table);
-        if (s.Column is not null)
-        {
-            t.ColumnNamed(s.Column);
-        }
-    }
+    public void Comment(CommentStatement s) => schema.SetDescription(s.Table, s.Column, s.Text);
 
     /// <inheritdoc/>
     public void Visit(AddColumnAction action)

@@ -1,4 +1,5 @@
 using NetDb.Management.Studio.Properties;
+using NetDb.Management.Studio.TableDesigner;
 using Provident.Foundations.Common;
 using Provident.Foundations.WinForm.Dialogs;
 using System.Diagnostics;
@@ -27,6 +28,11 @@ public partial class MainDialog : ProvidentDialogBase
     /// The query dialog interction manager.
     /// </summary>
     private readonly QueryDialogManager _queries;
+
+    /// <summary>
+    /// The table designer interaction manager.
+    /// </summary>
+    private readonly TableDesignerManager _designers;
 
     /// <summary>
     /// The object explorer details dialog instance.
@@ -67,6 +73,7 @@ public partial class MainDialog : ProvidentDialogBase
         ParseButton.Padding = new Padding(4, 2, 4, 2);
         _dbManager = new DatabaseInstanceManager();
         _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
+        _designers = new TableDesignerManager(this, () => _dbManager.Database, RefreshExplorer, SetDisplayState, ShowError);
         UpdateWorkspace();
     }
 
@@ -114,6 +121,9 @@ public partial class MainDialog : ProvidentDialogBase
 
         // Database Menu
         DatabaseMenuCreateTableScript.Click += HandleCreateTableScriptClicked;
+        DatabaseMenuNewTable.Click += HandleCreateTableClicked;
+        DatabaseMenuDesignTable.Click += HandleDesignTableMenuClicked;
+        DatabaseMenu.DropDownOpening += HandleDatabaseMenuOpening;
         DatabaseMenuRefreshExplorer.Click += HandleRefreshExplorerClicked;
         DatabaseMenuLastCheckpointError.Click += HandleLastCheckpointErrorClicked;
         DatabaseMenuBackup.Click += HandleBackupClicked;
@@ -151,6 +161,7 @@ public partial class MainDialog : ProvidentDialogBase
         ObjectExplorer.SelectRowsRequested += HandleSelectRowsClicked;
         ObjectExplorer.SelectTopRowsRequested += HandleSelectTopRowsClicked;
         ObjectExplorer.EditRowsRequested += HandleEditRowsClicked;
+        ObjectExplorer.DesignTableRequested += HandleDesignTableClicked;
         ObjectExplorer.ScriptTableRequested += HandleCreateTableScriptClicked;
         ObjectExplorer.RefreshRequested += HandleRefreshExplorerClicked;
         ObjectExplorer.CloseRequested += HandleFileMenuCloseDbClicked;
@@ -177,6 +188,9 @@ public partial class MainDialog : ProvidentDialogBase
 
         // Database Menu
         DatabaseMenuCreateTableScript.Click -= HandleCreateTableScriptClicked;
+        DatabaseMenuNewTable.Click -= HandleCreateTableClicked;
+        DatabaseMenuDesignTable.Click -= HandleDesignTableMenuClicked;
+        DatabaseMenu.DropDownOpening -= HandleDatabaseMenuOpening;
         DatabaseMenuRefreshExplorer.Click -= HandleRefreshExplorerClicked;
         DatabaseMenuLastCheckpointError.Click -= HandleLastCheckpointErrorClicked;
         DatabaseMenuBackup.Click -= HandleBackupClicked;
@@ -219,6 +233,7 @@ public partial class MainDialog : ProvidentDialogBase
         ObjectExplorer.SelectRowsRequested -= HandleSelectRowsClicked;
         ObjectExplorer.SelectTopRowsRequested -= HandleSelectTopRowsClicked;
         ObjectExplorer.EditRowsRequested -= HandleEditRowsClicked;
+        ObjectExplorer.DesignTableRequested -= HandleDesignTableClicked;
         ObjectExplorer.ScriptTableRequested -= HandleCreateTableScriptClicked;
         ObjectExplorer.RefreshRequested -= HandleRefreshExplorerClicked;
         ObjectExplorer.CloseRequested -= HandleFileMenuCloseDbClicked;
@@ -964,13 +979,43 @@ public partial class MainDialog : ProvidentDialogBase
 
     #region Object Explorer
     /// <summary>
-    /// Handles the event when a create table context menu item is clicked in the object explorer.
+    /// Handles the event when a New Table menu item is clicked: opens the table designer for a new table.
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void HandleCreateTableClicked(object? sender, EventArgs e)
+    private void HandleCreateTableClicked(object? sender, EventArgs e) => _designers.NewTable();
+
+    /// <summary>
+    /// Handles the event when a Design Table item is clicked in the object explorer.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleDesignTableClicked(object? sender, EventArgs e) =>
+        _designers.Design((e as Events.TableEventArgs)?.Table?.TableName ?? ObjectExplorer.SelectedTable);
+
+    /// <summary>
+    /// Handles the event when the Database -> Design Table menu item is clicked.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleDesignTableMenuClicked(object? sender, EventArgs e)
     {
+        if (ObjectExplorer.SelectedTable is not { } table)
+        {
+            ShowError("Design Table", "Select a table in the Object Explorer first.");
+            return;
+        }
+
+        _designers.Design(table);
     }
+
+    /// <summary>
+    /// Handles the event when the Database menu opens.
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void HandleDatabaseMenuOpening(object? sender, EventArgs e) =>
+        DatabaseMenuDesignTable.Enabled = ObjectExplorer.SelectedTable is not null;
 
     /// <summary>
     /// Handles the event when a select rows context menu item is clicked in the object explorer.

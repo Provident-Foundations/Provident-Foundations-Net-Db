@@ -19,6 +19,7 @@
             TableMenu = new ContextMenuStrip(components);
             TableMenuSelectTop1000 = new ToolStripMenuItem();
             TableMenuEditRows = new ToolStripMenuItem();
+            TableMenuDesign = new ToolStripMenuItem();
             TableMenuSelectDiv = new ToolStripSeparator();
             TableMenuScriptCreate = new ToolStripMenuItem();
             TableMenu.SuspendLayout();
@@ -27,7 +28,7 @@
             // TableMenu
             // 
             TableMenu.BackColor = SystemColors.Control;
-            TableMenu.Items.AddRange(new ToolStripItem[] { TableMenuSelectTop1000, TableMenuEditRows, TableMenuSelectDiv, TableMenuScriptCreate});
+            TableMenu.Items.AddRange(new ToolStripItem[] { TableMenuSelectTop1000, TableMenuEditRows, TableMenuDesign, TableMenuSelectDiv, TableMenuScriptCreate});
             TableMenu.Name = "CMenu";
             TableMenu.Size = new Size(186, 120);
             TableMenu.VisualStylesMode = VisualStylesMode.Latest;
@@ -46,6 +47,13 @@
             TableMenuEditRows.Size = new Size(237, 22);
             TableMenuEditRows.Text = "Edit Rows";
             TableMenuEditRows.ToolTipText = "Edits database rows in the table";
+            // 
+            // TableMenuDesign
+            // 
+            TableMenuDesign.Name = "TableMenuDesign";
+            TableMenuDesign.Size = new Size(237, 22);
+            TableMenuDesign.Text = "Design Table...";
+            TableMenuDesign.ToolTipText = "Opens the table in the table designer.";
             // 
             // TableMenuSelectDiv
             // 
@@ -74,6 +82,7 @@
         private System.Windows.Forms.ToolStripMenuItem TableMenuGenDelete;
         private System.Windows.Forms.ToolStripMenuItem TableMenuSelectTop1000;
         private System.Windows.Forms.ToolStripMenuItem TableMenuEditRows;
+        private System.Windows.Forms.ToolStripMenuItem TableMenuDesign;
         private System.Windows.Forms.ToolStripMenuItem TableMenuGenAllSp;
         private System.Windows.Forms.ToolStripMenuItem TableMenuGenDataDefinition;
         private System.Windows.Forms.ToolStripMenuItem TableMenuGenDataAccess;

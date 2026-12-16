@@ -148,6 +148,7 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         DataTable t = catalog.Get(table);
         DataColumn c = t.ColumnNamed(column);
         RequireUnused(c, "dropped");
+        SetProperty(t, TableExtensions.DescriptionKeyFor(c.ColumnName), null);
         RemoveColumn(t, c);
     }
 
@@ -167,6 +168,12 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
         }
 
         string oldName = c.ColumnName;
+        if (t.ExtendedProperties[TableExtensions.DescriptionKeyFor(oldName)] is string description && !oldName.Equals(newName, StringComparison.Ordinal))
+        {
+            SetProperty(t, TableExtensions.DescriptionKeyFor(oldName), null);
+            SetProperty(t, TableExtensions.DescriptionKeyFor(newName), description);
+        }
+
         tracker.Do(() => c.ColumnName = newName, () => c.ColumnName = oldName);
     }
 
@@ -436,6 +443,22 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     public IReadOnlyList<(string Name, string[] Columns)> GetIndexes(string table) =>
         catalog.Get(table).PlainIndexes().Select(i => (i.Name, (string[])i.Columns.Clone())).ToList();
 
+    /// <inheritdoc/>
+    public string? GetDescription(string table, string? column = null)
+    {
+        DataTable t = catalog.Get(table);
+        string? name = column is null ? null : t.ColumnNamed(column).ColumnName;
+        return t.ExtendedProperties[TableExtensions.DescriptionKeyFor(name)] as string;
+    }
+
+    /// <inheritdoc/>
+    public void SetDescription(string table, string? column, string? text)
+    {
+        DataTable t = catalog.Get(table);
+        string? name = column is null ? null : t.ColumnNamed(column).ColumnName;
+        SetProperty(t, TableExtensions.DescriptionKeyFor(name), string.IsNullOrEmpty(text) ? null : text);
+    }
+
     /// <summary>
     /// Adds a constraint, recording its removal.
     /// </summary>
@@ -514,28 +537,41 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
     }
 
     /// <summary>
-    /// Sets or removes a plain index's entry, recording the previous one.
+    /// Sets or removes an entry in a table's extended properties, recording the previous one.
     /// </summary>
     /// <param name="table">The table.</param>
-    /// <param name="key">The entry's key: <see cref="TableExtensions.IndexKey"/> plus the index's name.</param>
-    /// <param name="columns">The column names; null to remove the index.</param>
-    private void SetIndex(DataTable table, string key, string[]? columns)
+    /// <param name="key">The entry's key.</param>
+    /// <param name="value">The value; null to remove the entry.</param>
+    private void SetProperty(DataTable table, string key, object? value)
     {
         object? old = table.ExtendedProperties[key];
-        tracker.Do(() => Put(columns), () => Put(old));
-
-        void Put(object? value)
+        if (Equals(old, value))
         {
-            if (value is null)
+            return;
+        }
+
+        tracker.Do(() => Put(value), () => Put(old));
+
+        void Put(object? v)
+        {
+            if (v is null)
             {
                 table.ExtendedProperties.Remove(key);
             }
             else
             {
-                table.ExtendedProperties[key] = value;
+                table.ExtendedProperties[key] = v;
             }
         }
     }
+
+    /// <summary>
+    /// Sets or removes a plain index's entry, recording the previous one.
+    /// </summary>
+    /// <param name="table">The table.</param>
+    /// <param name="key">The entry's key: <see cref="TableExtensions.IndexKey"/> plus the index's name.</param>
+    /// <param name="columns">The column names; null to remove the index.</param>
+    private void SetIndex(DataTable table, string key, string[]? columns) => SetProperty(table, key, columns);
 
     /// <summary>
     /// Changes the type of a column that holds no rows, with its length limit and default.

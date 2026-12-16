@@ -231,10 +231,11 @@ internal static class DefinitionParser
             throw sql.Error($"Expected a 'quoted' comment or NULL but found '{text}'.");
         }
 
+        string? description = text[0] == '\'' ? SqlTokenReader.Unquote(text) : null;
         return kind switch
         {
-            "TABLE" => new CommentStatement(line, target[^1], null),
-            "COLUMN" when target.Count >= 2 => new CommentStatement(line, target[^2], target[^1]),
+            "TABLE" => new CommentStatement(line, target[^1], null, description),
+            "COLUMN" when target.Count >= 2 => new CommentStatement(line, target[^2], target[^1], description),
             _ => throw sql.Error(kind == "COLUMN" ? "COMMENT ON COLUMN needs table.column." : $"COMMENT ON {kind} is not supported."),
         };
     }

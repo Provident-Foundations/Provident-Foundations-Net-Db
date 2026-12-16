@@ -12,7 +12,7 @@ namespace NetDb.Management.Studio.Controls
         #region Public Events
         /// <summary>Occurs when a new query is requested.</summary>
         public event EventHandler? NewQueryRequested;
-        /// <summary>Occurs when a table creation script is requested.</summary>
+        /// <summary>Occurs when a new table is to be designed.</summary>
         public event EventHandler? CreateTableRequested;
         /// <summary>Occurs when rows from the selected table are requested.</summary>
         public event EventHandler? SelectRowsRequested;
@@ -22,6 +22,8 @@ namespace NetDb.Management.Studio.Controls
         public event Events.TableEventHandler? EditRowsRequested;
         /// <summary>Occurs when a table creation script is requested for an existing table.</summary>
         public event Events.TableEventHandler? ScriptTableRequested;
+        /// <summary>Occurs when a table is to be opened in the table designer.</summary>
+        public event Events.TableEventHandler? DesignTableRequested;
         /// <summary>Occurs when a refresh is requested.</summary>
         public event EventHandler? RefreshRequested;
         /// <summary>Occurs when the selected tree node changes.</summary>
@@ -35,6 +37,7 @@ namespace NetDb.Management.Studio.Controls
         private readonly ToolStripMenuItem _selectRows;
         private readonly ToolStripMenuItem _newQuery;
         private readonly ToolStripMenuItem _createTable;
+        private readonly ToolStripMenuItem _designTable;
         private readonly ToolStripMenuItem _refresh;
         private readonly TextBox _search;
         private TreeNode[] _unfilteredNodes = Array.Empty<TreeNode>();
@@ -62,10 +65,11 @@ namespace NetDb.Management.Studio.Controls
             components = new Container();
             ContextMenuStrip menu = new ContextMenuStrip(components);
             _newQuery = new ToolStripMenuItem("New Query", Properties.Resources.QueryView, HandleNewQueryClick);
-            _createTable = new ToolStripMenuItem("New Table Script", Properties.Resources.RowGroups, HandleCreateTableClick);
+            _createTable = new ToolStripMenuItem("New Table...", Properties.Resources.RowGroups, HandleCreateTableClick);
+            _designTable = new ToolStripMenuItem("Design Table...", null, HandleDesignTableClick);
             _selectRows = new ToolStripMenuItem("Select Rows", null, HandleSelectRowsClick);
             _refresh = new ToolStripMenuItem("Refresh", Properties.Resources.Refresh, HandleRefreshClick);
-            menu.Items.AddRange(new ToolStripItem[] { _newQuery, _createTable, _selectRows, _refresh });
+            menu.Items.AddRange(new ToolStripItem[] { _newQuery, _createTable, _designTable, _selectRows, _refresh });
             menu.Opening += HandleMenuOpening;
             DatabaseTreeControl.ContextMenuStrip = menu;
             DatabaseTreeControl.NodeMouseClick += HandleNodeMouseClick;
@@ -73,6 +77,7 @@ namespace NetDb.Management.Studio.Controls
             DatabaseTreeControl.AfterSelect += HandleSelectionChanged;
             DatabaseTreeControl.SelectTopRowsRequested += HandleSelectTopRowsRequested;
             DatabaseTreeControl.EditRowsRequested += HandleEditRowsRequested;
+            DatabaseTreeControl.DesignTableRequested += HandleDesignTableRequested;
             DatabaseTreeControl.GenerateCreateTableSql += HandleScriptTableRequested;
             CloseButton.Click += HandleCloseClick;
         }
@@ -158,6 +163,14 @@ namespace NetDb.Management.Studio.Controls
 
         private void HandleEditRowsRequested(object? sender, Events.TableEventArgs e) => EditRowsRequested?.Invoke(this, e);
 
+        private void HandleDesignTableRequested(object? sender, Events.TableEventArgs e) => DesignTableRequested?.Invoke(this, e);
+
+        private void HandleDesignTableClick(object? sender, EventArgs e)
+        {
+            if (DatabaseTreeControl.SelectedNode?.Tag is System.Data.DataTable table)
+                DesignTableRequested?.Invoke(this, new Events.TableEventArgs(table));
+        }
+
         private void HandleScriptTableRequested(object? sender, Events.TableEventArgs e) => ScriptTableRequested?.Invoke(this, e);
 
         private void HandleRefreshClick(object? sender, EventArgs e) => RefreshRequested?.Invoke(this, EventArgs.Empty);
@@ -226,6 +239,7 @@ namespace NetDb.Management.Studio.Controls
             bool available = _database is not null && DatabaseTreeControl.Enabled;
             _newQuery.Enabled = available;
             _createTable.Enabled = available;
+            _designTable.Enabled = available && SelectedTable is not null;
             _selectRows.Enabled = available && SelectedTable is not null;
             _refresh.Enabled = available;
         }

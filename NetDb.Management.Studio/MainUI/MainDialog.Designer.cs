@@ -1,4 +1,4 @@
-﻿namespace NetDb.Management.Studio.MainUI;
+namespace NetDb.Management.Studio.MainUI;
 partial class MainDialog
 {
     private System.ComponentModel.IContainer components;
@@ -29,6 +29,9 @@ partial class MainDialog
         WindowMenuCloseAll = new ToolStripMenuItem();
         DatabaseMenu = new ToolStripMenuItem();
         DatabaseMenuCreateTableScript = new ToolStripMenuItem();
+        DatabaseMenuNewTable = new ToolStripMenuItem();
+        DatabaseMenuDesignTable = new ToolStripMenuItem();
+        DatabaseMenuTableDiv = new ToolStripSeparator();
         DatabaseMenuRefreshExplorer = new ToolStripMenuItem();
         DatabaseMenuOpsDiv = new ToolStripSeparator();
         DatabaseMenuLastCheckpointError = new ToolStripMenuItem();
@@ -230,11 +233,30 @@ partial class MainDialog
         // 
         // DatabaseMenu
         // 
-        DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuCreateTableScript, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup });
+        DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuNewTable, DatabaseMenuDesignTable, DatabaseMenuCreateTableScript, DatabaseMenuTableDiv, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup });
         DatabaseMenu.Name = "DatabaseMenu";
         DatabaseMenu.Size = new Size(67, 20);
         DatabaseMenu.Text = "&Database";
         DatabaseMenu.Visible = false;
+        // 
+        // DatabaseMenuNewTable
+        // 
+        DatabaseMenuNewTable.Name = "DatabaseMenuNewTable";
+        DatabaseMenuNewTable.Size = new Size(187, 22);
+        DatabaseMenuNewTable.Text = "&New Table...";
+        DatabaseMenuNewTable.ToolTipText = "Designs a new table.";
+        // 
+        // DatabaseMenuDesignTable
+        // 
+        DatabaseMenuDesignTable.Name = "DatabaseMenuDesignTable";
+        DatabaseMenuDesignTable.Size = new Size(187, 22);
+        DatabaseMenuDesignTable.Text = "&Design Table...";
+        DatabaseMenuDesignTable.ToolTipText = "Opens the table selected in the Object Explorer in the table designer.";
+        // 
+        // DatabaseMenuTableDiv
+        // 
+        DatabaseMenuTableDiv.Name = "DatabaseMenuTableDiv";
+        DatabaseMenuTableDiv.Size = new Size(184, 6);
         // 
         // DatabaseMenuCreateTableScript
         // 
@@ -558,6 +580,9 @@ partial class MainDialog
     private ToolStripMenuItem FileMenuSaveAll;
     private ToolStripMenuItem DatabaseMenu;
     private ToolStripMenuItem DatabaseMenuCreateTableScript;
+    private ToolStripMenuItem DatabaseMenuNewTable;
+    private ToolStripMenuItem DatabaseMenuDesignTable;
+    private ToolStripSeparator DatabaseMenuTableDiv;
     private ToolStripMenuItem DatabaseMenuRefreshExplorer;
     private ToolStripSeparator DatabaseMenuOpsDiv;
     private ToolStripMenuItem DatabaseMenuLastCheckpointError;

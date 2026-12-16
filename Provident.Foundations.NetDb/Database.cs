@@ -398,6 +398,12 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <inheritdoc/>
     public IReadOnlyList<(string Name, string[] Columns)> GetIndexes(string table) => Read(() => schema.GetIndexes(table));
 
+    /// <inheritdoc/>
+    public string? GetDescription(string table, string? column = null) => Read(() => schema.GetDescription(table, column));
+
+    /// <inheritdoc/>
+    public void SetDescription(string table, string? column, string? text) => Write(() => schema.SetDescription(table, column, text));
+
     /// <summary>
     /// Closes the database: saves any logged changes, if it has a file, and releases the file.
     /// No other thread may still be using it. A final checkpoint failure is propagated after the
