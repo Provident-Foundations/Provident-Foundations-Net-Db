@@ -3,6 +3,8 @@
 Scope: the `Provident.Foundations.NetDb` library, `NetDb.Management.Studio` (WinForms shell, query editor,
 object explorer, Table Designer), their test projects and the repository/build setup. Target: .NET 11, Windows.
 
+The SQL language reference is in [sql/README.md](sql/README.md). It is the source for the Markdown pages, and `sql/build.ps1` generates the HTML and DOCX versions.
+
 ## 1. How to read this document
 
 Every finding carries a status:

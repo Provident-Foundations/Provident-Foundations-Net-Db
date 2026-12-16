@@ -2,6 +2,7 @@
 
 # Provident Foundations NetDB Library
 
+<div style="align:justify">
 The Provident Foundations NetDB library supplies a lighweight, single-used RDBMS system for storing and organizing
 local data.  The concept is the same as using a local MS Access database file, or a local SQLite file.  The difference
 is that the database objects are built in, and for, .NET applications.  The core of the library is centered around
@@ -17,6 +18,8 @@ types names, such as STRING for System.String, INTEGER for System.Int32, BOOLEAN
 directly correlate to the data types of the columns in the internal DataTable objects.  System.DateTime, System.DateOnly,
 and Provident.Foundations.Time data types are also supported.  More complex data types will be added in the future.
 
+#SQL Language Reference
+See: [NetDb SQL Reference](docs/sql/README.md)
 
 # Provident Foundations NetDB Management Studio Application
 
@@ -30,5 +33,5 @@ The UI is modeled on SQL Server Management Studio, and MS Access, with other add
 # WARNING #
 This is an ALPHA version, which may have as yet unknown bugs.  Do not trust critical data storasge to the library
 yet until the final release is prepared.
-
+</div>
 
