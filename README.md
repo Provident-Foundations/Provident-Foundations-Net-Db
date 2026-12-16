@@ -6,8 +6,8 @@
 The Provident Foundations NetDB library supplies a lightweight, single-user RDBMS system for storing and organizing
 local data.  The concept is the same as using a local MS Access database file, or a local SQLite file.  The difference
 is that the database objects are built in, and for, .NET applications.  The core of the library is centered around
-the .NET System.Data.DataTable and System.Net.Dataset classes.
-
+the .NET <a href="https://learn.microsoft.com/en-us/dotnet/api/system.data.datatable?view=net-11.0">System.Data.DataTable</a> and 
+<a href="https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset?view=net-11.0">System.Net.Dataset</a> classes.
         
 The library supports a SQL language parsing and implementation engine, meaning SQL code can be used to create the 
 database, modify tables and attributes, and perform basic SQL Query operations, such as SELECT, INSERT, UPDATE, 
@@ -32,5 +32,4 @@ The UI is modeled on SQL Server Management Studio, and MS Access, with other add
 # WARNING #
 This is an ALPHA version, which may have as yet unknown bugs.  Do not trust critical data storasge to the library
 yet until the final release is prepared.
-
-
+</div>
