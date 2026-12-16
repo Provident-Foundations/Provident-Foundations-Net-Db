@@ -48,6 +48,7 @@ public partial class MainDialog : ProvidentDialogBase
     private Font? _executeFont;
 
     private const string PfUrl = "https://samjones.azurewebsites.net";
+    private const string SqlReferenceFolder = "SqlReference";
     private const string GitGHubUrl = "https://github.com/gpburdell74/Provident-Foundations-Net-Db";
     #endregion
 
@@ -145,6 +146,7 @@ public partial class MainDialog : ProvidentDialogBase
         WindowMenuCloseAll.Click += HandleWindowMenuCloseAllClicked;
 
         // Help Menu
+        HelpMenuSqlReference.Click += HandleHelpMenuSqlReferenceClicked;
         HelpMenuProvidentFoundations.Click += HandleHelpMenuProvidentFoundationsClicked;
         HelpMenuAbout.Click += HandleAboutClicked;
 
@@ -218,6 +220,7 @@ public partial class MainDialog : ProvidentDialogBase
         //Bind(WindowMenuCloseAll, () => _queries.CloseAll());
 
         // Help Menu
+        HelpMenuSqlReference.Click -= HandleHelpMenuSqlReferenceClicked;
         HelpMenuProvidentFoundations.Click -= HandleHelpMenuProvidentFoundationsClicked;
         HelpMenuAbout.Click -= HandleAboutClicked;
 
@@ -961,6 +964,23 @@ public partial class MainDialog : ProvidentDialogBase
     }
 
     /// <summary>
+    /// Handles the event when the Help menu -> SQL Reference menu item is checked.
+    /// </summary>
+    /// <param name="sender">
+    /// The reference to the object raising the event.
+    /// </param>
+    /// <param name="e">
+    /// An <see cref="EventArgs"/> event arguments instance containing the event data.
+    /// </param>
+    private void HandleHelpMenuSqlReferenceClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+        OpenSqlReference();
+        SetState();
+        SetPostLoadState();
+    }
+
+    /// <summary>
     /// Handles the event when the Help menu -> About menu item is checked.
     /// </summary>
     /// <param name="sender">
@@ -1264,6 +1284,27 @@ public partial class MainDialog : ProvidentDialogBase
         }
         return canContinue;
     }
+    private void OpenSqlReference()
+    {
+        string indexFile = Path.Combine(AppContext.BaseDirectory, SqlReferenceFolder, "index.html");
+        if (!File.Exists(indexFile))
+        {
+            ShowError("NetDB Management Studio", $"The SQL Reference was not found at:\n\n{indexFile}");
+            return;
+        }
+
+        try
+        {
+            Process.Start(
+                new ProcessStartInfo(indexFile)
+                { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            ShowError("NetDB Management Studio", $"Could not open the SQL Reference.\n\n{ex.Message}");
+        }
+    }
+
     private void OpenProjectPage()
     {
         try

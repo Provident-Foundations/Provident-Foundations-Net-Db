@@ -44,6 +44,7 @@ partial class MainDialog
         ViewMenuErrorList = new ToolStripMenuItem();
         ViewMenuOutput = new ToolStripMenuItem();
         HelpMenu = new ToolStripMenuItem();
+        HelpMenuSqlReference = new ToolStripMenuItem();
         HelpMenuAbout = new ToolStripMenuItem();
         HelpMenuDiv = new ToolStripSeparator();
         HelpMenuProvidentFoundations = new ToolStripMenuItem();
@@ -344,10 +345,16 @@ partial class MainDialog
         // 
         // HelpMenu
         // 
-        HelpMenu.DropDownItems.AddRange(new ToolStripItem[] { HelpMenuAbout, HelpMenuDiv, HelpMenuProvidentFoundations });
+        HelpMenu.DropDownItems.AddRange(new ToolStripItem[] { HelpMenuSqlReference, HelpMenuAbout, HelpMenuDiv, HelpMenuProvidentFoundations });
         HelpMenu.Name = "HelpMenu";
         HelpMenu.Size = new Size(44, 20);
         HelpMenu.Text = "&Help";
+        // 
+        // HelpMenuSqlReference
+        // 
+        HelpMenuSqlReference.Name = "HelpMenuSqlReference";
+        HelpMenuSqlReference.Size = new Size(258, 22);
+        HelpMenuSqlReference.Text = "&SQL Reference";
         // 
         // HelpMenuAbout
         // 
@@ -607,6 +614,7 @@ partial class MainDialog
     private ToolStripMenuItem WindowMenuCascade;
     private ToolStripMenuItem WindowMenuTileHorizontal;
     private ToolStripMenuItem WindowMenuTileVertical;
+    private ToolStripMenuItem HelpMenuSqlReference;
     private ToolStripMenuItem HelpMenuAbout;
     private ToolStripSeparator HelpMenuDiv;
     private ToolStripMenuItem HelpMenuProvidentFoundations;
