@@ -14,14 +14,16 @@ internal static class RowFilter
     /// </summary>
     /// <param name="table">The table.</param>
     /// <param name="where">The compiled condition, or null for every row.</param>
+    /// <param name="cancellationToken">Cancels the row scan.</param>
     /// <returns>
     /// The rows, in table order.
     /// </returns>
-    public static List<DataRow> Matching(DataTable table, Evaluator? where)
+    public static List<DataRow> Matching(DataTable table, Evaluator? where, CancellationToken cancellationToken = default)
     {
         var one = new DataRow[1];
         return table.LiveRows().Where(row =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             one[0] = row;
             return where is null || SqlValues.IsTrue(where(one));
         }).ToList();

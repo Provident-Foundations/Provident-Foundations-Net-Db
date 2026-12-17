@@ -53,7 +53,7 @@ A file database is saved by checkpoints. The following settings are on the `Data
 | `FileName` | Set by the constructor or `Data Source` | The database file. The log is `FileName.log`. |
 | `CheckpointInterval` | 1 minute for files; 0 (off) for memory | How often changes are written to the file |
 | `CheckpointLogSize` | 16 MiB | The log size that also triggers a checkpoint |
-| `SyncToDisk` | `false` | Whether each write waits until it reaches the disk |
+| `SyncToDisk` | `true` | Whether each write requests a disk flush before returning |
 
 Schema changes, such as `CREATE TABLE` or `ALTER TABLE`, save the whole file. Data changes are appended to
 the log (`FileName.log`) before they are accepted, and are folded into the file at the next checkpoint. See [Transactions and durability](12-transactions-and-durability.md)

@@ -17,6 +17,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     private readonly SelectEvaluator selects;
     private readonly RowChangeExecutor rows;
     private readonly DefinitionExecutor definitions;
+    private readonly CancellationToken cancellationToken;
 
     /// <summary>
     /// Prepares to run a script.
@@ -24,12 +25,15 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     /// <param name="catalog">The tables.</param>
     /// <param name="schema">Carries out schema changes.</param>
     /// <param name="parameters">The values of the script's parameters, by name without its @, ignoring case.</param>
-    public ScriptRunner(Catalog catalog, IDatabaseSchema schema, IReadOnlyDictionary<string, object?> parameters)
+    /// <param name="cancellationToken">Cancels the running script.</param>
+    public ScriptRunner(Catalog catalog, IDatabaseSchema schema, IReadOnlyDictionary<string, object?> parameters,
+        CancellationToken cancellationToken = default)
     {
+        this.cancellationToken = cancellationToken;
         var context = new ScriptContext(parameters);
         var compiler = new ExpressionCompiler(context);
-        selects = new SelectEvaluator(catalog, compiler);
-        rows = new RowChangeExecutor(catalog, compiler, context, selects);
+        selects = new SelectEvaluator(catalog, compiler, cancellationToken);
+        rows = new RowChangeExecutor(catalog, compiler, context, selects, cancellationToken);
         definitions = new DefinitionExecutor(catalog, schema);
     }
 
@@ -55,6 +59,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
         int affected = 0;
         foreach (SqlStatement statement in script)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 StatementResult outcome = statement.Accept(this);

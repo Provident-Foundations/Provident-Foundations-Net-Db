@@ -26,6 +26,7 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
     /// What <paramref name="body"/> returns.
     /// </typeparam>
     /// <param name="body">The work.</param>
+    /// <param name="cancellationToken">Cancels before persistence; a canceled write is rolled back.</param>
     /// <returns>
     /// What <paramref name="body"/> returns.
     /// </returns>
@@ -38,11 +39,14 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
     /// <exception cref="DatabaseCommitException">
     /// The write committed but post-commit processing failed, or its persistence outcome is unknown.
     /// </exception>
-    public T Write<T>(Func<T> body)
+    public T Write<T>(Func<T> body, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (gate.HoldsWrite)
         {
-            return body();
+            T nestedResult = body();
+            cancellationToken.ThrowIfCancellationRequested();
+            return nestedResult;
         }
 
         if (gate.HoldsRead)
@@ -50,13 +54,15 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
             throw new InvalidOperationException("Cannot write inside Database.Read; do the whole operation in Write.");
         }
 
-        gate.EnterWrite();
+        gate.EnterWrite(cancellationToken);
         try
         {
             T result;
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 result = body();
+                cancellationToken.ThrowIfCancellationRequested();
                 store.Persist(catalog.Set, tracker.HasSchemaChanges, tracker.ChangedRows);
             }
             catch (Exception failure)

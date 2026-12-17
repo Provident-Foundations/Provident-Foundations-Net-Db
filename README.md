@@ -1,35 +1,21 @@
-![Provident Foundations banner](https://samjones.azurewebsites.net/images/brand/provident-logo-dark.png)
+# Provident Foundations NetDB
 
-# Provident Foundations NetDB Library
+Provident Foundations NetDB is a .NET local relational database library and a Windows Forms management application. The engine stores typed tables in memory or in a file-backed snapshot and change log. It is intended for embedded, single-process use; it is not a database server or a SQL Server client.
 
-<div style="align:justify">
-The Provident Foundations NetDB library supplies a lightweight, single-user RDBMS system for storing and organizing
-local data.  The concept is the same as using a local MS Access database file, or a local SQLite file.  The difference
-is that the database objects are built in, and for, .NET applications.  The core of the library is centered around
-the .NET <a href="https://learn.microsoft.com/en-us/dotnet/api/system.data.datatable?view=net-11.0">System.Data.DataTable</a> and 
-<a href="https://learn.microsoft.com/en-us/dotnet/api/system.data.dataset?view=net-11.0">System.Net.Dataset</a> classes.
-        
-The library supports a SQL language parsing and implementation engine, meaning SQL code can be used to create the 
-database, modify tables and attributes, and perform basic SQL Query operations, such as SELECT, INSERT, UPDATE, 
-DELETE, and others.  The SQL language dialect is unique to the NetDB implementation, however, it resembles ANSI SQL and 
-Transaction-SQL very closely, with some PL/SQL support.  
+## Library
 
-The data types for columns can be specified using standard SQL names, however, natively, the data types are .NET 
-types names, such as STRING for System.String, INTEGER for System.Int32, BOOLEAN for System.Boolean, etc. and these
-directly correlate to the data types of the columns in the internal DataTable objects.  System.DateTime, System.DateOnly,
-and Provident.Foundations.Time data types are also supported.  More complex data types will be added in the future.
-</div>
+The library provides SQL parsing and execution, schema operations, ADO.NET connections, parameters and data readers, thread-safe reads, and atomic individual writes/scripts. File-backed databases use a snapshot plus a recovery log, with checkpoints and backup support. `SyncToDisk` defaults to requesting a disk flush for each log write, but actual power-loss durability still depends on the operating system and storage hardware. No software can guarantee recovery from every hardware, filesystem, or media failure; keep independent backups of important data.
 
-# Provident Foundations NetDB Management Studio Application
+The SQL dialect supports common DDL, DML, SELECT, expressions, aggregates, parameters, INNER/LEFT joins, keys and indexes. It is not full ANSI SQL compatibility: features such as subqueries, set operations, views, triggers, window functions, and enforced CHECK constraints are not supported. See the [SQL language reference](docs/sql/README.md), especially [unsupported features and compatibility](docs/sql/14-unsupported-and-compatibility.md).
 
-The Provident Foundations NetDB Management Studio application is a Windows Forms application that provides a GUI 
-interface for creating and managing NetDB databases.  The application allows users to create new databases, add 
-tables, define columns and data types, and perform SQL queries against the database.  It also provides features for 
-importing and exporting data, as well as generating reports based on the data stored in the database.
+Transactions are atomic per write or SQL script. `ITransactionalDatabase.WriteAsync` and asynchronous SQL/ADO.NET command APIs support cooperative cancellation; a write cancelled before persistence is rolled back. Once persistence begins, it is allowed to finish to avoid an uncertain partial commit. ADO.NET transactions spanning multiple commands and stored procedures are not supported.
 
-The UI is modeled on SQL Server Management Studio, and MS Access, with other additions.  
+## Management Studio
 
-# WARNING #
-This is an ALPHA version, which may have as yet unknown bugs.  Do not trust critical data storasge to the library
-yet until the final release is prepared.
-</div>
+The Windows Forms Studio can create and open database files, run and parse SQL scripts, browse schemas, design tables, edit table rows, checkpoint, and create snapshot backups. It does not provide generic CSV/data import-export, report generation, restore wizard, or SQL Server authentication/server connections. Queries run in the background and can be cancelled cooperatively; cancelling a write before persistence rolls it back. Closing the Studio waits for a running query to stop, closes the database, and reports final-checkpoint failures rather than silently treating them as successful.
+
+For Studio setup, build requirements, and feature details, see [NetDb Management Studio](NetDb.Management.Studio/README.md).
+
+## Build
+
+On Windows with the .NET 11 SDK, build the library and Studio projects from Visual Studio or the .NET CLI. The Studio depends on a WinForms controls project elsewhere in the Provident Foundations framework, so a standalone clone of this repository may need that project available at the referenced path.

@@ -16,7 +16,9 @@ namespace Provident.Foundations.NetDb.Execution;
 /// <param name="compiler">The script's expression compiler.</param>
 /// <param name="context">The script's running state: the identity last inserted and the values before a change.</param>
 /// <param name="selects">Runs the query of an INSERT ... SELECT.</param>
-internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler compiler, ScriptContext context, SelectEvaluator selects)
+/// <param name="cancellationToken">Cancels execution between rows.</param>
+internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler compiler, ScriptContext context, SelectEvaluator selects,
+    CancellationToken cancellationToken = default)
 {
     /// <summary>
     /// Runs an INSERT.
@@ -44,6 +46,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
             DataTable selected = selects.Run(select);
             foreach (DataRow row in selected.Rows)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 sources.Add(row.ItemArray.Select(value => (Evaluator?)(_ => SqlValues.Value(value!))).ToArray());
             }
 
@@ -71,6 +74,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         var outputs = new List<object?[]>();
         foreach (Evaluator?[] source in sources)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             DataRow row = table.NewRow();
             for (int i = 0; i < targets.Length; i++)
             {
@@ -123,12 +127,13 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         List<CompiledColumn>? output = s.Output is null ? null : compiler.Compile(s.Output);
         Evaluator? where = compiler.CompileOptional(s.Where);
 
-        List<DataRow> rows = RowFilter.Matching(table, where);
+        List<DataRow> rows = RowFilter.Matching(table, where, cancellationToken);
         var outputs = new List<object?[]>();
         try
         {
             foreach (DataRow row in rows)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 DataRow[] group = [row];
                 context.Before = output is null ? null : row.ItemArray;
                 object[] values = sets.Select(set => set.Value is null
@@ -184,8 +189,9 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         var outputs = new List<object?[]>();
         try
         {
-            foreach (DataRow row in RowFilter.Matching(table, where))
+            foreach (DataRow row in RowFilter.Matching(table, where, cancellationToken))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (row.RowState is DataRowState.Deleted or DataRowState.Detached)
                 {
                     continue; // A cascading foreign key already deleted it.

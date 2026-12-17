@@ -39,8 +39,8 @@ public interface IDurableDatabase
     long CheckpointLogSize { get; set; }
 
     /// <summary>
-    /// Gets or sets whether to request a disk flush for each log write. When <see langword="false"/>
-    /// (the default), log data is flushed to the operating system but can be lost on power failure.
+    /// Gets or sets whether to request a disk flush for each log write. The default is true. When
+    /// <see langword="false"/>, log data is flushed to the operating system but can be lost on power failure.
     /// When <see langword="true"/>, a disk flush is requested before the write returns; its durability
     /// still depends on the operating system and storage hardware.
     /// </summary>

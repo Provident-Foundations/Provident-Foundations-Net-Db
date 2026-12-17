@@ -1,4 +1,6 @@
 using System.Data;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Provident.Foundations.NetDb;
 
@@ -82,6 +84,15 @@ public interface ISqlDatabase
     int Execute(string sql, object? parameters = null);
 
     /// <summary>
+    /// Runs a script asynchronously, with cancellation observed before persistence begins.
+    /// </summary>
+    /// <param name="sql">The script.</param>
+    /// <param name="parameters">The parameter values, as for <see cref="Execute"/>.</param>
+    /// <param name="cancellationToken">Cancels parsing, lock waits, and execution before persistence.</param>
+    /// <returns>The number of rows the script inserted, updated and deleted.</returns>
+    Task<int> ExecuteAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Runs a script, usually a single SELECT, and returns the rows it selects.
     /// </summary>
     /// <remarks>
@@ -137,6 +148,16 @@ public interface ISqlDatabase
     DataTable Query(string sql, object? parameters = null);
 
     /// <summary>
+    /// Runs a script asynchronously, with cancellation observed while parsing, waiting for locks,
+    /// and processing rows. Cancellation before persistence rolls back changes.
+    /// </summary>
+    /// <param name="sql">The script.</param>
+    /// <param name="parameters">The parameter values, as for <see cref="Execute"/>.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The selected rows, or an empty table when there were none.</returns>
+    Task<DataTable> QueryAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Runs a script, as <see cref="Query"/> does, and returns the first value it selects.
     /// </summary>
     /// <param name="sql">The script, such as <c>SELECT COUNT(*) FROM t</c>.</param>
@@ -151,4 +172,13 @@ public interface ISqlDatabase
     /// A statement cannot be carried out; the message starts with its line.
     /// </exception>
     object? Scalar(string sql, object? parameters = null);
+
+    /// <summary>
+    /// Runs a script asynchronously and returns the first value it selects.
+    /// </summary>
+    /// <param name="sql">The script.</param>
+    /// <param name="parameters">The parameter values, as for <see cref="Execute"/>.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The first column of the first row, or null when that is NULL or there are no rows.</returns>
+    Task<object?> ScalarAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default);
 }

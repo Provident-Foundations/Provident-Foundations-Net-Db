@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Provident.Foundations" Version="11.98.4" />
+    <PackageReference Include="Provident.Foundations" Version="11.98.5" />
   </ItemGroup>
 
   <ItemGroup>

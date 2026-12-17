@@ -23,6 +23,8 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     private readonly Action _refreshExplorer;
     private readonly Action _updateDisplayState;
     private readonly Action<string, string> _showError;
+    private CancellationTokenSource? _queryCancellation;
+    private Task? _executionTask;
     private int _queryNumber;
     #endregion
 
@@ -56,6 +58,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
 
         QueryDocumentDialog query = new QueryDocumentDialog(++_queryNumber, sql, fileName) { MdiParent = _owner };
         query.ExecuteRequested += HandleExecuteRequested;
+        query.CancelRequested += HandleCancelRequested;
         query.DocumentStateChanged += HandleDocumentStateChanged;
         query.Show();
 
@@ -109,6 +112,18 @@ internal sealed class QueryDialogManager : DisposableObjectBase
             ExecuteQuery(query);
         }
     }
+
+    public async Task CancelAndWaitAsync()
+    {
+        Task? execution = _executionTask;
+        if (execution is null)
+        {
+            return;
+        }
+
+        _queryCancellation?.Cancel();
+        await execution;
+    }
     #endregion
 
     #region Private Event Handlers
@@ -119,6 +134,8 @@ internal sealed class QueryDialogManager : DisposableObjectBase
             ExecuteQuery(query);
         }
     }
+
+    private void HandleCancelRequested(object? sender, EventArgs e) => _queryCancellation?.Cancel();
 
     private void HandleDocumentStateChanged(object? sender, EventArgs e) => _updateDisplayState();
     #endregion
@@ -142,20 +159,34 @@ internal sealed class QueryDialogManager : DisposableObjectBase
         _updateWorkspace();
         _updateDisplayState();
         Exception? previousCheckpointFailure = target.LastCheckpointException;
-        _ = Task.Run(() =>
+        _queryCancellation = new CancellationTokenSource();
+        _executionTask = ExecuteQueryAsync(query, target, previousCheckpointFailure, sql, _queryCancellation);
+    }
+
+    private async Task ExecuteQueryAsync(QueryDocumentDialog query, Database target, Exception? previousCheckpointFailure,
+        string sql, CancellationTokenSource cancellation)
+    {
+        QueryResult? result = null;
+        Exception? error = null;
+        try
         {
-            QueryResult? result = null;
-            Exception? error = null;
-            try
-            {
-                result = QueryRunner.Run(target, sql);
-            }
-            catch (Exception ex)
-            {
-                error = ex;
-            }
-            _owner.ExecuteInMainThread(() => CompleteQuery(query, target, previousCheckpointFailure, result, error));
-        });
+            result = await QueryRunner.RunAsync(target, sql, cancellation.Token);
+        }
+        catch (Exception ex)
+        {
+            error = ex;
+        }
+
+        try
+        {
+            CompleteQuery(query, target, previousCheckpointFailure, result, error);
+        }
+        finally
+        {
+            _queryCancellation = null;
+            _executionTask = null;
+            cancellation.Dispose();
+        }
     }
 
     private void CompleteQuery(QueryDocumentDialog query, Database target, Exception? previousCheckpointFailure,

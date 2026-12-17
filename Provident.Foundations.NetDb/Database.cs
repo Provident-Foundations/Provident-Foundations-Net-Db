@@ -181,6 +181,13 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     public T Write<T>(Func<T> body) => writes.Write(body);
 
     /// <inheritdoc/>
+    public Task<T> WriteAsync<T>(Func<CancellationToken, T> body, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return Task.Run(() => writes.Write(() => body(cancellationToken), cancellationToken), cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public void Write(Action body) => writes.Write(() =>
     {
         body();
@@ -302,18 +309,17 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     }
 
     /// <summary>
-    /// Executest the procided SQl.
+    /// Parses and runs a script on a worker thread, observing cancellation while parsing and executing.
+    /// A canceled write is rolled back unless persistence has already started.
     /// </summary>
-    /// <param name="sql"></param>
-    /// <param name="parameters"></param>
-    /// <returns></returns>
-    public async Task<int> ExecuteAsync(string sql, object? parameters = null)
+    /// <param name="sql">The script.</param>
+    /// <param name="parameters">The parameter values.</param>
+    /// <param name="cancellationToken">Cancels parsing or execution before persistence begins.</param>
+    /// <returns>The number of inserted, updated and deleted rows.</returns>
+    public async Task<int> ExecuteAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default)
     {
-        List<SqlStatement> script = await ScriptParser.ParseAsync(sql).ConfigureAwait(false);
-
-        Dictionary<string, object?> values = ParameterValues.From(parameters);
-
-        return await Task.Run(() => Write(() => Runner(values).Run(script).Affected)).ConfigureAwait(false);
+        List<SqlStatement> script = await ScriptParser.ParseAsync(sql, cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => Run(script, parameters, cancellationToken).Affected, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -325,11 +331,11 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </summary>
     /// <param name="sql">The script.</param>
     /// <param name="parameters">The parameter values.</param>
-    /// <param name="cancellationToken">Cancels the parse; a running script is not interrupted.</param>
+    /// <param name="cancellationToken">Cancels parsing, waiting for the database lock, or execution.</param>
     public async Task<DataTable> QueryAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default)
     {
         List<SqlStatement> script = await ScriptParser.ParseAsync(sql, cancellationToken).ConfigureAwait(false);
-        (List<DataTable> results, _) = await Task.Run(() => Run(script, parameters), cancellationToken).ConfigureAwait(false);
+        (List<DataTable> results, _) = await Task.Run(() => Run(script, parameters, cancellationToken), cancellationToken).ConfigureAwait(false);
         return results.LastOrDefault() ?? new DataTable("Result");
     }
 
@@ -338,7 +344,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </summary>
     /// <param name="sql">The script.</param>
     /// <param name="parameters">The parameter values.</param>
-    /// <param name="cancellationToken">Cancels the parse; a running script is not interrupted.</param>
+    /// <param name="cancellationToken">Cancels parsing, waiting for the database lock, or execution.</param>
     public async Task<object?> ScalarAsync(string sql, object? parameters = null, CancellationToken cancellationToken = default) =>
         await QueryAsync(sql, parameters, cancellationToken).ConfigureAwait(false) is { Rows.Count: > 0, Columns.Count: > 0 } result
             ? SqlValues.Value(result.Rows[0][0])
@@ -459,6 +465,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </summary>
     /// <param name="script">The statements.</param>
     /// <param name="parameters">The parameters' values, as for <see cref="Execute"/>.</param>
+    /// <param name="cancellationToken">Cancels the operation while waiting for a lock or running the script.</param>
     /// <returns>
     /// The rows of each statement that returned any, in order, and the number of rows inserted,
     /// updated and deleted.
@@ -469,22 +476,24 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <exception cref="InvalidOperationException">
     /// A statement cannot be carried out; the message starts with its line.
     /// </exception>
-    internal (List<DataTable> Results, int Affected) Run(IReadOnlyList<SqlStatement> script, object? parameters)
+    internal (List<DataTable> Results, int Affected) Run(IReadOnlyList<SqlStatement> script, object? parameters,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Dictionary<string, object?> values = ParameterValues.From(parameters);
         return script.All(statement => statement.IsReadOnly)
-            ? Read(() => Runner(values).Run(script))
-            : Write(() => Runner(values).Run(script));
+            ? gate.Read(() => Runner(values, cancellationToken).Run(script), cancellationToken)
+            : writes.Write(() => Runner(values, cancellationToken).Run(script), cancellationToken);
     }
 
     /// <summary>
     /// Makes the runner of one script, against this database.
     /// </summary>
     /// <param name="parameters">The script's parameter values.</param>
-    /// <returns>
-    /// The runner.
-    /// </returns>
-    private ScriptRunner Runner(IReadOnlyDictionary<string, object?> parameters) => new(catalog, schema, parameters);
+    /// <param name="cancellationToken">Cancels the script.</param>
+    /// <returns>The runner.</returns>
+    private ScriptRunner Runner(IReadOnlyDictionary<string, object?> parameters, CancellationToken cancellationToken = default) =>
+        new(catalog, schema, parameters, cancellationToken);
 
     /// <summary>
     /// Runs a checkpoint if the log holds changes, keeping them there if it fails; for the timer and <see cref="Dispose"/>.

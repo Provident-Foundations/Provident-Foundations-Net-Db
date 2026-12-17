@@ -1,4 +1,5 @@
 using System.Data;
+using Provident.Foundations.NetDb.Data;
 
 namespace Provident.Foundations.NetDb.Test;
 
@@ -113,6 +114,38 @@ public class ConcurrencyTests
         await Task.WhenAll(altering, summing);
         Assert.Equal(51, db.Read(() => db.Table("t").Columns.Count));
         Assert.Equal(49L, db.Read(() => db.Table("t").Rows[499]["c49"]));
+    }
+
+    [Fact]
+    public async Task CancelledWriteRollsBackBeforePersistence()
+    {
+        using var db = new Database();
+        db.Execute("CREATE TABLE t (n INT)");
+        using var cancellation = new CancellationTokenSource();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.WriteAsync(token =>
+        {
+            db.Table("t").Rows.Add(1);
+            cancellation.Cancel();
+            return 1;
+        }, cancellation.Token));
+
+        Assert.Equal(0, db.Scalar("SELECT COUNT(*) FROM t"));
+    }
+
+    [Fact]
+    public async Task AsyncCommandCancellationPreventsWrite()
+    {
+        using var db = new Database();
+        db.Execute("CREATE TABLE t (n INT)");
+        using var connection = new NetDbConnection(db);
+        connection.Open();
+        using var command = new NetDbCommand("INSERT INTO t VALUES (1)", connection);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => command.ExecuteNonQueryAsync(cancellation.Token));
+        Assert.Equal(0, db.Scalar("SELECT COUNT(*) FROM t"));
     }
 
     [Fact]

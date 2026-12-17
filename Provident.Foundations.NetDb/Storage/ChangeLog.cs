@@ -74,10 +74,10 @@ internal sealed class ChangeLog : IDisposable
 
     /// <summary>
     /// Gets or sets whether to request a disk flush for each record before the write is accepted.
-    /// When false, records are flushed to the operating system without requesting a disk flush.
-    /// Actual power-loss durability depends on the operating system and storage hardware.
+    /// The default is true. When false, records are flushed to the operating system without requesting
+    /// a disk flush. Actual power-loss durability depends on the operating system and storage hardware.
     /// </summary>
-    public bool SyncToDisk { get; set; }
+    public bool SyncToDisk { get; set; } = true;
 
     /// <summary>
     /// Applies the records after <paramref name="after"/> to <paramref name="set"/>, and discards an

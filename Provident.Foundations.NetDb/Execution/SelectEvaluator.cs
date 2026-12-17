@@ -10,7 +10,8 @@ namespace Provident.Foundations.NetDb.Execution;
 /// </summary>
 /// <param name="catalog">The tables.</param>
 /// <param name="compiler">The script's expression compiler.</param>
-internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compiler)
+/// <param name="cancellationToken">Cancels execution while scanning rows.</param>
+internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compiler, CancellationToken cancellationToken = default)
 {
     /// <summary>
     /// Runs a SELECT.
@@ -28,6 +29,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     /// </exception>
     public DataTable Run(SelectStatement s)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         DataTable? table = s.Table is null ? null : catalog.Get(s.Table);
         compiler.Scope = ColumnScope.None;
         Evaluator? limit = compiler.CompileOptional(s.Limit);
@@ -53,23 +55,33 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         }
         else
         {
-            List<DataRow> rows = RowFilter.Matching(table, where);
+            List<DataRow> rows = RowFilter.Matching(table, where, cancellationToken);
             var one = new DataRow[1];
-            groups = !s.IsGrouped ? rows.Select(row => new[] { row }).ToList()
+            groups = !s.IsGrouped ? rows.Select(row =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return new[] { row };
+                }).ToList()
                 : groupBy.Count == 0 ? [rows.ToArray()]
                 : rows.GroupBy(row =>
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         one[0] = row;
                         return groupBy.Select(key => key(one)).ToArray();
                     }, SqlValues.KeyComparer).Select(group => group.ToArray()).ToList();
         }
         if (having is not null)
         {
-            groups = groups.Where(group => SqlValues.IsTrue(having(group))).ToList();
+            groups = groups.Where(group =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return SqlValues.IsTrue(having(group));
+            }).ToList();
         }
 
         IEnumerable<(object?[] Values, object?[] Keys)> results = groups.Select(group =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             object?[] values = items.Select(item => item.Value(group)).ToArray();
             return (values, order.Select(o => o.Item >= 0 ? values[o.Item] : o.Value!(group)).ToArray());
         }).ToList();
@@ -77,6 +89,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         {
             results = results.OrderBy(r => r.Keys, Comparer<object?[]>.Create((x, y) =>
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 for (int k = 0; k < order.Count; k++)
                 {
                     object? a = x![k], b = y![k];
@@ -95,7 +108,11 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         if (s.Distinct)
         {
             var seen = new HashSet<object?[]>(SqlValues.KeyComparer);
-            results = results.Where(r => seen.Add(r.Values));
+            results = results.Where(r =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return seen.Add(r.Values);
+            });
         }
         if (offset is not null)
         {
@@ -107,7 +124,11 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
             results = results.Take(RowCount(limit, "The row limit"));
         }
 
-        return ResultTable.Build(table?.TableName ?? "Result", items, results.Select(r => r.Values).ToList());
+        return ResultTable.Build(table?.TableName ?? "Result", items, results.Select(r =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return r.Values;
+        }).ToList());
     }
 
     /// <summary>
@@ -143,7 +164,11 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         }
 
         int width = joined.Columns.Count;
-        List<object[]> combos = first.LiveRows().Select(row => Padded(row, parts[0], width)).ToList();
+        List<object[]> combos = first.LiveRows().Select(row =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Padded(row, parts[0], width);
+        }).ToList();
         for (int k = 1; k < parts.Count; k++)
         {
             ScopeSource right = parts[k];
@@ -155,9 +180,11 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
             var next = new List<object[]>();
             foreach (object[] left in combos)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 bool matched = false;
                 foreach (DataRow row in right.Source.LiveRows())
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     object[] candidate = (object[])left.Clone();
                     Array.Copy(row.ItemArray, 0, candidate, right.Offset, right.Source.Columns.Count);
                     scratch.ItemArray = candidate;
@@ -179,6 +206,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
 
         foreach (object[] combo in combos)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             joined.Rows.Add(combo);
         }
 

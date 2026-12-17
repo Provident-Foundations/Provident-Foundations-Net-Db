@@ -19,6 +19,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// </summary>
     public event EventHandler? ExecuteRequested;
     /// <summary>
+    /// Occurs when the user requests cancellation of the running query.
+    /// </summary>
+    public event EventHandler? CancelRequested;
+    /// <summary>
     /// Occurs when the document's save state changes.
     /// </summary>
     public event EventHandler? DocumentStateChanged;
@@ -293,7 +297,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
                 DialogResult result = MessageBox.Show(this, $"Save changes to {DocumentName}?", "Save Query?", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (result == DialogResult.Yes)
                 {
-                    Save(false);
+                    e.Cancel = !Save(false);
                 }
                 else if (result == DialogResult.Cancel)
                 {
@@ -652,7 +656,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleCancelClick(object? sender, EventArgs e)
     {
-        ShowMessage("Cancel Query", "A running query cannot be interrupted. Wait for it to finish.");
+        CancelRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

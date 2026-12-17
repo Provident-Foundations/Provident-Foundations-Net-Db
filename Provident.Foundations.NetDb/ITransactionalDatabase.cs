@@ -71,6 +71,18 @@ public interface ITransactionalDatabase
     T Write<T>(Func<T> body);
 
     /// <summary>
+    /// Runs a synchronous write on a worker thread. Cancellation while waiting for the lock or before
+    /// persistence rolls back the write; the body may also observe the token to stop promptly.
+    /// Once persistence starts, the write is allowed to finish so cancellation cannot leave an
+    /// uncertain partial commit.
+    /// </summary>
+    /// <param name="body">The work, which may observe the cancellation token.</param>
+    /// <param name="cancellationToken">Requests cancellation before the write commits.</param>
+    /// <returns>What <paramref name="body"/> returns.</returns>
+    /// <exception cref="OperationCanceledException">Cancellation was requested before persistence began.</exception>
+    Task<T> WriteAsync<T>(Func<CancellationToken, T> body, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Runs <paramref name="body"/> while holding the write lock, all or nothing; see <see cref="Write{T}"/>.
     /// </summary>
     /// <param name="body">The work; it may use <see cref="Table"/>, change rows and call the schema methods.</param>

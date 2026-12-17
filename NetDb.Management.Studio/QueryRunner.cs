@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.Common;
 using Provident.Foundations.NetDb;
 using Provident.Foundations.NetDb.Data;
 
@@ -16,16 +17,17 @@ internal static class QueryRunner
     /// <param name="database">The database used to execute the script.</param>
     /// <param name="sql">The SQL script to execute.</param>
     /// <returns>The result sets and affected-row count.</returns>
-    public static QueryResult Run(Database database, string sql)
+    public static async Task<QueryResult> RunAsync(Database database, string sql, CancellationToken cancellationToken)
     {
         using var connection = new NetDbConnection(database);
         connection.Open();
         using NetDbCommand command = connection.CreateCommand();
         command.CommandText = sql;
-        using NetDbDataReader reader = command.ExecuteReader();
+        using DbDataReader reader = await command.ExecuteReaderAsync(CommandBehavior.Default, cancellationToken).ConfigureAwait(false);
         var tables = new List<DataTable>();
         do
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (reader.FieldCount == 0)
             {
                 continue;
@@ -47,6 +49,7 @@ internal static class QueryRunner
             }
             while (reader.Read())
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 object[] values = new object[reader.FieldCount];
                 reader.GetValues(values);
                 table.Rows.Add(values);

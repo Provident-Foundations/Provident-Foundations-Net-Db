@@ -45,6 +45,8 @@ public partial class MainDialog : ProvidentDialogBase
     /// Visibility of the object explorer.
     /// </summary>
     private bool _explorerVisible = false;
+    private bool _shutdownPending;
+    private bool _allowFormClose;
     private Font? _executeFont;
 
     private const string PfUrl = "https://samjones.azurewebsites.net";
@@ -364,19 +366,58 @@ public partial class MainDialog : ProvidentDialogBase
     /// <param name="e"></param>
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (!CheckIfQueriesExecuting())
+        if (!_allowFormClose)
         {
             e.Cancel = true;
-        }
-        else if (!_queries.CloseAll())
-        {
-            e.Cancel = true;
-        }
-        else
-        {
-            PerformCloseDatabaseAsync();
+            if (!_shutdownPending)
+            {
+                _shutdownPending = true;
+                _ = CompleteShutdownAsync();
+            }
         }
         base.OnFormClosing(e);
+    }
+
+    private async Task CompleteShutdownAsync()
+    {
+        bool closeForm = false;
+        try
+        {
+            await _queries.CancelAndWaitAsync();
+            if (!_queries.CloseAll())
+            {
+                return;
+            }
+
+            if (_dbManager is not null)
+            {
+                OperationResult result = await _dbManager.CloseDatabaseAsync();
+                if (!result.Success)
+                {
+                    ShowError(Resources.ApplicationTitle,
+                        "The database could not be confirmed saved and closed. It has been closed; reopen it to recover from its change log before exiting.\n\n" + result.Message);
+                    UpdateWorkspace();
+                    SetState();
+                    return;
+                }
+            }
+
+            closeForm = true;
+        }
+        catch (Exception ex)
+        {
+            ShowError(Resources.ApplicationTitle, $"The application could not complete its safe shutdown.\n\n{ex.Message}");
+        }
+        finally
+        {
+            _shutdownPending = false;
+        }
+
+        if (closeForm)
+        {
+            _allowFormClose = true;
+            Close();
+        }
     }
 
     /// <summary>
@@ -691,29 +732,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// <param name="e">
     /// An <see cref="EventArgs"/> event arguments instance containing the event data.
     /// </param>
-    private void HandleFileMenuExitClicked(object? sender, EventArgs e)
-    {
-        if (CheckIfQueriesExecuting())
-        {
-            SetPreLoadState();
-
-            // Synchronous Exit.
-            if (_queries is not null)
-            {
-                _queries.CloseAll();
-                _queries.Dispose();
-            }
-             
-            if (_dbManager is not null)
-            {
-                _dbManager.Shutdown();
-                _dbManager.CloseDatabase();
-            }
-
-            SetPreLoadState();
-            Close();
-        }
-    }
+    private void HandleFileMenuExitClicked(object? sender, EventArgs e) => Close();
     #endregion
 
     #region Database Menu
@@ -1340,8 +1359,18 @@ public partial class MainDialog : ProvidentDialogBase
         }
         else if (_dbManager is not null)
         {
-            // Close any current operations.
-            _queries?.CloseAll();
+            if (!_queries.CloseAll())
+            {
+                ShowError(Resources.ApplicationTitle, Resources.ErrorCantCloseQuery);
+                ContinueInMainThread(() =>
+                {
+                    UpdateWorkspace();
+                    SetPostLoadState();
+                    SetState();
+                });
+                return;
+            }
+
             OperationResult result = await _dbManager.CreateNewDatabaseAsync(fileName);
             if (!result.Success)
             {
@@ -1371,6 +1400,18 @@ public partial class MainDialog : ProvidentDialogBase
     {
         if (_dbManager is not null)
         {
+            if (!_queries.CloseAll())
+            {
+                ShowError(Resources.ApplicationTitle, Resources.ErrorCantCloseQuery);
+                ContinueInMainThread(() =>
+                {
+                    UpdateWorkspace();
+                    SetPostLoadState();
+                    SetState();
+                });
+                return;
+            }
+
             OperationResult result = await _dbManager.OpenDatabaseAsync(pathAndFileName);
             if (!result.Success)
             {
@@ -1399,18 +1440,28 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     private async Task PerformCloseDatabaseAsync()
     {
+        bool closed = false;
         if (!_queries.CloseAll())
         {
             ShowError(Resources.ApplicationTitle, Resources.ErrorCantCloseQuery);
         }
         else if (_dbManager is not null)
         {
-            await _dbManager.CloseDatabaseAsync();
+            OperationResult result = await _dbManager.CloseDatabaseAsync();
+            closed = !_dbManager.IsOpen;
+            if (!result.Success)
+            {
+                ShowError(Resources.ApplicationTitle,
+                    "The database closed, but its final save could not be confirmed. Reopen it to recover from the change log.\n\n" + result.Message);
+            }
         }
 
         ContinueInMainThread(() =>
         {
-            _explorerVisible = false;
+            if (closed)
+            {
+                _explorerVisible = false;
+            }
             UpdateWorkspace();
             SetPostLoadState();
             SetState();
@@ -1452,7 +1503,7 @@ public partial class MainDialog : ProvidentDialogBase
                 else
                 {
                     ShowError(Resources.ApplicationTitle,
-                        Resources.ErrorCheckpointFailed);
+                        $"{Resources.ErrorCheckpointFailed}\n\n{saveError}");
                 }
             });
         }
@@ -1469,25 +1520,27 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     private async Task PerformReloadDatabaseAsync()
     {
-        string? path = _dbManager?.Database?.FileName;
-
         if (_dbManager is not null && _dbManager.IsOpen)
         {
             string? fileName = _dbManager.DatabaseFileName;
-            await _dbManager.CloseDatabaseAsync();
-            if (fileName is not null)
+            OperationResult closeResult = await _dbManager.CloseDatabaseAsync();
+            if (!closeResult.Success)
+            {
+                ShowError(Resources.ApplicationTitle,
+                    "The database could not be confirmed saved before reload. It has been closed; reopen it to recover from its change log.\n\n" + closeResult.Message);
+            }
+            else if (fileName is not null)
             {
                 OperationResult result = await _dbManager.OpenDatabaseAsync(fileName);
-
-                ContinueInMainThread(() =>
+                if (!result.Success)
                 {
-                    if (!result.Success)
-                    {
-                        ShowError(
-                            Resources.ApplicationTitle,
-                            Resources.ErrorReloadingDatabase);
-                    }
-                });
+                    ShowError(Resources.ApplicationTitle,
+                        $"{Resources.ErrorReloadingDatabase}\n\n{result.Message}");
+                }
+                else if (!string.IsNullOrEmpty(result.Message))
+                {
+                    ShowError(Resources.RecoveryNotice, result.Message);
+                }
             }
         }
 

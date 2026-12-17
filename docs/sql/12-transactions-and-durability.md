@@ -90,6 +90,22 @@ A `Read` body may look at rows but must not change them.
   and cannot be rolled back.
 - `Checkpoint()` and `Backup()` are refused inside `Read` or `Write`.
 
+## Cancellable writes and commands
+
+`ExecuteAsync`, `QueryAsync` and `ScalarAsync` accept a `CancellationToken`. Cancellation is checked during parsing, while waiting for the database lock, and while processing statements and rows. `ITransactionalDatabase.WriteAsync` runs a synchronous callback on a worker thread and supplies the token to that callback:
+
+```csharp
+using var cancellation = new CancellationTokenSource();
+Task<int> write = database.WriteAsync(token =>
+{
+    token.ThrowIfCancellationRequested();
+    database.Table("accounts").Rows.Add(3, 25);
+    return 1;
+}, cancellation.Token);
+```
+
+If cancellation is observed before persistence begins, the entire write is rolled back. Once persistence starts, it is allowed to finish and the operation may complete successfully; this avoids reporting cancellation after a change may already be durable. ADO.NET commands also honor their async cancellation token, `Cancel()`, and `CommandTimeout` (30 seconds by default; zero disables the timeout). ADO.NET transactions spanning multiple commands remain unsupported; each command or script is its own atomic write.
+
 ## File-backed databases
 
 A database created with a file name keeps its data in that file. A change log sits beside it, named
@@ -144,13 +160,13 @@ long-running application needs to know that checkpoints are succeeding.
 database.SyncToDisk = true;
 ```
 
-- `SyncToDisk = false` (the default): log data is flushed to the operating system. A power failure can
-  lose the most recent writes.
-- `SyncToDisk = true`: a disk flush is requested before each log write returns. Durability still
-  depends on the operating system and the storage hardware.
+- `SyncToDisk = true` (the default): a disk flush is requested before each log write returns.
+- `SyncToDisk = false`: log data is flushed to the operating system without requesting a disk flush.
 
-Set `SyncToDisk = true` when losing the last few committed writes after a power failure is not
-acceptable. It makes each write slower.
+A disk flush improves durability, but the result still depends on the operating system, filesystem,
+and storage hardware. Snapshot files are also flushed before they replace the prior snapshot. Neither
+setting can protect against every device or media failure; keep independent backups. Disabling
+`SyncToDisk` may improve write throughput but increases the risk of losing recent writes after power loss.
 
 ## Recovery
 
@@ -196,6 +212,6 @@ more than once is safe. Dispose each database when you finish with it, or use a 
 - Use `Checkpoint()` before a long idle period, or when you want the log emptied.
 - Use `Backup` to copy a live database. Do not copy the `.netdb` and `.log` files by hand while the
   database is open.
-- Set `SyncToDisk = true` only when a power failure must not lose recently committed writes.
+- Keep `SyncToDisk = true` (the default) when durability matters; this requests a disk flush but is not an absolute hardware guarantee.
 - Check `LastCheckpointException` and `DiscardedLogTailBytes` when you need to confirm that checkpoints
   and recovery are working.

@@ -34,12 +34,18 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
     /// <param name="disposing"></param>
     protected override void Dispose(bool disposing)
     {
-        if (!IsDisposed && disposing)
+        try
         {
-            _database?.Dispose();
+            if (!IsDisposed && disposing)
+            {
+                _database?.Dispose();
+            }
         }
-        _database = null;
-        base.Dispose(disposing);
+        finally
+        {
+            _database = null;
+            base.Dispose(disposing);
+        }
     }
     #endregion
 
@@ -83,24 +89,26 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
     /// Shows down all operations, closes all that can be closed and clears memory in preparation to 
     /// exit the application.
     /// </summary>
-    public void Shutdown()
-    {
-        if (_database is not null)
-        {
+    public void Shutdown() => CloseDatabase();
 
-            // Write all changes to disk.
-            _database.Checkpoint();
-            _database.Clear();
-            _database.Dispose();
-            _database = null;
-            GC.Collect();
-        }
-    }
     public void CloseDatabase()
     {
-        if (_database is not null)
+        Database? database = _database;
+        if (database is null)
         {
-            _database.Dispose();
+            return;
+        }
+
+        try
+        {
+            database.Dispose();
+        }
+        finally
+        {
+            if (ReferenceEquals(_database, database))
+            {
+                _database = null;
+            }
         }
     }
     /// <summary>
@@ -114,33 +122,31 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
     public async Task<OperationResult> CloseDatabaseAsync()
     {
         OperationResult result = new OperationResult();
-
-        if (_database is not null)
+        Database? database = _database;
+        if (database is null)
         {
-            // Make sure the latest data is written.
-            try
+            result.Success = true;
+            return result;
+        }
+
+        try
+        {
+            await database.DisposeAsync();
+            result.Success = true;
+        }
+        catch (Exception ex)
+        {
+            result.AddException(ex);
+            result.Message = "The database was closed, but its final checkpoint failed. Reopen it to recover from the change log.";
+            result.Success = false;
+        }
+        finally
+        {
+            if (ReferenceEquals(_database, database))
             {
-                await _database.CheckpointAsync();
-                result.Success = true;
-            }
-            catch (Exception ex)
-            {
-                result.AddException(ex);
-                result.Success = false;
-            }
-            try
-            {
-                _database.Dispose();
-                result.Success = true;
-            }
-            catch (Exception ex)
-            {
-                result.AddException(ex);
-                result.Message = "The database closed, but its final checkpoint failed. Reopen it to recover the log.";
-                result.Success = false;
+                _database = null;
             }
         }
-        _database = null;
 
         return result;
     }
@@ -164,23 +170,37 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
         {
             closeResult = await CloseDatabaseAsync();
         }
+        if (closeResult is not null && !closeResult.Success)
+        {
+            return closeResult;
+        }
         if (closeResult is null || closeResult.Success)
         {
             try
             {
-                _database = new Database(newDatabaseFileName);
+                _database = new Database(newDatabaseFileName) { SyncToDisk = true };
                 await _database.CheckpointAsync();
                 result.Success = true;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 result.AddException(ex);
                 result.Success = false;
                 if (_database is not null)
                 {
-                    await _database.DisposeAsync();
+                    try
+                    {
+                        await _database.DisposeAsync();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        result.AddException(cleanupException);
+                    }
+                    finally
+                    {
+                        _database = null;
+                    }
                 }
-                _database = null;
             }
         }
 
@@ -206,11 +226,15 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
         {
             closeResult = await CloseDatabaseAsync();
         }
+        if (closeResult is not null && !closeResult.Success)
+        {
+            return closeResult;
+        }
         if (closeResult is null || closeResult.Success)
         {
             try
             {
-                _database = new Database(databaseFileName);
+                _database = new Database(databaseFileName) { SyncToDisk = true };
                 result.Success = true;
                 if (_database.DiscardedLogTailBytes > 0)
                 {
@@ -224,9 +248,19 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
                 result.Success = false;
                 if (_database is not null)
                 {
-                    await _database.DisposeAsync();
+                    try
+                    {
+                        await _database.DisposeAsync();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        result.AddException(cleanupException);
+                    }
+                    finally
+                    {
+                        _database = null;
+                    }
                 }
-                _database = null;
             }
         }
 

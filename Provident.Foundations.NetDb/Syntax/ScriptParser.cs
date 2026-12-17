@@ -47,7 +47,7 @@ internal static class ScriptParser
         return Task.Run(() => Parse(text, cancellationToken), cancellationToken);
     }
 
-    private static List<SqlStatement> Parse(string text, CancellationToken cancellationToken)
+    internal static List<SqlStatement> Parse(string text, CancellationToken cancellationToken)
     {
         var sql = new SqlTokenReader(text);
         var script = new List<SqlStatement>();

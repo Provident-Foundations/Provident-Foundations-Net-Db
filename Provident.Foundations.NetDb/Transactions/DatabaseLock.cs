@@ -4,7 +4,7 @@ namespace Provident.Foundations.NetDb.Transactions;
 /// Many readers or one writer, joined rather than re-entered by a thread that already holds it.
 /// </summary>
 /// <remarks>
-/// The lock itself is not recursive: <see cref="Read{T}"/> and the write coordinator check what
+/// The lock itself is not recursive: <see cref="Read{T}(Func{T})"/> and the write coordinator check what
 /// the calling thread holds and run inside it instead of entering again.
 /// </remarks>
 internal sealed class DatabaseLock : IDisposable
@@ -55,17 +55,27 @@ internal sealed class DatabaseLock : IDisposable
     /// <returns>
     /// What <paramref name="body"/> returns.
     /// </returns>
-    public T Read<T>(Func<T> body)
+    public T Read<T>(Func<T> body) => Read(body, CancellationToken.None);
+
+    /// <summary>
+    /// Runs <paramref name="body"/> while holding the read lock, allowing a waiting call to cancel.
+    /// </summary>
+    public T Read<T>(Func<T> body, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (HoldsAny)
         {
             ThrowIfUnavailable();
             return body();
         }
-        gate.EnterReadLock();
+        while (!gate.TryEnterReadLock(TimeSpan.FromMilliseconds(50)))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
         try
         {
             ThrowIfUnavailable();
+            cancellationToken.ThrowIfCancellationRequested();
             return body();
         }
         finally
@@ -75,14 +85,18 @@ internal sealed class DatabaseLock : IDisposable
     }
 
     /// <summary>
-    /// Takes the write lock, waiting for readers and any writer to leave.
+    /// Takes the write lock, waiting for readers and any writer to leave; a waiting call may cancel.
     /// </summary>
-    public void EnterWrite()
+    public void EnterWrite(CancellationToken cancellationToken = default)
     {
-        gate.EnterWriteLock();
+        while (!gate.TryEnterWriteLock(TimeSpan.FromMilliseconds(50)))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
         try
         {
             ThrowIfUnavailable();
+            cancellationToken.ThrowIfCancellationRequested();
         }
         catch
         {

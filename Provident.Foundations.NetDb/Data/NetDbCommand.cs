@@ -16,14 +16,19 @@ namespace Provident.Foundations.NetDb.Data;
 /// reads every row of the table <see cref="CommandText"/> names; stored procedures do not exist.
 /// </para>
 /// <para>
-/// Statements run to completion: <see cref="CommandTimeout"/> is kept for callers but not enforced,
-/// and <see cref="Cancel"/> does nothing.
+/// Synchronous commands can be cancelled by calling <see cref="Cancel"/> from another thread.
+/// Async commands also observe their cancellation token. Cancellation during a write rolls it back
+/// if persistence has not started; an in-progress persistence operation is allowed to finish.
+/// <see cref="CommandTimeout"/> is enforced when it is greater than zero.
 /// </para>
 /// </remarks>
 public sealed class NetDbCommand : DbCommand
 {
     private string commandText = "";
     private CommandType commandType = CommandType.Text;
+    private readonly object executionGate = new();
+    private CancellationTokenSource? activeExecution;
+    private int commandTimeout = 30;
 
     /// <summary>
     /// Makes a command with no text and no connection.
@@ -54,9 +59,14 @@ public sealed class NetDbCommand : DbCommand
     }
 
     /// <summary>
-    /// Seconds the caller would wait; kept but not enforced. 30 unless changed.
+    /// Seconds before a command is cancelled; zero means no timeout. The default is 30 seconds.
     /// </summary>
-    public override int CommandTimeout { get; set; } = 30;
+    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    public override int CommandTimeout
+    {
+        get => commandTimeout;
+        set => commandTimeout = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+    }
 
     /// <summary>
     /// How <see cref="CommandText"/> is read: <see cref="CommandType.Text"/> (the default) or
@@ -105,7 +115,7 @@ public sealed class NetDbCommand : DbCommand
     protected override DbParameterCollection DbParameterCollection => Parameters;
 
     /// <summary>
-    /// Always null: transactions are not supported yet.
+    /// Always null: transactions spanning several commands are not supported.
     /// </summary>
     /// <exception cref="NotSupportedException">
     /// It is set to a transaction.
@@ -123,10 +133,14 @@ public sealed class NetDbCommand : DbCommand
     }
 
     /// <summary>
-    /// Does nothing: statements run to completion.
+    /// Requests cancellation of the command currently executing on this instance.
     /// </summary>
     public override void Cancel()
     {
+        lock (executionGate)
+        {
+            activeExecution?.Cancel();
+        }
     }
 
     /// <summary>
@@ -161,7 +175,11 @@ public sealed class NetDbCommand : DbCommand
     /// <exception cref="NotSupportedException">
     /// A parameter is not an input parameter.
     /// </exception>
-    public override int ExecuteNonQuery() => Run().Affected;
+    public override int ExecuteNonQuery() => ExecuteWithCancellation(token => Run(cancellationToken: token).Affected, CancellationToken.None);
+
+    /// <inheritdoc/>
+    public override Task<int> ExecuteNonQueryAsync(CancellationToken cancellationToken) =>
+        ExecuteAsyncWithCancellation(token => Run(cancellationToken: token).Affected, cancellationToken);
 
     /// <summary>
     /// Runs the script and returns the first value of the first result set.
@@ -176,8 +194,15 @@ public sealed class NetDbCommand : DbCommand
     /// <exception cref="FormatException">
     /// As for <see cref="ExecuteNonQuery"/>.
     /// </exception>
-    public override object? ExecuteScalar() =>
-        Run().Results is [{ Rows.Count: > 0, Columns.Count: > 0 } first, ..] ? first.Rows[0][0] : null;
+    public override object? ExecuteScalar() => ExecuteWithCancellation(token =>
+        Run(cancellationToken: token).Results is [{ Rows.Count: > 0, Columns.Count: > 0 } first, ..] ? first.Rows[0][0] : null,
+        CancellationToken.None);
+
+    /// <inheritdoc/>
+    public override Task<object?> ExecuteScalarAsync(CancellationToken cancellationToken) =>
+        ExecuteAsyncWithCancellation(token =>
+            Run(cancellationToken: token).Results is [{ Rows.Count: > 0, Columns.Count: > 0 } first, ..] ? first.Rows[0][0] : null,
+            cancellationToken);
 
     /// <summary>
     /// Runs the script and reads the rows it returns.
@@ -216,10 +241,18 @@ public sealed class NetDbCommand : DbCommand
     /// <exception cref="NotSupportedException">
     /// <see cref="CommandBehavior.SchemaOnly"/> is asked of a script that changes the database.
     /// </exception>
-    public new NetDbDataReader ExecuteReader(CommandBehavior behavior)
+    public new NetDbDataReader ExecuteReader(CommandBehavior behavior) =>
+        ExecuteWithCancellation(token => ExecuteReaderCore(behavior, token), CancellationToken.None);
+
+    /// <inheritdoc/>
+    protected override Task<DbDataReader> ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken) =>
+        ExecuteAsyncWithCancellation<DbDataReader>(token => ExecuteReaderCore(behavior, token), cancellationToken);
+
+    private NetDbDataReader ExecuteReaderCore(CommandBehavior behavior, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         bool schemaOnly = behavior.HasFlag(CommandBehavior.SchemaOnly);
-        (List<DataTable> results, int affected) = Run(readOnlyRequired: schemaOnly);
+        (List<DataTable> results, int affected) = Run(readOnlyRequired: schemaOnly, cancellationToken);
         if (behavior.HasFlag(CommandBehavior.SingleResult) || behavior.HasFlag(CommandBehavior.SingleRow))
         {
             results = results.Take(1).ToList();
@@ -253,21 +286,100 @@ public sealed class NetDbCommand : DbCommand
     /// Runs the script on the connection's database.
     /// </summary>
     /// <param name="readOnlyRequired">True to refuse a script that changes the database.</param>
+    /// <param name="cancellationToken">Cancels parsing or execution before persistence begins.</param>
     /// <returns>
     /// The result sets, in order, and the rows inserted, updated and deleted; -1 when the script only read.
     /// </returns>
-    private (List<DataTable> Results, int Affected) Run(bool readOnlyRequired = false)
+    private (List<DataTable> Results, int Affected) Run(bool readOnlyRequired = false, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Database database = (Connection ?? throw new InvalidOperationException("The command has no connection.")).RequireOpen();
-        List<SqlStatement> script = Script();
+        List<SqlStatement> script = commandType == CommandType.TableDirect
+            ? Script()
+            : ScriptParser.Parse(commandText, cancellationToken);
         bool readOnly = script.All(statement => statement.IsReadOnly);
         if (readOnlyRequired && !readOnly)
         {
             throw new NotSupportedException("CommandBehavior.SchemaOnly is allowed only for scripts that only read, since the script still runs.");
         }
 
-        (List<DataTable> results, int affected) = database.Run(script, Values());
+        cancellationToken.ThrowIfCancellationRequested();
+        (List<DataTable> results, int affected) = database.Run(script, Values(), cancellationToken);
         return (results, readOnly ? -1 : affected);
+    }
+
+    private T ExecuteWithCancellation<T>(Func<CancellationToken, T> operation, CancellationToken externalToken) =>
+        ExecuteStarted(StartExecution(externalToken), operation);
+
+    private Task<T> ExecuteAsyncWithCancellation<T>(Func<CancellationToken, T> operation, CancellationToken externalToken)
+    {
+        ExecutionCancellation execution = StartExecution(externalToken);
+        return Task.Run(() => ExecuteStarted(execution, operation));
+    }
+
+    private ExecutionCancellation StartExecution(CancellationToken externalToken)
+    {
+        int timeoutSeconds = CommandTimeout;
+        var execution = new ExecutionCancellation(externalToken, timeoutSeconds);
+        lock (executionGate)
+        {
+            if (activeExecution is not null)
+            {
+                execution.Dispose();
+                throw new InvalidOperationException("This command is already executing.");
+            }
+            activeExecution = execution.TokenSource;
+        }
+        return execution;
+    }
+
+    private T ExecuteStarted<T>(ExecutionCancellation execution, Func<CancellationToken, T> operation)
+    {
+        try
+        {
+            execution.Token.ThrowIfCancellationRequested();
+            return operation(execution.Token);
+        }
+        catch (OperationCanceledException ex) when (execution.TimedOut)
+        {
+            throw new TimeoutException($"The command exceeded its {execution.TimeoutSeconds}-second timeout.", ex);
+        }
+        finally
+        {
+            lock (executionGate)
+            {
+                if (ReferenceEquals(activeExecution, execution.TokenSource))
+                {
+                    activeExecution = null;
+                }
+            }
+            execution.Dispose();
+        }
+    }
+
+    private sealed class ExecutionCancellation : IDisposable
+    {
+        private readonly CancellationTokenSource? timeout;
+        public CancellationTokenSource TokenSource { get; }
+        public CancellationToken Token => TokenSource.Token;
+        public int TimeoutSeconds { get; }
+        public bool TimedOut => timeout?.IsCancellationRequested == true;
+
+        public ExecutionCancellation(CancellationToken externalToken, int timeoutSeconds)
+        {
+            TimeoutSeconds = timeoutSeconds;
+            timeout = timeoutSeconds == 0 ? null : new CancellationTokenSource();
+            TokenSource = timeout is null
+                ? CancellationTokenSource.CreateLinkedTokenSource(externalToken)
+                : CancellationTokenSource.CreateLinkedTokenSource(externalToken, timeout.Token);
+            timeout?.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        }
+
+        public void Dispose()
+        {
+            TokenSource.Dispose();
+            timeout?.Dispose();
+        }
     }
 
     /// <summary>

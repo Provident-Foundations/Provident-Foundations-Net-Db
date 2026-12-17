@@ -318,6 +318,43 @@ public sealed class AdoNetTests : IDisposable
     }
 
     [Fact]
+    public async Task CancelStopsAsyncCommandWaitingForDatabaseLock()
+    {
+        using var db = new Database();
+        db.Execute("CREATE TABLE t (n INT)");
+        using var connection = new NetDbConnection(db);
+        connection.Open();
+        using var command = new NetDbCommand("SELECT COUNT(*) FROM t", connection);
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+
+        Task holder = Task.Run(() => db.Write(() =>
+        {
+            entered.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(10)))
+            {
+                throw new TimeoutException("The test did not release its write lock.");
+            }
+        }), TestContext.Current.CancellationToken);
+
+        try
+        {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            Task<int> execution = command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            command.Cancel();
+            release.Set();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await execution);
+        }
+        finally
+        {
+            release.Set();
+            await holder;
+        }
+
+        Assert.Equal(0, db.Scalar("SELECT COUNT(*) FROM t"));
+    }
+
+    [Fact]
     public void ReaderBehaviors_AreHonored()
     {
         using var db = new Database();

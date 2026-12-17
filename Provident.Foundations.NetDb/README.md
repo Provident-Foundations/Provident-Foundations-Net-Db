@@ -1,37 +1,12 @@
-![Provident Foundations banner](https://samjones.azurewebsites.net/images/brand/provident-logo-dark.png)
-
 # Provident Foundations NetDB Library
 
-<div style="align:justify">
-The Provident Foundations NetDB library supplies a lighweight, single-used RDBMS system for storing and organizing
-local data.  The concept is the same as using a local MS Access database file, or a local SQLite file.  The difference
-is that the database objects are built in, and for, .NET applications.  The core of the library is centered around
-the .NET System.Data.DataTable and System.Net.Dataset classes.
+Provident Foundations NetDB is an embedded .NET relational database for local, single-process use. It represents tables with `DataTable` and `DataSet` objects and supports file-backed snapshots with a write-ahead change log.
 
-The library supports a SQL language parsing and implementation engine, meaning SQL code can be used to create the 
-database, modify tables and attributes, and perform basic SQL Query operations, such as SELECT, INSERT, UPDATE, 
-DELETE, and others.  The SQL language dialect is unique to the NetDB implementation, however, it resembles ANSI SQL and 
-Transaction-SQL very closely, with some PL/SQL support.  
+The library includes SQL parsing and execution for DDL, DML, SELECT queries, parameters, expressions, aggregates, supported joins, keys and indexes. The SQL dialect is intentionally a subset; it does not implement full ANSI SQL or SQL Server compatibility. See the [SQL language reference](../docs/sql/README.md) and its [unsupported features and compatibility notes](../docs/sql/14-unsupported-and-compatibility.md).
 
-The data types for columns can be specified using standard SQL names, however, natively, the data types are .NET 
-types names, such as STRING for System.String, INTEGER for System.Int32, BOOLEAN for System.Boolean, etc. and these
-directly correlate to the data types of the columns in the internal DataTable objects.  System.DateTime, System.DateOnly,
-and Provident.Foundations.Time data types are also supported.  More complex data types will be added in the future.
+Individual database writes and multi-statement scripts are atomic. Async operations support cancellation, and a write cancelled before persistence is rolled back. Once persistence starts, it runs to completion so cancellation cannot create an uncertain partial commit. ADO.NET transactions spanning multiple commands and stored procedures are not supported.
 
-#SQL Language Reference
-See: [NetDb SQL Reference](docs/sql/README.md)
+For file-backed databases, `SyncToDisk` defaults to true and requests a disk flush for each change-log record. Checkpoint snapshots are flushed before replacement. These measures improve durability but cannot guarantee survival of every OS, filesystem, device, or power failure; keep independent backups of important data. The library supports checkpointing and creating backup snapshots, but does not include a backup-restore wizard.
 
-# Provident Foundations NetDB Management Studio Application
-
-The Provident Foundations NetDB Management Studio application is a Windows Forms application that provides a GUI 
-interface for creating and managing NetDB databases.  The application allows users to create new databases, add 
-tables, define columns and data types, and perform SQL queries against the database.  It also provides features for 
-importing and exporting data, as well as generating reports based on the data stored in the database.
-
-The UI is modeled on SQL Server Management Studio, and MS Access, with other additions.  
-
-# WARNING #
-This is an ALPHA version, which may have as yet unknown bugs.  Do not trust critical data storasge to the library
-yet until the final release is prepared.
-</div>
+The `NetDb.Management.Studio` Windows Forms application can create/open databases, browse schemas, run SQL, design tables, edit rows, checkpoint and create backups. It does not provide generic data import/export, report generation, or server connections. See the [Studio README](../NetDb.Management.Studio/README.md) for user-facing details.
 
