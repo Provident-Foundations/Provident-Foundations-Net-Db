@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using NetDb.Management.Studio.Controls;
 using NetDb.Management.Studio.TableDesigner;
 using Provident.Foundations.Common;
 using Provident.Foundations.NetDb;
@@ -678,6 +679,7 @@ internal sealed partial class TableDataDialog : Form
     /// </summary>
     private void ApplyRuntimeSettings()
     {
+        _toolbar.Renderer = StudioToolStripRenderer.Instance;
         Color ink = SystemColors.ControlText;
         _refreshButton.Image = Glyph("\uE72C", ink);
         _editButton.Image = Glyph("\uE70F", ink);

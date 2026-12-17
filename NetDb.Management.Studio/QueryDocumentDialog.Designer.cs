@@ -242,7 +242,7 @@ partial class QueryDocumentDialog
         TableMenuCreateTableTemplate.Image = Properties.Resources.AddSnippet;
         TableMenuCreateTableTemplate.Name = "TableMenuCreateTableTemplate";
         TableMenuCreateTableTemplate.Size = new Size(262, 22);
-        TableMenuCreateTableTemplate.Text = "Create New Create Table Template...";
+        TableMenuCreateTableTemplate.Text = "Save SQL as Template...";
         // 
         // TableMenuUseTemplate
         // 

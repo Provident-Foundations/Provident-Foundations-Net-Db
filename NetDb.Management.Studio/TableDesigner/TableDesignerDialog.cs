@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using NetDb.Management.Studio.Controls;
 using Provident.Foundations.NetDb;
 
 namespace NetDb.Management.Studio.TableDesigner;
@@ -287,6 +288,7 @@ internal sealed partial class TableDesignerDialog : Form
     /// </summary>
     private void ApplyRuntimeSettings()
     {
+        _toolbar.Renderer = StudioToolStripRenderer.Instance;
         Color ink = SystemColors.ControlText;
         _saveButton.Image = Glyph("\uE74E", DesignerTheme.Accent);
         _revertButton.Image = Glyph("\uE777", ink);

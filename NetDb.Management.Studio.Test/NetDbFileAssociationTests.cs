@@ -1,0 +1,126 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+using Microsoft.Win32;
+using NetDb.Management.Studio.MainUI;
+using Provident.Foundations.NetDb;
+
+namespace NetDb.Management.Studio.Test;
+
+public sealed class NetDbFileAssociationTests
+{
+    private static void WithClasses(Action<RegistryKey> action)
+    {
+        string path = @"Software\NetDbAssociationTest-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using RegistryKey classes = Registry.CurrentUser.CreateSubKey(path, writable: true);
+            action(classes);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false);
+        }
+    }
+
+    [Fact]
+    public void Registration_CreatesTypeHandlerAndDefaultAndIsIdempotent()
+    {
+        WithClasses(classes =>
+        {
+            const string executable = @"C:\Program Files\NetDb Studio\Studio.exe";
+            Assert.True(NetDbFileAssociation.Register(classes, null, false, executable, null));
+            using RegistryKey extension = classes.OpenSubKey(".netdb")!;
+            using RegistryKey type = classes.OpenSubKey(NetDbFileAssociation.ProgId)!;
+            using RegistryKey openWith = extension.OpenSubKey("OpenWithProgids")!;
+            using RegistryKey command = type.OpenSubKey(@"shell\open\command")!;
+            using RegistryKey icon = type.OpenSubKey("DefaultIcon")!;
+            Assert.Equal(NetDbFileAssociation.ProgId, extension.GetValue(null));
+            Assert.Equal("NetDB file", type.GetValue(null));
+            Assert.Contains(NetDbFileAssociation.ProgId, openWith.GetValueNames());
+            Assert.Equal(RegistryValueKind.None, openWith.GetValueKind(NetDbFileAssociation.ProgId));
+            Assert.Equal("\"C:\\Program Files\\NetDb Studio\\Studio.exe\" \"%1\"", command.GetValue(null));
+            Assert.Equal("\"C:\\Program Files\\NetDb Studio\\Studio.exe\",0", icon.GetValue(null));
+            Assert.False(NetDbFileAssociation.Register(classes, NetDbFileAssociation.ProgId, false, executable, null));
+            Assert.True(NetDbFileAssociation.Register(classes, NetDbFileAssociation.ProgId, false, @"C:\New\Studio.exe", null));
+            Assert.Equal("\"C:\\New\\Studio.exe\" \"%1\"", command.GetValue(null));
+        });
+    }
+
+    [Theory]
+    [InlineData("Other.Database", false)]
+    [InlineData(null, true)]
+    public void Registration_PreservesExistingDefaultOrUserChoice(string? existingDefault, bool hasUserChoice)
+    {
+        WithClasses(classes =>
+        {
+            using RegistryKey extension = classes.CreateSubKey(".netdb");
+            if (existingDefault is not null)
+            {
+                extension.SetValue(null, existingDefault);
+            }
+            Assert.True(NetDbFileAssociation.Register(classes, existingDefault, hasUserChoice, @"C:\Studio.exe", null));
+            Assert.Equal(existingDefault, extension.GetValue(null));
+            using RegistryKey openWith = extension.OpenSubKey("OpenWithProgids")!;
+            Assert.Contains(NetDbFileAssociation.ProgId, openWith.GetValueNames());
+        });
+    }
+
+    [Fact]
+    public void Registration_QuotesDotnetHostAndAssembly()
+    {
+        WithClasses(classes =>
+        {
+            NetDbFileAssociation.Register(classes, null, false, @"C:\Program Files\dotnet\dotnet.exe", @"C:\NetDb Studio\Studio.dll");
+            using RegistryKey command = classes.OpenSubKey(NetDbFileAssociation.ProgId + @"\shell\open\command")!;
+            Assert.Equal("\"C:\\Program Files\\dotnet\\dotnet.exe\" \"C:\\NetDb Studio\\Studio.dll\" \"%1\"", command.GetValue(null));
+        });
+    }
+
+    [Fact]
+    public void StartupOpen_LoadsTheExistingDatabase()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"NetDb startup {Guid.NewGuid():N}.netdb");
+        try
+        {
+            using (var db = new Database(path))
+            {
+                db.Execute("CREATE TABLE StartupTest (Id INT PRIMARY KEY)");
+                db.Checkpoint();
+            }
+            Exception? error = null;
+            var thread = new Thread(() =>
+            {
+                using var main = new MainDialog { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                main.Shown += async (_, _) =>
+                {
+                    try
+                    {
+                        await main.OpenStartupDatabaseAsync(path);
+                        var manager = (DatabaseInstanceManager)typeof(MainDialog).GetField("_dbManager", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(main)!;
+                        Assert.True(manager.IsOpen);
+                        Assert.Equal(path, manager.DatabaseFileName);
+                        Assert.Contains("StartupTest", manager.Database!.TableNames);
+                    }
+                    catch (Exception ex)
+                    {
+                        error = ex;
+                    }
+                    finally
+                    {
+                        main.Close();
+                    }
+                };
+                Application.Run(main);
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            if (error is not null) ExceptionDispatchInfo.Capture(error).Throw();
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(path + ".log");
+        }
+    }
+}

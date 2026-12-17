@@ -26,6 +26,8 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// Occurs when the document's save state changes.
     /// </summary>
     public event EventHandler? DocumentStateChanged;
+    /// <summary>Occurs when a CREATE script is requested for the selected table.</summary>
+    public event EventHandler? ScriptTableRequested;
     #endregion
 
     #region Private Member Declarations
@@ -54,11 +56,6 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// </summary>
     private bool _executing;
 
-    /// <summary>
-    /// The SQL inserted by the Table menu templates.
-    /// </summary>
-    private const string CreateTableTemplate =
-        "CREATE TABLE [TableName] (\r\n    [Id] INT IDENTITY(1, 1) NOT NULL,\r\n    [Name] VARCHAR(100) NULL,\r\n    CONSTRAINT [PK_TableName] PRIMARY KEY ([Id])\r\n);\r\n";
     #endregion
 
     #region Constructor / Dispose Methods
@@ -87,6 +84,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
         _fileName = fileName;
         _startSql = sql;
         InitializeComponent();
+        QueryEditorMenu.Renderer = StudioToolStripRenderer.Instance;
         SqlEditorLineNumbers lineNumbers = new SqlEditorLineNumbers(QueryEditor);
         Splitter.Panel1.Controls.Add(lineNumbers);
         Splitter.Panel1.Controls.SetChildIndex(lineNumbers, 1);
@@ -333,7 +331,16 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <summary>
     /// Displays the query messages.
     /// </summary>
-    public void ShowMessages() => OutputTabs.SelectedTab = OutputTabs.TabPages[OutputTabs.TabPages.Count - 1];
+    public void ShowMessages() => OutputTabs.SelectedTab = MessagePage;
+
+    /// <summary>Inserts SQL at the current selection.</summary>
+    /// <param name="sql">The SQL to insert.</param>
+    public void InsertSql(string sql)
+    {
+        QueryEditor.SelectedText = sql;
+        QueryEditor.Focus();
+        SetDisplayState();
+    }
 
     /// <summary>
     /// Sets the editor state while a query is executing.
@@ -539,7 +546,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleEditMenuReplaceClicked(object? sender, EventArgs e)
     {
-        ShowMessage("Replace", "Replacing text is not available. Use Find to locate text.");
+        using var dialog = new TextReplaceDialog(QueryEditor);
+        dialog.ShowDialog(this);
+        QueryEditor.Focus();
+        SetDisplayState();
     }
 
     /// <summary>
@@ -707,7 +717,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleCreateTableScriptClick(object? sender, EventArgs e)
     {
-        ShowMessage("Create Table Script", "Select a table in the Object Explorer and choose Script CREATE TABLE.");
+        ScriptTableRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -717,9 +727,25 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleCreateTableTemplateClick(object? sender, EventArgs e)
     {
-        QueryEditor.SelectedText = CreateTableTemplate;
-        QueryEditor.Focus();
-        SetDisplayState();
+        string sql = SelectedSql;
+        if (string.IsNullOrWhiteSpace(sql))
+        {
+            ShowMessage("Create Template", "Enter or select SQL to save as a template.");
+            return;
+        }
+        using var dialog = new SaveFileDialog { Filter = "SQL templates (*.sql)|*.sql|All files (*.*)|*.*", DefaultExt = "sql", AddExtension = true, Title = "Save SQL Template" };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+        try
+        {
+            SaveTemplate(dialog.FileName, sql);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("Save Template Failed", ex.Message);
+        }
     }
 
     /// <summary>
@@ -729,8 +755,24 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
     private void HandleUseTemplateClick(object? sender, EventArgs e)
     {
-        HandleCreateTableTemplateClick(sender, e);
+        using var dialog = new OpenFileDialog { Filter = "SQL templates (*.sql)|*.sql|All files (*.*)|*.*", Title = "Open SQL Template" };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+        try
+        {
+            InsertTemplate(dialog.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("Open Template Failed", ex.Message);
+        }
     }
+
+    internal static void SaveTemplate(string path, string sql) => File.WriteAllText(path, sql);
+
+    internal void InsertTemplate(string path) => InsertSql(File.ReadAllText(path));
 
     #endregion
 

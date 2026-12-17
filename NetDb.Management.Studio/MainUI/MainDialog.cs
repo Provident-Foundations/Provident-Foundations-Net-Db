@@ -1,3 +1,4 @@
+using NetDb.Management.Studio.Controls;
 using NetDb.Management.Studio.Properties;
 using NetDb.Management.Studio.TableData;
 using NetDb.Management.Studio.TableDesigner;
@@ -64,6 +65,8 @@ public partial class MainDialog : ProvidentDialogBase
     public MainDialog()
     {
         InitializeComponent();
+        MainMenu.Renderer = StudioToolStripRenderer.Instance;
+        MainToolbar.Renderer = StudioToolStripRenderer.Instance;
         _executeFont = new Font(MainToolbar.Font, FontStyle.Bold);
         ExecuteButton.Font = _executeFont;
         ExecuteButton.Padding = new Padding(6, 2, 6, 2);
@@ -77,7 +80,7 @@ public partial class MainDialog : ProvidentDialogBase
         ParseButton.Text = "Parse";
         ParseButton.Padding = new Padding(4, 2, 4, 2);
         _dbManager = new DatabaseInstanceManager();
-        _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError);
+        _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError, ScriptSelectedTable);
         _designers = new TableDesignerManager(this, () => _dbManager.Database, RefreshExplorer, SetDisplayState, ShowError);
         _tableData = new TableDataManager(this, () => _dbManager.Database, SetDisplayState, ShowError);
         UpdateWorkspace();
@@ -170,7 +173,7 @@ public partial class MainDialog : ProvidentDialogBase
         ObjectExplorer.SelectTopRowsRequested += HandleSelectTopRowsClicked;
         ObjectExplorer.EditRowsRequested += HandleEditRowsClicked;
         ObjectExplorer.DesignTableRequested += HandleDesignTableClicked;
-        ObjectExplorer.ScriptTableRequested += HandleCreateTableScriptClicked;
+        ObjectExplorer.ScriptTableRequested += HandleScriptTableRequested;
         ObjectExplorer.RefreshRequested += HandleRefreshExplorerClicked;
         ObjectExplorer.CloseRequested += HandleFileMenuCloseDbClicked;
     }
@@ -244,7 +247,7 @@ public partial class MainDialog : ProvidentDialogBase
         ObjectExplorer.SelectTopRowsRequested -= HandleSelectTopRowsClicked;
         ObjectExplorer.EditRowsRequested -= HandleEditRowsClicked;
         ObjectExplorer.DesignTableRequested -= HandleDesignTableClicked;
-        ObjectExplorer.ScriptTableRequested -= HandleCreateTableScriptClicked;
+        ObjectExplorer.ScriptTableRequested -= HandleScriptTableRequested;
         ObjectExplorer.RefreshRequested -= HandleRefreshExplorerClicked;
         ObjectExplorer.CloseRequested -= HandleFileMenuCloseDbClicked;
 
@@ -879,7 +882,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// </param>
     private void HandleViewMenuOutputClicked(object? sender, EventArgs e)
     {
-
+        _queries.ActiveQuery?.ShowMessages();
     }
 
     /// <summary>
@@ -893,7 +896,7 @@ public partial class MainDialog : ProvidentDialogBase
     /// </param>
     private void HandleViewMenuErrorListClicked(object? sender, EventArgs e)
     {
-
+        _queries.ActiveQuery?.ShowMessages();
     }
 
 
@@ -1028,6 +1031,47 @@ public partial class MainDialog : ProvidentDialogBase
     /// <param name="sender"></param>
     /// <param name="e"></param>
     private void HandleCreateTableClicked(object? sender, EventArgs e) => _designers.NewTable();
+
+    private void HandleScriptTableRequested(object? sender, Events.TableEventArgs e)
+    {
+        string? script = CreateTableScript(e.Table?.TableName);
+        if (script is not null)
+        {
+            _queries.NewQuery(script);
+        }
+    }
+
+    private void ScriptSelectedTable(QueryDocumentDialog query)
+    {
+        string? script = CreateTableScript(ObjectExplorer.SelectedTable);
+        if (script is not null)
+        {
+            query.InsertSql(script);
+        }
+    }
+
+    private string? CreateTableScript(string? tableName)
+    {
+        if (tableName is null)
+        {
+            ShowError("Create Table Script", "Select a table in the Object Explorer first.");
+            return null;
+        }
+        if (_dbManager?.Database is not { } database)
+        {
+            ShowError("Create Table Script", "Open a database first.");
+            return null;
+        }
+        try
+        {
+            return TableScriptGenerator.Generate(database, tableName);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            ShowError("Create Table Script", ex.Message);
+            return null;
+        }
+    }
 
     /// <summary>
     /// Handles the event when a Design Table item is clicked in the object explorer.
@@ -1388,6 +1432,27 @@ public partial class MainDialog : ProvidentDialogBase
             SetPostLoadState();
             SetState();
         });
+    }
+
+    internal async Task OpenStartupDatabaseAsync(string path)
+    {
+        if (!File.Exists(path))
+        {
+            ShowError(Resources.ApplicationTitle, $"The database file does not exist or cannot be accessed.\n\n{path}");
+            return;
+        }
+
+        SetPreLoadState();
+        try
+        {
+            await PerformOpenDatabaseAsync(path);
+        }
+        catch
+        {
+            SetPostLoadState();
+            SetState();
+            throw;
+        }
     }
 
     /// <summary>

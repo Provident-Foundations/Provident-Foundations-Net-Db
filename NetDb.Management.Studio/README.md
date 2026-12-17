@@ -6,6 +6,8 @@ A Windows Forms application for working with one local NetDb database at a time.
 
 On Windows with the .NET 11 SDK, open `Provident.Foundations.NetDb\Provident.Foundations.NetDb.slnx` in Visual Studio and run the `NetDb.Management.Studio` project. Alternatively, from the repository root, run `dotnet run --project .\NetDb.Management.Studio\NetDb.Management.Studio.csproj`.
 
+At startup Studio registers `.netdb` as an **NetDB file** for the current Windows user, without administrator privileges. It adds Studio to **Open with** and becomes the default only if no association or user choice already exists. Windows may require choosing Studio in **Open with** or Default Apps. Opening a file this way starts Studio with that database; an unavailable file is reported rather than created. Registration errors are shown without preventing Studio from starting. Registration points to the executable used most recently, so moved or removed builds should be started again from their new location.
+
 ## Getting started
 
 1. Use **File > Create New Database** to create a file-backed database or **File > Open Database** to open an existing file.
@@ -16,7 +18,11 @@ On Windows with the .NET 11 SDK, open `Provident.Foundations.NetDb\Provident.Fou
 
 The SQL editor colors keywords, functions, strings, comments, numbers and parameters as you type. Its gutter shows line numbers and highlights the current line number. Use **Ctrl+Plus**, **Ctrl+Minus**, and **Ctrl+0** to adjust or reset the editor zoom. Use **Query > Parse**, the **Parse** toolbar button, or **Ctrl+F5** to check the selected text, or the whole script if nothing is selected. Parse does not execute statements or verify schema names, function binding, or runtime behavior; its result appears on the **Messages** tab.
 
-Use the Object Explorer search box to filter tables and columns by name. Matching objects retain their context-menu actions; clear the search to restore the full tree.
+The main menu and toolbars use subtle gradients based on Windows system colors. In Windows high-contrast mode, they use system rendering instead.
+
+Use the Object Explorer search box to filter tables and columns by name. Matching objects retain their context-menu actions; clear the search to restore the full tree. Select a table and use **Table > Create Table Script** in a query document to insert its CREATE script at the selection, or right-click it and choose **Script CREATE TABLE** to open the script in a new query. Scripts include supported columns, keys, indexes and descriptions; referenced parent tables must already exist when running them.
+
+Use **Edit > Replace** to find and replace text, with case and whole-word options. **Replace All** searches the entire query. **Table > Save SQL as Template** saves the selected SQL, or the whole query if none is selected, as a reusable `.sql` file. **Table > Use Template** opens a template file and inserts it at the editor selection; templates can be stored wherever you choose.
 
 ## Table Designer
 

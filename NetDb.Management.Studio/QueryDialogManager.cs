@@ -23,6 +23,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     private readonly Action _refreshExplorer;
     private readonly Action _updateDisplayState;
     private readonly Action<string, string> _showError;
+    private readonly Action<QueryDocumentDialog> _scriptTable;
     private CancellationTokenSource? _queryCancellation;
     private Task? _executionTask;
     private int _queryNumber;
@@ -30,7 +31,8 @@ internal sealed class QueryDialogManager : DisposableObjectBase
 
     #region Constructor / Dispose Methods
     public QueryDialogManager(MainDialog owner, Func<Database?> getDatabaseFunctionPtr, Action updateWorkspacePtr,
-        Action refreshExplorerPtr, Action updateDisplayStatePtr, Action<string, string> showErrorPtr)
+        Action refreshExplorerPtr, Action updateDisplayStatePtr, Action<string, string> showErrorPtr,
+        Action<QueryDocumentDialog> scriptTablePtr)
     {
         _owner = owner;
         _getDatabase = getDatabaseFunctionPtr;
@@ -38,6 +40,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
         _refreshExplorer = refreshExplorerPtr;
         _updateDisplayState = updateDisplayStatePtr;
         _showError = showErrorPtr;
+        _scriptTable = scriptTablePtr;
     }
     #endregion
 
@@ -60,6 +63,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
         query.ExecuteRequested += HandleExecuteRequested;
         query.CancelRequested += HandleCancelRequested;
         query.DocumentStateChanged += HandleDocumentStateChanged;
+        query.ScriptTableRequested += HandleScriptTableRequested;
         query.Show();
 
     }
@@ -138,6 +142,14 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     private void HandleCancelRequested(object? sender, EventArgs e) => _queryCancellation?.Cancel();
 
     private void HandleDocumentStateChanged(object? sender, EventArgs e) => _updateDisplayState();
+
+    private void HandleScriptTableRequested(object? sender, EventArgs e)
+    {
+        if (sender is QueryDocumentDialog query)
+        {
+            _scriptTable(query);
+        }
+    }
     #endregion
 
     #region Private Methods / Functions
