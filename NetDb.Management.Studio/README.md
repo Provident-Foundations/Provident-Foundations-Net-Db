@@ -26,6 +26,14 @@ Use the Object Explorer search box to filter tables and columns by name. Matchin
 
 Use **Edit > Replace** to find and replace text, with case and whole-word options. **Replace All** searches the entire query. **Table > Save SQL as Template** saves the selected SQL, or the whole query if none is selected, as a reusable `.sql` file. **Table > Use Template** opens a template file and inserts it at the editor selection; templates can be stored wherever you choose.
 
+## Import data
+
+Choose **Database > Import...** while a database is open to start the import wizard. Choose a `.csv`, `.tsv`, `.txt`, or unencrypted `.xlsx` file and review the first five rows. For a workbook, select a worksheet. Use **Import options...** on the source page if the default settings cannot read the file. Map fields to a new or existing table (leave a destination blank to skip a source field), choose whether the first row contains headers and select a comma, tab, or semicolon delimiter. Automatic uses tab for `.tsv` and comma for `.csv` and `.txt`. Changing options reloads the file and returns to mapping for confirmation. The reviewed data is held in memory and imported as a snapshot. Sources are limited to 1,024 fields, 2,000,000 rectangular cells and 32,000,000 UTF-16 characters, including the header.
+
+New-table columns are created as text. For existing tables, values use the same invariant parsing as the table data grid; unmapped columns use their defaults or NULL, and required fields must be supplied. XLSX imports use stored values and cached formula results, not Excel's display formats: dates stored as numbers remain serial numbers. Empty worksheet cells become empty text and absent worksheet rows are skipped. Legacy `.xls`, Access, encrypted or macro-enabled workbooks, and workbook features requiring formatting or formula evaluation are not supported.
+
+The import is one atomic database write. A validation or constraint error before persistence rolls back the operation; cancellation is honored before persistence, and an in-progress commit is allowed to finish. If the commit outcome is uncertain, close and reopen the database and inspect it before retrying.
+
 ## Table Designer
 
 Choose **Database > New Table...** (or right-click in Object Explorer) to design a new table, or right-click a table and choose **Design Table...** to edit an existing one. The designer opens as a document alongside the query editors.

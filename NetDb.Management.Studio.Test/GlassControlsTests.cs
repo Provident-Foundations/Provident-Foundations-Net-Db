@@ -230,21 +230,6 @@ public sealed class GlassControlsTests
     }
 
     [Fact]
-    public void ImportDialog_UsesConfiguredSharedGlassPanel()
-    {
-        RunOnUiThread(() =>
-        {
-            using var dialog = new MainUI.ImportDialog();
-            var panel = Assert.IsType<Provident.Foundations.WinForms.Controls.GlassPanel>(
-                Assert.Single(dialog.Controls.Find("rgGlassButton1", true)));
-            Assert.Equal(Color.FromArgb(56, 189, 248), panel.GradientStart);
-            Assert.Equal(Color.FromArgb(37, 99, 235), panel.GradientEnd);
-            Assert.Equal(22, panel.CornerRadius);
-            Assert.Equal("rgGlassButton1", panel.Text);
-        });
-    }
-
-    [Fact]
     public void Panel_PaintsTinyAndBorderedClientAreas()
     {
         RunOnUiThread(() =>

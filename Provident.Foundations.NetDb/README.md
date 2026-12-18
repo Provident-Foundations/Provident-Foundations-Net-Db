@@ -8,5 +8,5 @@ Individual database writes and multi-statement scripts are atomic. Async operati
 
 For file-backed databases, `SyncToDisk` defaults to true and requests a disk flush for each change-log record. Checkpoint snapshots are flushed before replacement. These measures improve durability but cannot guarantee survival of every OS, filesystem, device, or power failure; keep independent backups of important data. The library supports checkpointing and creating backup snapshots, but does not include a backup-restore wizard.
 
-The `NetDb.Management.Studio` Windows Forms application can create/open databases, browse schemas, run SQL, design tables, edit rows, checkpoint and create backups. It does not provide generic data import/export, report generation, or server connections. See the [Studio README](../NetDb.Management.Studio/README.md) for user-facing details.
+The `NetDb.Management.Studio` Windows Forms application can create/open databases, browse schemas, run SQL, design tables, edit rows, import delimited text and XLSX worksheets, checkpoint and create backups. It does not provide generic data export, report generation, or server connections. See the [Studio README](../NetDb.Management.Studio/README.md) for user-facing details.
 

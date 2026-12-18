@@ -823,14 +823,27 @@ public partial class MainDialog : ProvidentDialogBase
     /// </param>
     private void HandleImportClicked(object? sender, EventArgs e)
     {
+        if (_dbManager?.Database is not { } database)
+        {
+            ShowError("Import Data", "Open a database before importing data.");
+            return;
+        }
+
         SetPreLoadState();
-
-        ImportDialog dialog = new ImportDialog();
-        dialog.ShowDialog();
-        dialog.Dispose();
-
-        SetPostLoadState();
-        SetState();
+        try
+        {
+            using var dialog = new ImportDialog(database);
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                RefreshExplorer();
+                UpdateWorkspace();
+            }
+        }
+        finally
+        {
+            SetPostLoadState();
+            SetState();
+        }
     }
 
     /// <summary>

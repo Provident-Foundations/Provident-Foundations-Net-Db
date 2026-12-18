@@ -6,6 +6,104 @@ namespace NetDb.Management.Studio.Test;
 
 public sealed class MetallicLabelTests
 {
+    [Theory]
+    [InlineData(ContentAlignment.TopLeft, 0, 0)]
+    [InlineData(ContentAlignment.TopCenter, 1, 0)]
+    [InlineData(ContentAlignment.TopRight, 2, 0)]
+    [InlineData(ContentAlignment.MiddleLeft, 0, 1)]
+    [InlineData(ContentAlignment.MiddleCenter, 1, 1)]
+    [InlineData(ContentAlignment.MiddleRight, 2, 1)]
+    [InlineData(ContentAlignment.BottomLeft, 0, 2)]
+    [InlineData(ContentAlignment.BottomCenter, 1, 2)]
+    [InlineData(ContentAlignment.BottomRight, 2, 2)]
+    public void TextAlignPositionsTextInRequestedRegion(ContentAlignment alignment, int column, int row)
+    {
+        RunOnUiThread(() =>
+        {
+            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using var label = new MetallicLabel
+            {
+                Size = new Size(360, 180), Font = font, Text = "Text", BackColor = Color.Navy,
+                TextAlign = alignment, ShadowEnabled = false
+            };
+            using Bitmap bitmap = Render(label);
+            Rectangle bounds = FindTextBounds(bitmap, Color.Navy);
+            Assert.False(bounds.IsEmpty, "Expected visible text.");
+            Assert.Equal(column, (bounds.Left + bounds.Right) * 3 / (2 * bitmap.Width));
+            Assert.Equal(row, (bounds.Top + bounds.Bottom) * 3 / (2 * bitmap.Height));
+        });
+    }
+
+    [Fact]
+    public void TextAlignChangesInvalidateAndRightToLeftMirrorsHorizontalAlignment()
+    {
+        RunOnUiThread(() =>
+        {
+            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using var label = new MetallicLabel
+            {
+                Size = new Size(360, 180), Font = font, Text = "Text", BackColor = Color.Navy,
+                TextAlign = ContentAlignment.MiddleLeft, ShadowEnabled = false
+            };
+            _ = label.Handle;
+            using Bitmap left = Render(label);
+            int invalidations = 0;
+            label.Invalidated += (_, _) => invalidations++;
+            label.TextAlign = ContentAlignment.MiddleRight;
+            Assert.True(invalidations > 0);
+            using Bitmap right = Render(label);
+            Assert.True(FindTextBounds(left, Color.Navy).Left < 100);
+            Assert.True(FindTextBounds(right, Color.Navy).Left > 240);
+            label.RightToLeft = RightToLeft.Yes;
+            using Bitmap mirrored = Render(label);
+            Assert.True(FindTextBounds(mirrored, Color.Navy).Left < 100);
+        });
+    }
+
+    [Fact]
+    public void TextAlignUsesPaddingAndDefaultsToTopLeft()
+    {
+        RunOnUiThread(() =>
+        {
+            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using var label = new MetallicLabel
+            {
+                Size = new Size(360, 180), Font = font, Text = "Text", BackColor = Color.Navy,
+                ShadowEnabled = false
+            };
+            Assert.Equal(ContentAlignment.TopLeft, label.TextAlign);
+            using Bitmap unpadded = Render(label);
+            label.Padding = new Padding(45, 30, 20, 10);
+            using Bitmap padded = Render(label);
+            Rectangle original = FindTextBounds(unpadded, Color.Navy);
+            Rectangle shifted = FindTextBounds(padded, Color.Navy);
+            Assert.InRange(shifted.Left - original.Left, 44, 46);
+            Assert.InRange(shifted.Top - original.Top, 29, 31);
+            label.Padding = new Padding(200, 100, 200, 100);
+            using Bitmap noSpace = Render(label);
+            Assert.True(FindTextBounds(noSpace, Color.Navy).IsEmpty);
+        });
+    }
+
+    [Fact]
+    public void TextAlignWorksWithDirectRenderingForLargeControls()
+    {
+        RunOnUiThread(() =>
+        {
+            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using var label = new TestMetallicLabel
+            {
+                Size = new Size(1500, 1400), Font = font, Text = "Text",
+                TextAlign = ContentAlignment.BottomRight, ShadowEnabled = false
+            };
+            using Bitmap bitmap = RenderText(label, 96);
+            Rectangle bounds = FindTextBounds(bitmap, Color.White);
+            Assert.False(bounds.IsEmpty, "Expected visible text.");
+            Assert.True(bounds.Left > 1300);
+            Assert.True(bounds.Top > 1200);
+        });
+    }
+
     [Fact]
     public void TextRendersWithMultipleMetallicTonesAndChangingForeColorChangesTheFill()
     {
@@ -149,7 +247,7 @@ public sealed class MetallicLabelTests
             using var label = new TestMetallicLabel
             {
                 Size = largeControl ? new Size(1500, 1400) : new Size(420, 180),
-                Font = font, Text = "M", GradientStartColor = Color.White,
+                Font = font, Text = "M", TextAlign = ContentAlignment.MiddleCenter, GradientStartColor = Color.White,
                 GradientMidColor = Color.White, GradientDarkColor = Color.White, GradientEndColor = Color.White
             };
             label.ShadowEnabled = false;
@@ -182,8 +280,8 @@ public sealed class MetallicLabelTests
         RunOnUiThread(() =>
         {
             using var font = new Font("Arial", 50, FontStyle.Bold);
-            using var wide = new TestMetallicLabel { Size = new Size(1200, 160), Font = font, Text = new string('M', 30), ShadowSize = 14 };
-            using var narrow = new TestMetallicLabel { Size = new Size(600, 160), Font = font, Text = wide.Text, ShadowSize = 14 };
+            using var wide = new TestMetallicLabel { Size = new Size(1200, 160), Font = font, Text = new string('M', 30), TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 14 };
+            using var narrow = new TestMetallicLabel { Size = new Size(600, 160), Font = font, Text = wide.Text, TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 14 };
             using Bitmap tiled = RenderText(wide, 96);
             using Bitmap clipped = RenderText(narrow, 96);
             int differences = 0;
@@ -249,7 +347,7 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var label = new TestMetallicLabel { Text = "Test", ShadowSize = 4 };
+            using var label = new TestMetallicLabel { Text = "Test", TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 4 };
             foreach (Size size in new[] { new Size(200, 80), new Size(1500, 1400) })
             {
                 label.Size = size;
@@ -302,6 +400,26 @@ public sealed class MetallicLabelTests
                     if (bitmap.GetPixel(x, y).ToArgb() != Color.Navy.ToArgb()) changed++;
             Assert.True(changed > 100, "The label should paint text over the parent's background.");
         });
+    }
+
+    private static Rectangle FindTextBounds(Bitmap bitmap, Color background)
+    {
+        int left = bitmap.Width;
+        int top = bitmap.Height;
+        int right = -1;
+        int bottom = -1;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetPixel(x, y).ToArgb() == background.ToArgb()) continue;
+                left = Math.Min(left, x);
+                top = Math.Min(top, y);
+                right = Math.Max(right, x);
+                bottom = Math.Max(bottom, y);
+            }
+        }
+        return right < left ? Rectangle.Empty : Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
     }
 
     private static Bitmap Render(Control control)
