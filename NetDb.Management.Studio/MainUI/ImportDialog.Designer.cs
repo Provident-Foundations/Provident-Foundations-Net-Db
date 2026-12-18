@@ -58,7 +58,7 @@ namespace NetDb.Management.Studio.MainUI
             _pathBox = new TextBox();
             _tableName = new TextBox();
             _previewGrid = new DataGridView();
-            _mappingGrid = new DataGridView();
+            _mappingGrid = new Controls.EditGridView();
             _sourceColumn = new DataGridViewTextBoxColumn();
             _destinationColumn = new DataGridViewTextBoxColumn();
             _headerCheck = new CheckBox();
@@ -681,7 +681,7 @@ namespace NetDb.Management.Studio.MainUI
         private TextBox _pathBox;
         private TextBox _tableName;
         private DataGridView _previewGrid;
-        private DataGridView _mappingGrid;
+        private Controls.EditGridView _mappingGrid;
         private DataGridViewTextBoxColumn _sourceColumn;
         private DataGridViewTextBoxColumn _destinationColumn;
         private CheckBox _headerCheck;

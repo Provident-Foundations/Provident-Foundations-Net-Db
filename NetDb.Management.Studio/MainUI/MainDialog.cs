@@ -10,7 +10,7 @@ namespace NetDb.Management.Studio.MainUI;
 
 /// <summary>
 /// Hosts the database explorer and query documents for a single NetDb database.
-/// </summary>
+/// </summary> 
 public partial class MainDialog : ProvidentDialogBase
 {
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
@@ -266,7 +266,7 @@ public partial class MainDialog : ProvidentDialogBase
     }
 
     /// <summary>
-    /// Sets the display state for the dialog. This method is called to update the enabled/disabled state of controls based on the current state of the database and execution status.
+    /// Sets the display state for the dialog. This method is called to update the visibility and enabled/disabled state of controls based on the current state of the database and execution status. Menu items and toolbar buttons that work with the database are hidden while it is closed.
     /// </summary>
     protected override void SetDisplayState()
     {
@@ -277,30 +277,54 @@ public partial class MainDialog : ProvidentDialogBase
         bool hasDocuments = _queries.HasDocuments;
         bool dirty = _queries.HasUnsavedQueries;
 
+        // File Menu: items that work with the database are only visible while one is open.
+        FileMenuCloseDb.Visible = databaseIsOpen;
+        FileMenuCheckpoint.Visible = databaseIsOpen;
+        FileMenuReload.Visible = databaseIsOpen;
+        FileMenuDbDiv.Visible = databaseIsOpen;
+        FileMenuNewQuery.Visible = databaseIsOpen;
+        NewQueryButton.Enabled = databaseIsOpen;
+        FileMenuOpenQueryFile.Visible = databaseIsOpen;
+        FileMenuDbIoDiv.Visible = databaseIsOpen;
+        FileMenuQueryIoDiv.Visible = true;
+        FileMenuSaveQuery.Visible = databaseIsOpen;
+        FileMenuSaveQueryAs.Visible = databaseIsOpen;
+        FileMenuSaveAll.Visible = databaseIsOpen;
+
+        // Toolbar: only the create and open buttons are visible while no database is open.
+        CheckpointButton.Visible = databaseIsOpen;
+        ReloadDbButton.Visible = databaseIsOpen;
+        ToolDbDiv.Visible = databaseIsOpen;
+        NewQueryButton.Visible = databaseIsOpen;
+        ToolQueryDiv.Visible = databaseIsOpen;
+        ExecuteButton.Visible = databaseIsOpen;
+        ToolExecuteDiv.Visible = databaseIsOpen;
+        ParseButton.Visible = databaseIsOpen;
+        ToolStripParseDivider.Visible = databaseIsOpen;
+        SaveButton.Visible = databaseIsOpen;
+        SaveAllButton.Visible = databaseIsOpen;
+        ToolLastDiv.Visible = databaseIsOpen;
+
         ExplorerPanel.Visible = _explorerVisible;
         ExplorerSplitter.Visible = _explorerVisible;
-        ViewMenu.Visible = true;
+        ViewMenu.Visible = databaseIsOpen;
+        ViewMenuObjectExplorer.Visible = databaseIsOpen;
         ViewMenuObjectExplorer.Checked = _explorerVisible;
+        ViewMenuObjectExplorerDetails.Visible = databaseIsOpen;
         ViewMenuObjectExplorerDetails.Enabled = databaseIsOpen;
-        ViewMenuDiv.Visible = true;
-        ViewMenuOutput.Visible = true;
-        ViewMenuErrorList.Visible = true;
+        ViewMenuDiv.Visible = databaseIsOpen;
+        ViewMenuOutput.Visible = databaseIsOpen;
+        ViewMenuErrorList.Visible = databaseIsOpen;
         ViewMenuOutput.Enabled = hasQuery;
         ViewMenuErrorList.Enabled = _queries.ActiveQuery?.HasError == true;
         DatabaseMenu.Visible = databaseIsOpen;
         DatabaseMenu.Enabled = available;
 
-        FileMenuCloseDb.Visible = FileMenuCheckpoint.Visible = FileMenuReload.Visible = true;
-        FileMenuDbIoDiv.Visible = FileMenuQueryIoDiv.Visible = true;
-        FileMenuNewQuery.Visible = FileMenuOpenQueryFile.Visible = true;
-        FileMenuSaveQuery.Visible = FileMenuSaveQueryAs.Visible = FileMenuSaveAll.Visible = true;
         FileMenuCreateNewDb.Enabled = FileMenuOpenDb.Enabled = !executing;
         CreateNewDbButton.Enabled = OpenDbButton.Enabled = !executing;
         FileMenuCloseDb.Enabled = available;
         FileMenuCheckpoint.Enabled = CheckpointButton.Enabled = available && _dbManager?.DatabaseFileName is not null;
         FileMenuReload.Enabled = ReloadDbButton.Enabled = available && _dbManager?.DatabaseFileName is not null;
-        FileMenuNewQuery.Enabled = NewQueryButton.Enabled = available;
-        FileMenuOpenQueryFile.Enabled = available;
         UpdateRecentMenuState(available, executing);
         FileMenuSaveQuery.Enabled = FileMenuSaveQueryAs.Enabled = SaveButton.Enabled = hasQuery && !executing;
         FileMenuSaveAll.Enabled = SaveAllButton.Enabled = dirty && !executing;
@@ -479,6 +503,11 @@ public partial class MainDialog : ProvidentDialogBase
                     SetPreLoadState();
                     // Fire and forget async method.
                     PerformNewDbCreationAsync(fileName);
+                }
+                else
+                {
+                    SetPostLoadState();
+                    SetState();
                 }
             }
             else
@@ -1079,7 +1108,20 @@ public partial class MainDialog : ProvidentDialogBase
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void HandleCreateTableClicked(object? sender, EventArgs e) => _designers.NewTable();
+    private void HandleCreateTableClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        ExplorerPanel.BringToFront();
+        ExplorerSplitter.BringToFront();
+
+        _designers.NewTable();
+
+        ExplorerPanel.BringToFront();
+        ExplorerSplitter.BringToFront();
+        SetPostLoadState();
+        SetState();
+    }
 
     private void HandleScriptTableRequested(object? sender, Events.TableEventArgs e)
     {

@@ -170,10 +170,23 @@ internal static class DelimitedImportService
             {
                 (ImportMapping mapping, DataColumn column) = mapped[i];
                 string text = row[mapping.SourceIndex];
-                if (!CellValueText.TryParse(column.DataType, text, out object? value, out string? error))
+                object? value = null;
+                string? error = null;
+                // An imported NULL (any case) is a database NULL for every column type.
+                bool isNull = text.Trim().Equals("NULL", StringComparison.OrdinalIgnoreCase);
+                if (!isNull && !CellValueText.TryParse(column.DataType, text, out value, out error))
                     throw new FormatException($"Record {recordNumber}, column '{headers[mapping.SourceIndex]}': {error}");
                 if (value is null && !column.AllowDBNull)
-                    throw new FormatException($"Record {recordNumber}, column '{headers[mapping.SourceIndex]}' cannot be NULL.");
+                {
+                    if (column.DefaultValue is not null)
+                    {
+                        value = column.DefaultValue;
+                    }
+                    else
+                    {
+                        throw new FormatException($"Record {recordNumber}, column '{headers[mapping.SourceIndex]}' cannot be NULL.");
+                    }
+                }
                 if (value is string s && column.MaxLength >= 0 && s.Length > column.MaxLength)
                     throw new FormatException($"Record {recordNumber}, column '{headers[mapping.SourceIndex]}' exceeds the maximum length {column.MaxLength}.");
                 parameters.Add("v" + i, value);
@@ -218,9 +231,7 @@ internal sealed class DelimitedSource : IDisposable
             RecordNumber = 1;
             if (hasHeaders)
             {
-                var unique = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                if (first.Any(h => string.IsNullOrWhiteSpace(h) || !unique.Add(h)))
-                    throw new FormatException("Header names must be nonempty and unique (ignoring case).");
+                ValidateHeaders(first);
                 Headers = first;
             }
             else
@@ -234,6 +245,22 @@ internal sealed class DelimitedSource : IDisposable
         {
             reader.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>Requires every field to have a nonempty header name, unique ignoring case.</summary>
+    internal static void ValidateHeaders(IReadOnlyList<string> headers)
+    {
+        if (headers.Count == 0)
+            throw new FormatException("The file has no field headers. Add a header row or clear the 'first row contains headers' option.");
+        var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < headers.Count; i++)
+        {
+            string name = headers[i];
+            if (string.IsNullOrWhiteSpace(name))
+                throw new FormatException($"Field header {i + 1} is missing. Every column needs a header name; add the name or clear the 'first row contains headers' option.");
+            if (!seen.TryAdd(name, i))
+                throw new FormatException($"Field header '{name}' in column {i + 1} duplicates column {seen[name] + 1} (names are compared ignoring case).");
         }
     }
 

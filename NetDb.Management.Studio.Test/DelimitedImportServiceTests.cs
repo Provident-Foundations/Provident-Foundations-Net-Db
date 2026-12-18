@@ -61,6 +61,17 @@ public sealed class DelimitedImportServiceTests
         Assert.Throws<FormatException>(() => DelimitedImportService.ReadRows(file.Path, true).ToArray());
     }
 
+    [Theory]
+    [InlineData("A,,C\n1,2,3", "Field header 2 is missing")]
+    [InlineData("A,B,\n1,2,3", "Field header 3 is missing")]
+    [InlineData("A,B,a\n1,2,3", "Field header 'a' in column 3 duplicates column 1")]
+    public void MissingOrDuplicateHeaders_ReportTheColumn(string text, string expected)
+    {
+        using var file = new InputFile(text, ".txt");
+        var ex = Assert.Throws<FormatException>(() => new DelimitedSource(file.Path, true, CancellationToken.None));
+        Assert.Contains(expected, ex.Message);
+    }
+
     [Fact]
     public async Task Create_ImportsTypedValues()
     {

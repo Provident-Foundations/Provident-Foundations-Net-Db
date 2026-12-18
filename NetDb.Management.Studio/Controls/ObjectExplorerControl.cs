@@ -109,44 +109,50 @@ namespace NetDb.Management.Studio.Controls
         /// <summary>Rebuilds the tree while preserving selection and expanded nodes where possible.</summary>
         public void RefreshDatabaseTree()
         {
+            bool firstLoad = DatabaseTreeControl.Nodes.Count == 0;
+            var expanded = new List<string[]>();
+            foreach (TreeNode node in DatabaseTreeControl.Nodes)
+                SaveExpanded(node, expanded);
+            string[]? selected = DatabaseTreeControl.SelectedNode is TreeNode selectedNode ? GetPath(selectedNode) : null;
+            HashSet<string> knownTables = CollectTableNames(_unfilteredNodes);
+
             DatabaseTreeControl.SetDbContent(_database);
             _unfilteredNodes = DatabaseTreeControl.Nodes.Cast<TreeNode>().ToArray();
             ApplySearch();
 
-            //if (_database is null)
-            //{
-            //    DatabaseTreeControl.Nodes.Clear();
-            //    return;
-            //}
+            DatabaseTreeControl.BeginUpdate();
+            try
+            {
+                if (firstLoad)
+                {
+                    foreach (TreeNode root in DatabaseTreeControl.Nodes)
+                    {
+                        root.Expand();
+                        foreach (TreeNode child in root.Nodes)
+                            child.Expand();
+                    }
+                }
+                else
+                {
+                    foreach (string[] path in expanded)
+                        FindNode(path)?.Expand();
+                    if (selected is not null && FindNode(selected) is TreeNode previous)
+                        DatabaseTreeControl.SelectedNode = previous;
+                }
+            }
+            finally
+            {
+                DatabaseTreeControl.EndUpdate();
+            }
 
-            //var expanded = new List<string[]>();
-            //foreach (TreeNode node in DatabaseTreeControl.Nodes)
-            //    SaveExpanded(node, expanded);
-            //string[]? selected = DatabaseTreeControl.SelectedNode is TreeNode selectedNode ? GetPath(selectedNode) : null;
-            //bool firstLoad = DatabaseTreeControl.Nodes.Count == 0;
-            //TreeNode root = ExplorerTreeBuilder.Build(_database);
-            //DatabaseTreeControl.BeginUpdate();
-            //try
-            //{
-            //    DatabaseTreeControl.Nodes.Clear();
-            //    DatabaseTreeControl.Nodes.Add(root);
-            //    if (firstLoad)
-            //    {
-            //        root.Expand();
-            //        root.Nodes[0].Expand();
-            //    }
-            //    else
-            //    {
-            //        foreach (string[] path in expanded)
-            //            FindNode(path)?.Expand();
-            //    }
-            //    if (selected is not null)
-            //        DatabaseTreeControl.SelectedNode = FindNode(selected);
-            //}
-            //finally
-            //{
-            //    DatabaseTreeControl.EndUpdate();
-            //}
+            if (!firstLoad && FindAddedTable(knownTables) is TreeNode added)
+            {
+                for (TreeNode? parent = added.Parent; parent is not null; parent = parent.Parent)
+                    parent.Expand();
+                DatabaseTreeControl.SelectedNode = added;
+                added.EnsureVisible();
+                DatabaseTreeControl.Focus();
+            }
         }
         #endregion
 
@@ -259,6 +265,42 @@ namespace NetDb.Management.Studio.Controls
                 paths.Add(GetPath(node));
             foreach (TreeNode child in node.Nodes)
                 SaveExpanded(child, paths);
+        }
+
+        private static HashSet<string> CollectTableNames(IEnumerable<TreeNode> nodes)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (TreeNode node in nodes)
+            {
+                if (node.Tag is System.Data.DataTable)
+                    names.Add(node.Name);
+                else
+                    names.UnionWith(CollectTableNames(node.Nodes.Cast<TreeNode>()));
+            }
+            return names;
+        }
+
+        private TreeNode? FindAddedTable(HashSet<string> knownTables)
+        {
+            TreeNode? added = null;
+            void Visit(IEnumerable<TreeNode> nodes)
+            {
+                foreach (TreeNode node in nodes)
+                {
+                    if (node.Tag is System.Data.DataTable)
+                    {
+                        if (!knownTables.Contains(node.Name))
+                            added = node;
+                    }
+                    else
+                    {
+                        Visit(node.Nodes.Cast<TreeNode>());
+                    }
+                }
+            }
+
+            Visit(DatabaseTreeControl.Nodes.Cast<TreeNode>());
+            return added;
         }
 
         private TreeNode? FindNode(string[] path)

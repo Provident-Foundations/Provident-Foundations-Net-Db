@@ -32,7 +32,7 @@ partial class TableDataDialog
     {
         components = new System.ComponentModel.Container();
         _tips = new ToolTip(components) { ShowAlways = true };
-        _grid = new DataGridView();
+        _grid = new Controls.EditGridView();
         _infoBar = new Label();
         _toolbar = new ToolStrip();
         _refreshButton = new ToolStripButton();
@@ -331,7 +331,7 @@ partial class TableDataDialog
     #endregion
 
     private ToolTip _tips;
-    private DataGridView _grid;
+    private Controls.EditGridView _grid;
     private Label _infoBar;
     private ToolStrip _toolbar;
     private ToolStripButton _refreshButton;

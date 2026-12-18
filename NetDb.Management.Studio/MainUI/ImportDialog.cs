@@ -356,8 +356,7 @@ public partial class ImportDialog : ProvidentDialogBase
         if (width == 0) throw new FormatException("The worksheet has no fields.");
         string[] namesFromWorkbook = headers ? rows[0].Concat(Enumerable.Repeat(string.Empty, width - rows[0].Length)).ToArray()
             : Enumerable.Range(1, width).Select(i => "Column" + i).ToArray();
-        if (namesFromWorkbook.Any(string.IsNullOrWhiteSpace) || namesFromWorkbook.Distinct(StringComparer.OrdinalIgnoreCase).Count() != namesFromWorkbook.Length)
-            throw new FormatException("Header names must be nonempty and unique (ignoring case).");
+        DelimitedSource.ValidateHeaders(namesFromWorkbook);
         string[][] workbookRows = rows.Skip(headers ? 1 : 0)
             .Select(r => r.Concat(Enumerable.Repeat(string.Empty, width - r.Length)).ToArray()).ToArray();
         return new ImportData(namesFromWorkbook, workbookRows);

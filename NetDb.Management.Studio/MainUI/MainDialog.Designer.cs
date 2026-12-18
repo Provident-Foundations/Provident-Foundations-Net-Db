@@ -21,6 +21,12 @@ partial class MainDialog
         FileMenuSaveAll = new ToolStripMenuItem();
         FileMenuQueryIoDiv = new ToolStripSeparator();
         FileMenuExit = new ToolStripMenuItem();
+        ViewMenu = new ToolStripMenuItem();
+        ViewMenuObjectExplorer = new ToolStripMenuItem();
+        ViewMenuObjectExplorerDetails = new ToolStripMenuItem();
+        ViewMenuDiv = new ToolStripSeparator();
+        ViewMenuErrorList = new ToolStripMenuItem();
+        ViewMenuOutput = new ToolStripMenuItem();
         DatabaseMenu = new ToolStripMenuItem();
         DatabaseMenuNewTable = new ToolStripMenuItem();
         DatabaseMenuDesignTable = new ToolStripMenuItem();
@@ -31,12 +37,9 @@ partial class MainDialog
         DatabaseMenuOpsDiv = new ToolStripSeparator();
         DatabaseMenuLastCheckpointError = new ToolStripMenuItem();
         DatabaseMenuBackup = new ToolStripMenuItem();
-        ViewMenu = new ToolStripMenuItem();
-        ViewMenuObjectExplorer = new ToolStripMenuItem();
-        ViewMenuObjectExplorerDetails = new ToolStripMenuItem();
-        ViewMenuDiv = new ToolStripSeparator();
-        ViewMenuErrorList = new ToolStripMenuItem();
-        ViewMenuOutput = new ToolStripMenuItem();
+        DatabaseMenuImpExpDivider = new ToolStripSeparator();
+        DatabaseMenuImport = new ToolStripMenuItem();
+        DatabaseMenuExport = new ToolStripMenuItem();
         WindowMenu = new ToolStripMenuItem();
         WindowMenuCascade = new ToolStripMenuItem();
         WindowMenuTileHorizontal = new ToolStripMenuItem();
@@ -68,9 +71,6 @@ partial class MainDialog
         ExplorerPanel = new Panel();
         ObjectExplorer = new NetDb.Management.Studio.Controls.ObjectExplorerControl();
         ExplorerSplitter = new Splitter();
-        DatabaseMenuImpExpDivider = new ToolStripSeparator();
-        DatabaseMenuImport = new ToolStripMenuItem();
-        DatabaseMenuExport = new ToolStripMenuItem();
         MainMenu.SuspendLayout();
         MainToolbar.SuspendLayout();
         MainStatus.SuspendLayout();
@@ -197,6 +197,53 @@ partial class MainDialog
         FileMenuExit.Size = new Size(195, 22);
         FileMenuExit.Text = "E&xit";
         // 
+        // ViewMenu
+        // 
+        ViewMenu.DropDownItems.AddRange(new ToolStripItem[] { ViewMenuObjectExplorer, ViewMenuObjectExplorerDetails, ViewMenuDiv, ViewMenuErrorList, ViewMenuOutput });
+        ViewMenu.Name = "ViewMenu";
+        ViewMenu.Size = new Size(44, 20);
+        ViewMenu.Text = "&View";
+        // 
+        // ViewMenuObjectExplorer
+        // 
+        ViewMenuObjectExplorer.Image = Properties.Resources.ObjectLifetimeView;
+        ViewMenuObjectExplorer.Name = "ViewMenuObjectExplorer";
+        ViewMenuObjectExplorer.ShortcutKeys = Keys.F8;
+        ViewMenuObjectExplorer.Size = new Size(212, 22);
+        ViewMenuObjectExplorer.Text = "&Object Explorer";
+        // 
+        // ViewMenuObjectExplorerDetails
+        // 
+        ViewMenuObjectExplorerDetails.Image = Properties.Resources.PropertyShortcut;
+        ViewMenuObjectExplorerDetails.Name = "ViewMenuObjectExplorerDetails";
+        ViewMenuObjectExplorerDetails.ShortcutKeys = Keys.F7;
+        ViewMenuObjectExplorerDetails.Size = new Size(212, 22);
+        ViewMenuObjectExplorerDetails.Text = "Object Explorer &Details";
+        // 
+        // ViewMenuDiv
+        // 
+        ViewMenuDiv.Name = "ViewMenuDiv";
+        ViewMenuDiv.Size = new Size(209, 6);
+        ViewMenuDiv.Visible = false;
+        // 
+        // ViewMenuErrorList
+        // 
+        ViewMenuErrorList.Image = Properties.Resources.ContractError;
+        ViewMenuErrorList.Name = "ViewMenuErrorList";
+        ViewMenuErrorList.ShortcutKeys = Keys.Control | Keys.E;
+        ViewMenuErrorList.Size = new Size(212, 22);
+        ViewMenuErrorList.Text = "&Error List";
+        ViewMenuErrorList.Visible = false;
+        // 
+        // ViewMenuOutput
+        // 
+        ViewMenuOutput.Image = Properties.Resources.Output;
+        ViewMenuOutput.Name = "ViewMenuOutput";
+        ViewMenuOutput.ShortcutKeys = Keys.Control | Keys.Alt | Keys.O;
+        ViewMenuOutput.Size = new Size(212, 22);
+        ViewMenuOutput.Text = "O&utput";
+        ViewMenuOutput.Visible = false;
+        // 
         // DatabaseMenu
         // 
         DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuNewTable, DatabaseMenuDesignTable, DatabaseMenuEditRows, DatabaseMenuCreateTableScript, DatabaseMenuTableDiv, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup, DatabaseMenuImpExpDivider, DatabaseMenuImport, DatabaseMenuExport });
@@ -260,52 +307,22 @@ partial class MainDialog
         DatabaseMenuBackup.Size = new Size(187, 22);
         DatabaseMenuBackup.Text = "&Backup...";
         // 
-        // ViewMenu
+        // DatabaseMenuImpExpDivider
         // 
-        ViewMenu.DropDownItems.AddRange(new ToolStripItem[] { ViewMenuObjectExplorer, ViewMenuObjectExplorerDetails, ViewMenuDiv, ViewMenuErrorList, ViewMenuOutput });
-        ViewMenu.Name = "ViewMenu";
-        ViewMenu.Size = new Size(44, 20);
-        ViewMenu.Text = "&View";
+        DatabaseMenuImpExpDivider.Name = "DatabaseMenuImpExpDivider";
+        DatabaseMenuImpExpDivider.Size = new Size(184, 6);
         // 
-        // ViewMenuObjectExplorer
+        // DatabaseMenuImport
         // 
-        ViewMenuObjectExplorer.Image = Properties.Resources.ObjectLifetimeView;
-        ViewMenuObjectExplorer.Name = "ViewMenuObjectExplorer";
-        ViewMenuObjectExplorer.ShortcutKeys = Keys.F8;
-        ViewMenuObjectExplorer.Size = new Size(212, 22);
-        ViewMenuObjectExplorer.Text = "&Object Explorer";
+        DatabaseMenuImport.Name = "DatabaseMenuImport";
+        DatabaseMenuImport.Size = new Size(187, 22);
+        DatabaseMenuImport.Text = "&Import...";
         // 
-        // ViewMenuObjectExplorerDetails
+        // DatabaseMenuExport
         // 
-        ViewMenuObjectExplorerDetails.Image = Properties.Resources.PropertyShortcut;
-        ViewMenuObjectExplorerDetails.Name = "ViewMenuObjectExplorerDetails";
-        ViewMenuObjectExplorerDetails.ShortcutKeys = Keys.F7;
-        ViewMenuObjectExplorerDetails.Size = new Size(212, 22);
-        ViewMenuObjectExplorerDetails.Text = "Object Explorer &Details";
-        // 
-        // ViewMenuDiv
-        // 
-        ViewMenuDiv.Name = "ViewMenuDiv";
-        ViewMenuDiv.Size = new Size(209, 6);
-        ViewMenuDiv.Visible = false;
-        // 
-        // ViewMenuErrorList
-        // 
-        ViewMenuErrorList.Image = Properties.Resources.ContractError;
-        ViewMenuErrorList.Name = "ViewMenuErrorList";
-        ViewMenuErrorList.ShortcutKeys = Keys.Control | Keys.E;
-        ViewMenuErrorList.Size = new Size(212, 22);
-        ViewMenuErrorList.Text = "&Error List";
-        ViewMenuErrorList.Visible = false;
-        // 
-        // ViewMenuOutput
-        // 
-        ViewMenuOutput.Image = Properties.Resources.Output;
-        ViewMenuOutput.Name = "ViewMenuOutput";
-        ViewMenuOutput.ShortcutKeys = Keys.Control | Keys.Alt | Keys.O;
-        ViewMenuOutput.Size = new Size(212, 22);
-        ViewMenuOutput.Text = "O&utput";
-        ViewMenuOutput.Visible = false;
+        DatabaseMenuExport.Name = "DatabaseMenuExport";
+        DatabaseMenuExport.Size = new Size(187, 22);
+        DatabaseMenuExport.Text = "E&xport...";
         // 
         // WindowMenu
         // 
@@ -318,32 +335,32 @@ partial class MainDialog
         // 
         WindowMenuCascade.Image = Properties.Resources.CascadingDropDown;
         WindowMenuCascade.Name = "WindowMenuCascade";
-        WindowMenuCascade.Size = new Size(180, 22);
+        WindowMenuCascade.Size = new Size(172, 22);
         WindowMenuCascade.Text = "&Cascade";
         // 
         // WindowMenuTileHorizontal
         // 
         WindowMenuTileHorizontal.Name = "WindowMenuTileHorizontal";
-        WindowMenuTileHorizontal.Size = new Size(180, 22);
+        WindowMenuTileHorizontal.Size = new Size(172, 22);
         WindowMenuTileHorizontal.Text = "&Tile Horizontal";
         // 
         // WindowMenuTileVertical
         // 
         WindowMenuTileVertical.Name = "WindowMenuTileVertical";
-        WindowMenuTileVertical.Size = new Size(180, 22);
+        WindowMenuTileVertical.Size = new Size(172, 22);
         WindowMenuTileVertical.Text = "Tile &Vertical";
         // 
         // WindowMenuDiv
         // 
         WindowMenuDiv.Name = "WindowMenuDiv";
-        WindowMenuDiv.Size = new Size(177, 6);
+        WindowMenuDiv.Size = new Size(169, 6);
         // 
         // WindowMenuCloseAll
         // 
         WindowMenuCloseAll.Enabled = false;
         WindowMenuCloseAll.Image = Properties.Resources.CloseDocumentGroup;
         WindowMenuCloseAll.Name = "WindowMenuCloseAll";
-        WindowMenuCloseAll.Size = new Size(180, 22);
+        WindowMenuCloseAll.Size = new Size(172, 22);
         WindowMenuCloseAll.Text = "Close All Windows";
         // 
         // HelpMenu
@@ -546,23 +563,6 @@ partial class MainDialog
         ExplorerSplitter.Size = new Size(5, 681);
         ExplorerSplitter.TabIndex = 7;
         ExplorerSplitter.TabStop = false;
-        // 
-        // DatabaseMenuImpExpDivider
-        // 
-        DatabaseMenuImpExpDivider.Name = "DatabaseMenuImpExpDivider";
-        DatabaseMenuImpExpDivider.Size = new Size(184, 6);
-        // 
-        // DatabaseMenuImport
-        // 
-        DatabaseMenuImport.Name = "DatabaseMenuImport";
-        DatabaseMenuImport.Size = new Size(187, 22);
-        DatabaseMenuImport.Text = "&Import...";
-        // 
-        // DatabaseMenuExport
-        // 
-        DatabaseMenuExport.Name = "DatabaseMenuExport";
-        DatabaseMenuExport.Size = new Size(187, 22);
-        DatabaseMenuExport.Text = "E&xport...";
         // 
         // MainDialog
         // 

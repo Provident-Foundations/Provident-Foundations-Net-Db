@@ -103,6 +103,7 @@ internal sealed class TableDesignerManager
     private void Open(Database database, TableDesign design)
     {
         var designer = new TableDesignerDialog(database, design, _refreshExplorer) { MdiParent = _owner };
+        designer.WindowState = FormWindowState.Maximized;
         designer.Show();
         _updateDisplayState();
         designer.Activate();

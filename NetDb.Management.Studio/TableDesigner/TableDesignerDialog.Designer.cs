@@ -42,7 +42,7 @@ partial class TableDesignerDialog
         _infoBar = new Label();
         _tabs = new TabControl();
         _columnsPage = new TabPage();
-        _grid = new DataGridView();
+        _grid = new EditGridView();
         _colMarker = new DataGridViewTextBoxColumn();
         _colName = new DataGridViewTextBoxColumn();
         _colType = new DataGridViewComboBoxColumn();
@@ -89,7 +89,7 @@ partial class TableDesignerDialog
         _pkColumnsLabel = new Label();
         _relationsPage = new TabPage();
         _relationEditor = new Panel();
-        _mapGrid = new DataGridView();
+        _mapGrid = new EditGridView();
         _mapOwnColumn = new DataGridViewComboBoxColumn();
         _mapParentColumn = new DataGridViewComboBoxColumn();
         _pairButtons = new FlowLayoutPanel();
@@ -594,7 +594,7 @@ partial class TableDesignerDialog
         _keysPage.Location = new Point(4, 26);
         _keysPage.Name = "_keysPage";
         _keysPage.Padding = new Padding(10);
-        _keysPage.Size = new Size(192, 70);
+        _keysPage.Size = new Size(972, 492);
         _keysPage.TabIndex = 1;
         _keysPage.Text = "Indexes && Keys";
         // 
@@ -610,7 +610,7 @@ partial class TableDesignerDialog
         _indexEditor.Dock = DockStyle.Fill;
         _indexEditor.Location = new Point(270, 102);
         _indexEditor.Name = "_indexEditor";
-        _indexEditor.Size = new Size(0, 0);
+        _indexEditor.Size = new Size(692, 380);
         _indexEditor.TabIndex = 0;
         // 
         // _indexColumns
@@ -622,7 +622,7 @@ partial class TableDesignerDialog
         _indexColumns.IntegralHeight = false;
         _indexColumns.Location = new Point(0, 148);
         _indexColumns.Name = "_indexColumns";
-        _indexColumns.Size = new Size(0, 0);
+        _indexColumns.Size = new Size(692, 204);
         _indexColumns.TabIndex = 0;
         _indexColumns.ItemCheck += HandleIndexColumnCheck;
         // 
@@ -631,9 +631,9 @@ partial class TableDesignerDialog
         _indexOrderLabel.AutoEllipsis = true;
         _indexOrderLabel.Dock = DockStyle.Bottom;
         _indexOrderLabel.ForeColor = SystemColors.GrayText;
-        _indexOrderLabel.Location = new Point(0, -28);
+        _indexOrderLabel.Location = new Point(0, 352);
         _indexOrderLabel.Name = "_indexOrderLabel";
-        _indexOrderLabel.Size = new Size(0, 28);
+        _indexOrderLabel.Size = new Size(692, 28);
         _indexOrderLabel.TabIndex = 1;
         _indexOrderLabel.TextAlign = ContentAlignment.MiddleLeft;
         // 
@@ -643,7 +643,7 @@ partial class TableDesignerDialog
         _indexColumnsLabel.ForeColor = SystemColors.GrayText;
         _indexColumnsLabel.Location = new Point(0, 122);
         _indexColumnsLabel.Name = "_indexColumnsLabel";
-        _indexColumnsLabel.Size = new Size(0, 26);
+        _indexColumnsLabel.Size = new Size(692, 26);
         _indexColumnsLabel.TabIndex = 2;
         _indexColumnsLabel.Text = "Columns - check them in the order the index should use them";
         _indexColumnsLabel.TextAlign = ContentAlignment.BottomLeft;
@@ -654,7 +654,7 @@ partial class TableDesignerDialog
         _indexUniqueBox.Dock = DockStyle.Top;
         _indexUniqueBox.Location = new Point(0, 92);
         _indexUniqueBox.Name = "_indexUniqueBox";
-        _indexUniqueBox.Size = new Size(0, 30);
+        _indexUniqueBox.Size = new Size(692, 30);
         _indexUniqueBox.TabIndex = 3;
         _indexUniqueBox.Text = "Unique - no two rows may have the same values";
         _indexUniqueBox.CheckedChanged += HandleIndexUniqueChanged;
@@ -666,7 +666,7 @@ partial class TableDesignerDialog
         _indexNameBox.Location = new Point(0, 64);
         _indexNameBox.MaxLength = 128;
         _indexNameBox.Name = "_indexNameBox";
-        _indexNameBox.Size = new Size(0, 28);
+        _indexNameBox.Size = new Size(692, 28);
         _indexNameBox.TabIndex = 4;
         _indexNameBox.VisualStylesMode = VisualStylesMode.Latest;
         _indexNameBox.TextChanged += HandleIndexNameChanged;
@@ -677,7 +677,7 @@ partial class TableDesignerDialog
         _indexNameLabel.ForeColor = SystemColors.GrayText;
         _indexNameLabel.Location = new Point(0, 40);
         _indexNameLabel.Name = "_indexNameLabel";
-        _indexNameLabel.Size = new Size(0, 24);
+        _indexNameLabel.Size = new Size(692, 24);
         _indexNameLabel.TabIndex = 5;
         _indexNameLabel.Text = "Name";
         _indexNameLabel.TextAlign = ContentAlignment.BottomLeft;
@@ -688,7 +688,7 @@ partial class TableDesignerDialog
         _indexEmpty.ForeColor = SystemColors.GrayText;
         _indexEmpty.Location = new Point(0, 0);
         _indexEmpty.Name = "_indexEmpty";
-        _indexEmpty.Size = new Size(0, 40);
+        _indexEmpty.Size = new Size(692, 40);
         _indexEmpty.TabIndex = 6;
         _indexEmpty.Text = "This table has no indexes. Click Add Index to make one.";
         _indexEmpty.TextAlign = ContentAlignment.MiddleLeft;
@@ -702,7 +702,7 @@ partial class TableDesignerDialog
         _indexLeft.Location = new Point(10, 102);
         _indexLeft.Name = "_indexLeft";
         _indexLeft.Padding = new Padding(0, 0, 12, 0);
-        _indexLeft.Size = new Size(260, 0);
+        _indexLeft.Size = new Size(260, 380);
         _indexLeft.TabIndex = 1;
         // 
         // _indexList
@@ -713,7 +713,7 @@ partial class TableDesignerDialog
         _indexList.IntegralHeight = false;
         _indexList.Location = new Point(0, 0);
         _indexList.Name = "_indexList";
-        _indexList.Size = new Size(248, 0);
+        _indexList.Size = new Size(248, 342);
         _indexList.TabIndex = 0;
         _indexList.SelectedIndexChanged += HandleIndexListChanged;
         // 
@@ -722,7 +722,7 @@ partial class TableDesignerDialog
         _indexButtons.Controls.Add(_indexAddButton);
         _indexButtons.Controls.Add(_indexRemoveButton);
         _indexButtons.Dock = DockStyle.Bottom;
-        _indexButtons.Location = new Point(0, -38);
+        _indexButtons.Location = new Point(0, 342);
         _indexButtons.Name = "_indexButtons";
         _indexButtons.Padding = new Padding(0, 6, 0, 0);
         _indexButtons.Size = new Size(248, 38);
@@ -756,7 +756,7 @@ partial class TableDesignerDialog
         _indexHeading.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
         _indexHeading.Location = new Point(10, 72);
         _indexHeading.Name = "_indexHeading";
-        _indexHeading.Size = new Size(172, 30);
+        _indexHeading.Size = new Size(952, 30);
         _indexHeading.TabIndex = 2;
         _indexHeading.Text = "Indexes and unique keys";
         _indexHeading.TextAlign = ContentAlignment.BottomLeft;
@@ -775,7 +775,7 @@ partial class TableDesignerDialog
         _pkGroup.RowCount = 2;
         _pkGroup.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
         _pkGroup.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        _pkGroup.Size = new Size(172, 62);
+        _pkGroup.Size = new Size(952, 62);
         _pkGroup.TabIndex = 3;
         // 
         // _pkLabel
@@ -821,7 +821,7 @@ partial class TableDesignerDialog
         _relationsPage.Location = new Point(4, 26);
         _relationsPage.Name = "_relationsPage";
         _relationsPage.Padding = new Padding(10);
-        _relationsPage.Size = new Size(192, 70);
+        _relationsPage.Size = new Size(972, 492);
         _relationsPage.TabIndex = 2;
         _relationsPage.Text = "Relationships";
         // 
@@ -835,7 +835,7 @@ partial class TableDesignerDialog
         _relationEditor.Dock = DockStyle.Fill;
         _relationEditor.Location = new Point(270, 10);
         _relationEditor.Name = "_relationEditor";
-        _relationEditor.Size = new Size(0, 50);
+        _relationEditor.Size = new Size(692, 472);
         _relationEditor.TabIndex = 0;
         // 
         // _mapGrid
@@ -874,7 +874,7 @@ partial class TableDesignerDialog
         _mapGrid.RowHeadersVisible = false;
         _mapGrid.RowTemplate.Height = 28;
         _mapGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        _mapGrid.Size = new Size(0, 0);
+        _mapGrid.Size = new Size(692, 230);
         _mapGrid.TabIndex = 0;
         _mapGrid.VirtualMode = true;
         _mapGrid.CellValueNeeded += HandleMapValueNeeded;
@@ -904,10 +904,10 @@ partial class TableDesignerDialog
         _pairButtons.Controls.Add(_pairAddButton);
         _pairButtons.Controls.Add(_pairRemoveButton);
         _pairButtons.Dock = DockStyle.Bottom;
-        _pairButtons.Location = new Point(0, 12);
+        _pairButtons.Location = new Point(0, 434);
         _pairButtons.Name = "_pairButtons";
         _pairButtons.Padding = new Padding(0, 6, 0, 0);
-        _pairButtons.Size = new Size(0, 38);
+        _pairButtons.Size = new Size(692, 38);
         _pairButtons.TabIndex = 1;
         // 
         // _pairAddButton
@@ -923,7 +923,7 @@ partial class TableDesignerDialog
         // _pairRemoveButton
         // 
         _pairRemoveButton.AutoSize = true;
-        _pairRemoveButton.Location = new Point(3, 50);
+        _pairRemoveButton.Location = new Point(85, 9);
         _pairRemoveButton.Name = "_pairRemoveButton";
         _pairRemoveButton.Size = new Size(99, 35);
         _pairRemoveButton.TabIndex = 1;
@@ -936,7 +936,7 @@ partial class TableDesignerDialog
         _mapHeading.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
         _mapHeading.Location = new Point(0, 172);
         _mapHeading.Name = "_mapHeading";
-        _mapHeading.Size = new Size(0, 32);
+        _mapHeading.Size = new Size(692, 32);
         _mapHeading.TabIndex = 2;
         _mapHeading.Text = "Columns that match";
         _mapHeading.TextAlign = ContentAlignment.BottomLeft;
@@ -962,7 +962,7 @@ partial class TableDesignerDialog
         _relationForm.RowStyles.Add(new RowStyle(SizeType.Absolute, 33F));
         _relationForm.RowStyles.Add(new RowStyle(SizeType.Absolute, 33F));
         _relationForm.RowStyles.Add(new RowStyle(SizeType.Absolute, 33F));
-        _relationForm.Size = new Size(0, 132);
+        _relationForm.Size = new Size(692, 132);
         _relationForm.TabIndex = 3;
         // 
         // _relationNameLabel
@@ -983,7 +983,7 @@ partial class TableDesignerDialog
         _relationNameBox.Location = new Point(173, 3);
         _relationNameBox.MaxLength = 128;
         _relationNameBox.Name = "_relationNameBox";
-        _relationNameBox.Size = new Size(1, 28);
+        _relationNameBox.Size = new Size(516, 28);
         _relationNameBox.TabIndex = 1;
         _relationNameBox.VisualStylesMode = VisualStylesMode.Latest;
         _relationNameBox.TextChanged += HandleRelationNameChanged;
@@ -1006,7 +1006,7 @@ partial class TableDesignerDialog
         _parentBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _parentBox.Location = new Point(173, 36);
         _parentBox.Name = "_parentBox";
-        _parentBox.Size = new Size(1, 28);
+        _parentBox.Size = new Size(516, 28);
         _parentBox.TabIndex = 3;
         _parentBox.VisualStylesMode = VisualStylesMode.Latest;
         _parentBox.SelectedIndexChanged += HandleParentChanged;
@@ -1029,7 +1029,7 @@ partial class TableDesignerDialog
         _deleteRuleBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _deleteRuleBox.Location = new Point(173, 69);
         _deleteRuleBox.Name = "_deleteRuleBox";
-        _deleteRuleBox.Size = new Size(1, 28);
+        _deleteRuleBox.Size = new Size(516, 28);
         _deleteRuleBox.TabIndex = 5;
         _deleteRuleBox.VisualStylesMode = VisualStylesMode.Latest;
         _deleteRuleBox.SelectedIndexChanged += HandleDeleteRuleChanged;
@@ -1052,7 +1052,7 @@ partial class TableDesignerDialog
         _updateRuleBox.DropDownStyle = ComboBoxStyle.DropDownList;
         _updateRuleBox.Location = new Point(173, 102);
         _updateRuleBox.Name = "_updateRuleBox";
-        _updateRuleBox.Size = new Size(1, 28);
+        _updateRuleBox.Size = new Size(516, 28);
         _updateRuleBox.TabIndex = 7;
         _updateRuleBox.VisualStylesMode = VisualStylesMode.Latest;
         _updateRuleBox.SelectedIndexChanged += HandleUpdateRuleChanged;
@@ -1063,7 +1063,7 @@ partial class TableDesignerDialog
         _relationEmpty.ForeColor = SystemColors.GrayText;
         _relationEmpty.Location = new Point(0, 0);
         _relationEmpty.Name = "_relationEmpty";
-        _relationEmpty.Size = new Size(0, 40);
+        _relationEmpty.Size = new Size(692, 40);
         _relationEmpty.TabIndex = 4;
         _relationEmpty.Text = "This table has no relationships. Click Add Relationship to link it to another table.";
         _relationEmpty.TextAlign = ContentAlignment.MiddleLeft;
@@ -1077,7 +1077,7 @@ partial class TableDesignerDialog
         _relationLeft.Location = new Point(10, 10);
         _relationLeft.Name = "_relationLeft";
         _relationLeft.Padding = new Padding(0, 0, 12, 0);
-        _relationLeft.Size = new Size(260, 50);
+        _relationLeft.Size = new Size(260, 472);
         _relationLeft.TabIndex = 1;
         // 
         // _relationList
@@ -1088,7 +1088,7 @@ partial class TableDesignerDialog
         _relationList.IntegralHeight = false;
         _relationList.Location = new Point(0, 0);
         _relationList.Name = "_relationList";
-        _relationList.Size = new Size(248, 12);
+        _relationList.Size = new Size(248, 434);
         _relationList.TabIndex = 0;
         _relationList.SelectedIndexChanged += HandleRelationListChanged;
         // 
@@ -1097,7 +1097,7 @@ partial class TableDesignerDialog
         _relationButtons.Controls.Add(_relationAddButton);
         _relationButtons.Controls.Add(_relationRemoveButton);
         _relationButtons.Dock = DockStyle.Bottom;
-        _relationButtons.Location = new Point(0, 12);
+        _relationButtons.Location = new Point(0, 434);
         _relationButtons.Name = "_relationButtons";
         _relationButtons.Padding = new Padding(0, 6, 0, 0);
         _relationButtons.Size = new Size(248, 38);
@@ -1130,7 +1130,7 @@ partial class TableDesignerDialog
         _previewPage.Controls.Add(_previewHint);
         _previewPage.Location = new Point(4, 26);
         _previewPage.Name = "_previewPage";
-        _previewPage.Size = new Size(192, 70);
+        _previewPage.Size = new Size(972, 492);
         _previewPage.TabIndex = 3;
         _previewPage.Text = "SQL Preview";
         // 
@@ -1144,7 +1144,7 @@ partial class TableDesignerDialog
         _preview.Location = new Point(0, 26);
         _preview.Name = "_preview";
         _preview.ReadOnly = true;
-        _preview.Size = new Size(192, 44);
+        _preview.Size = new Size(972, 466);
         _preview.TabIndex = 0;
         _preview.Text = "";
         _preview.WordWrap = false;
@@ -1157,7 +1157,7 @@ partial class TableDesignerDialog
         _previewHint.Location = new Point(0, 0);
         _previewHint.Name = "_previewHint";
         _previewHint.Padding = new Padding(10, 0, 0, 0);
-        _previewHint.Size = new Size(192, 26);
+        _previewHint.Size = new Size(972, 26);
         _previewHint.TabIndex = 1;
         _previewHint.Text = "This is the exact script that runs when you save.";
         _previewHint.TextAlign = ContentAlignment.MiddleLeft;
@@ -1470,7 +1470,6 @@ partial class TableDesignerDialog
         Name = "TableDesignerDialog";
         StartPosition = FormStartPosition.CenterScreen;
         VisualStylesMode = VisualStylesMode.Latest;
-        WindowState = FormWindowState.Minimized;
         _tabs.ResumeLayout(false);
         _columnsPage.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)_grid).EndInit();
@@ -1517,7 +1516,7 @@ partial class TableDesignerDialog
     private ToolTip _tips;
     private TabControl _tabs;
     private TabPage _columnsPage;
-    private DataGridView _grid;
+    private EditGridView _grid;
     private DataGridViewTextBoxColumn _colMarker;
     private DataGridViewTextBoxColumn _colName;
     private DataGridViewComboBoxColumn _colType;
@@ -1564,7 +1563,7 @@ partial class TableDesignerDialog
     private Label _pkColumnsLabel;
     private TabPage _relationsPage;
     private Panel _relationEditor;
-    private DataGridView _mapGrid;
+    private EditGridView _mapGrid;
     private DataGridViewComboBoxColumn _mapOwnColumn;
     private DataGridViewComboBoxColumn _mapParentColumn;
     private FlowLayoutPanel _pairButtons;

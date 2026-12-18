@@ -23,8 +23,9 @@ public partial class MainDialog
         _recentDatabasesMenu.DropDownOpening += (_, _) => PopulateRecentMenu(_recentDatabasesMenu, _recentDatabases, true);
         _recentSqlMenu.DropDownOpening += (_, _) => PopulateRecentMenu(_recentSqlMenu, _recentSql, false);
         int index = FileMenu.DropDownItems.IndexOf(FileMenuQueryIoDiv);
-        FileMenu.DropDownItems.Insert(index, _recentDatabasesMenu);
-        FileMenu.DropDownItems.Insert(index + 1, _recentSqlMenu);
+        FileMenu.DropDownItems.Insert(index, new ToolStripSeparator { Name = "RecentDatabasesDiv" });
+        FileMenu.DropDownItems.Insert(index + 1, _recentDatabasesMenu);
+        FileMenu.DropDownItems.Insert(index + 2, _recentSqlMenu);
         _recentDatabasesMenu.Enabled = _recentDatabases.Paths.Count > 0;
         _recentSqlMenu.Enabled = false;
     }
@@ -63,6 +64,7 @@ public partial class MainDialog
     private void UpdateRecentMenuState(bool databaseAvailable, bool executing)
     {
         _recentDatabasesMenu.Enabled = !executing && _recentDatabases.Paths.Count > 0;
+        _recentSqlMenu.Visible = _dbManager?.IsOpen == true;
         _recentSqlMenu.Enabled = databaseAvailable && _recentSql.Paths.Count > 0;
     }
 
