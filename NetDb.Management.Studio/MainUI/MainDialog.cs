@@ -62,9 +62,14 @@ public partial class MainDialog : ProvidentDialogBase
     /// <remarks>
     /// This is the default constructor.
     /// </remarks>
-    public MainDialog()
+    public MainDialog() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Provident Foundations", "NetDb Management Studio"))
+    {
+    }
+
+    internal MainDialog(string recentFilesDirectory)
     {
         InitializeComponent();
+        InitializeRecentFiles(recentFilesDirectory);
         MainMenu.Renderer = StudioToolStripRenderer.Instance;
         MainToolbar.Renderer = StudioToolStripRenderer.Instance;
         _executeFont = new Font(MainToolbar.Font, FontStyle.Bold);
@@ -80,7 +85,7 @@ public partial class MainDialog : ProvidentDialogBase
         ParseButton.Text = "Parse";
         ParseButton.Padding = new Padding(4, 2, 4, 2);
         _dbManager = new DatabaseInstanceManager();
-        _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError, ScriptSelectedTable);
+        _queries = new QueryDialogManager(this, () => _dbManager.Database, UpdateWorkspace, RefreshExplorer, SetDisplayState, ShowError, ScriptSelectedTable, RecordRecentSql);
         _designers = new TableDesignerManager(this, () => _dbManager.Database, RefreshExplorer, SetDisplayState, ShowError);
         _tableData = new TableDataManager(this, () => _dbManager.Database, SetDisplayState, ShowError);
         UpdateWorkspace();
@@ -137,6 +142,8 @@ public partial class MainDialog : ProvidentDialogBase
         DatabaseMenuRefreshExplorer.Click += HandleRefreshExplorerClicked;
         DatabaseMenuLastCheckpointError.Click += HandleLastCheckpointErrorClicked;
         DatabaseMenuBackup.Click += HandleBackupClicked;
+        DatabaseMenuImport.Click += HandleImportClicked;
+        DatabaseMenuExport.Click += HandleExoportClicked;
 
         // View Menu
         ViewMenuObjectExplorer.Click += HandleViewMenuObjectExplorerClicked;
@@ -206,6 +213,8 @@ public partial class MainDialog : ProvidentDialogBase
         DatabaseMenuRefreshExplorer.Click -= HandleRefreshExplorerClicked;
         DatabaseMenuLastCheckpointError.Click -= HandleLastCheckpointErrorClicked;
         DatabaseMenuBackup.Click -= HandleBackupClicked;
+        DatabaseMenuImport.Click -= HandleImportClicked;
+        DatabaseMenuExport.Click -= HandleExoportClicked;
 
         // View Menu
         ViewMenuObjectExplorer.Click -= HandleViewMenuObjectExplorerClicked;
@@ -218,11 +227,6 @@ public partial class MainDialog : ProvidentDialogBase
         WindowMenuTileHorizontal.Click -= HandleWindowMenuTileHorizontalClicked;
         WindowMenuTileVertical.Click -= HandleWindowMenuTileVerticalClicked;
         WindowMenuCloseAll.Click -= HandleWindowMenuCloseAllClicked;
-
-        //Bind(WindowMenuCascade, () => LayoutMdi(MdiLayout.Cascade));
-        //Bind(WindowMenuTileHorizontal, () => LayoutMdi(MdiLayout.TileHorizontal));
-        //Bind(WindowMenuTileVertical, () => LayoutMdi(MdiLayout.TileVertical));
-        //Bind(WindowMenuCloseAll, () => _queries.CloseAll());
 
         // Help Menu
         HelpMenuSqlReference.Click -= HandleHelpMenuSqlReferenceClicked;
@@ -250,18 +254,6 @@ public partial class MainDialog : ProvidentDialogBase
         ObjectExplorer.ScriptTableRequested -= HandleScriptTableRequested;
         ObjectExplorer.RefreshRequested -= HandleRefreshExplorerClicked;
         ObjectExplorer.CloseRequested -= HandleFileMenuCloseDbClicked;
-
-        //EventHandler createTable = (_, _) => CreateTableScript();
-        //EventHandler selectRows = (_, _) => SelectTable();
-        //Events.TableEventHandler selectTopRows = (_, e) => SelectTable(e.Table?.TableName, top: 1000);
-        //Events.TableEventHandler editRows = (_, _) => ShowError("Edit Rows", "Editing rows in a grid is not available. Use a SQL query to update the table.");
-        //Events.TableEventHandler scriptTable = (_, e) => ScriptCreateTable(e.Table?.TableName);
-        //EventHandler refresh = (_, _) => RefreshExplorer();
-        //EventHandler closeExplorer = (_, _) => ShowExplorer(false);
-        //EventHandler activation = (_, _) => SetDisplayState();
-
-
-        //MdiChildActivate -= activation;
     }
 
     /// <summary>
@@ -295,7 +287,7 @@ public partial class MainDialog : ProvidentDialogBase
         ViewMenuErrorList.Visible = true;
         ViewMenuOutput.Enabled = hasQuery;
         ViewMenuErrorList.Enabled = _queries.ActiveQuery?.HasError == true;
-        DatabaseMenu.Visible = true;
+        DatabaseMenu.Visible = databaseIsOpen;
         DatabaseMenu.Enabled = available;
 
         FileMenuCloseDb.Visible = FileMenuCheckpoint.Visible = FileMenuReload.Visible = true;
@@ -309,6 +301,7 @@ public partial class MainDialog : ProvidentDialogBase
         FileMenuReload.Enabled = ReloadDbButton.Enabled = available && _dbManager?.DatabaseFileName is not null;
         FileMenuNewQuery.Enabled = NewQueryButton.Enabled = available;
         FileMenuOpenQueryFile.Enabled = available;
+        UpdateRecentMenuState(available, executing);
         FileMenuSaveQuery.Enabled = FileMenuSaveQueryAs.Enabled = SaveButton.Enabled = hasQuery && !executing;
         FileMenuSaveAll.Enabled = SaveAllButton.Enabled = dirty && !executing;
         ExecuteButton.Enabled = hasQuery && available;
@@ -818,6 +811,49 @@ public partial class MainDialog : ProvidentDialogBase
         SetPostLoadState();
         SetState();
     }
+
+    /// <summary>
+    /// Handles the event when the Database -> Import... menu item is clicked.
+    /// </summary>
+    /// <param name="sender">
+    /// The reference to the object raising the event.
+    /// </param>
+    /// <param name="e">
+    /// An <see cref="EventArgs"/> event arguments instance containing the event data.
+    /// </param>
+    private void HandleImportClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        ImportDialog dialog = new ImportDialog();
+        dialog.ShowDialog();
+        dialog.Dispose();
+
+        SetPostLoadState();
+        SetState();
+    }
+
+    /// <summary>
+    /// Handles the event when the Database -> Export... menu item is clicked.
+    /// </summary>
+    /// <param name="sender">
+    /// The reference to the object raising the event.
+    /// </param>
+    /// <param name="e">
+    /// An <see cref="EventArgs"/> event arguments instance containing the event data.
+    /// </param>
+    private void HandleExoportClicked(object? sender, EventArgs e)
+    {
+        SetPreLoadState();
+
+        ExportDialog dialog = new ExportDialog();
+        dialog.ShowDialog();
+        dialog.Dispose();
+
+        SetPostLoadState();
+        SetState();
+    }
+
     #endregion
 
     #region Table Menu
@@ -1423,6 +1459,7 @@ public partial class MainDialog : ProvidentDialogBase
             else
             {
                 _explorerVisible = true;
+                ContinueInMainThread(() => RecordRecentDatabase(fileName));
             }
         }
 
@@ -1482,13 +1519,13 @@ public partial class MainDialog : ProvidentDialogBase
             {
                 ShowError(Resources.ApplicationTitle, $"Could not open the database.\n\n{result.Message}");
             }
-            else if (result.Success && !string.IsNullOrEmpty(result.Message))
-            {
-                ShowError(Resources.RecoveryNotice, result.Message);
-            }
             else
             {
-                _explorerVisible = true;
+                ContinueInMainThread(() => RecordRecentDatabase(pathAndFileName));
+                if (!string.IsNullOrEmpty(result.Message))
+                    ShowError(Resources.RecoveryNotice, result.Message);
+                else
+                    _explorerVisible = true;
             }
         }
 

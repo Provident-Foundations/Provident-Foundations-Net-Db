@@ -80,8 +80,11 @@ public sealed class NetDbFileAssociationTests
     public void StartupOpen_LoadsTheExistingDatabase()
     {
         string path = Path.Combine(Path.GetTempPath(), $"NetDb startup {Guid.NewGuid():N}.netdb");
+        string sqlPath = Path.Combine(Path.GetTempPath(), $"NetDb recent {Guid.NewGuid():N}.sql");
+        string recentDirectory = Path.Combine(Path.GetTempPath(), $"NetDb recent {Guid.NewGuid():N}");
         try
         {
+            File.WriteAllText(sqlPath, "SELECT * FROM StartupTest;");
             using (var db = new Database(path))
             {
                 db.Execute("CREATE TABLE StartupTest (Id INT PRIMARY KEY)");
@@ -90,7 +93,7 @@ public sealed class NetDbFileAssociationTests
             Exception? error = null;
             var thread = new Thread(() =>
             {
-                using var main = new MainDialog { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                using var main = new MainDialog(recentDirectory) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
                 main.Shown += async (_, _) =>
                 {
                     try
@@ -100,6 +103,26 @@ public sealed class NetDbFileAssociationTests
                         Assert.True(manager.IsOpen);
                         Assert.Equal(path, manager.DatabaseFileName);
                         Assert.Contains("StartupTest", manager.Database!.TableNames);
+                        var dbMenu = (ToolStripMenuItem)typeof(MainDialog).GetField("_recentDatabasesMenu", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(main)!;
+                        var mainMenu = (MenuStrip)typeof(MainDialog).GetField("MainMenu", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(main)!;
+                        dbMenu.ShowDropDown();
+                        Assert.Single(dbMenu.DropDownItems.Cast<ToolStripItem>());
+                        dbMenu.DropDownItems[0].PerformClick();
+                        for (int attempt = 0; attempt < 100 && !mainMenu.Enabled; attempt++) await Task.Delay(50);
+                        Assert.True(mainMenu.Enabled, "Reopening the recent database did not finish.");
+                        Assert.True(manager.IsOpen);
+                        Assert.Equal(path, manager.DatabaseFileName);
+                        var queries = (QueryDialogManager)typeof(MainDialog).GetField("_queries", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(main)!;
+                        queries.OpenSqlFile(sqlPath);
+                        Assert.NotNull(queries.ActiveQuery);
+                        Assert.True(queries.ActiveQuery.Save(false));
+                        queries.ActiveQuery.Close();
+                        var menu = (ToolStripMenuItem)typeof(MainDialog).GetField("_recentSqlMenu", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(main)!;
+                        menu.ShowDropDown();
+                        Assert.Single(menu.DropDownItems.Cast<ToolStripItem>());
+                        menu.DropDownItems[0].PerformClick();
+                        Assert.NotNull(queries.ActiveQuery);
+                        Assert.Contains("StartupTest", queries.ActiveQuery.SelectedSql);
                     }
                     catch (Exception ex)
                     {
@@ -116,11 +139,21 @@ public sealed class NetDbFileAssociationTests
             thread.Start();
             thread.Join();
             if (error is not null) ExceptionDispatchInfo.Capture(error).Throw();
+            var databases = new RecentFileList(Path.Combine(recentDirectory, "recent-databases.dat"));
+            var sqlFiles = new RecentFileList(Path.Combine(recentDirectory, "recent-sql.dat"));
+            databases.Load();
+            sqlFiles.Load();
+            Assert.Equal(path, Assert.Single(databases.Paths));
+            Assert.Equal(sqlPath, Assert.Single(sqlFiles.Paths));
         }
         finally
         {
             File.Delete(path);
             File.Delete(path + ".log");
+            File.Delete(sqlPath);
+            File.Delete(Path.Combine(recentDirectory, "recent-databases.dat"));
+            File.Delete(Path.Combine(recentDirectory, "recent-sql.dat"));
+            if (Directory.Exists(recentDirectory)) Directory.Delete(recentDirectory);
         }
     }
 }

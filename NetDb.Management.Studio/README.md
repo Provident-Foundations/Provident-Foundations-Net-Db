@@ -16,6 +16,8 @@ At startup Studio registers `.netdb` as an **NetDB file** for the current Window
 4. Open and save `.sql` files from the File menu. **Save All** saves modified query documents, and the application prompts before discarding unsaved query text. The View menu's Output and Error List commands open the active query's Messages tab; Error List is available after a query fails.
 5. Use **File > Checkpoint** to save changes to a file-backed database, or **Database > Backup** to save a snapshot. A backup path with an existing companion `.log` is rejected to avoid replaying an unrelated log. **File > Reload Database** closes the current database and reopens its saved file after prompting to close query documents.
 
+The File menu keeps up to ten **Recent Databases** and ten **Recent SQL Files**, ordered by most recent use. Opening a recent SQL file requires an open database. If a recent file is unavailable, you can remove it from the list. The lists are stored per Windows user under `%LOCALAPPDATA%\Provident Foundations\NetDb Management Studio` and contain full file paths.
+
 The SQL editor colors keywords, functions, strings, comments, numbers and parameters as you type. Its gutter shows line numbers and highlights the current line number. Use **Ctrl+Plus**, **Ctrl+Minus**, and **Ctrl+0** to adjust or reset the editor zoom. Use **Query > Parse**, the **Parse** toolbar button, or **Ctrl+F5** to check the selected text, or the whole script if nothing is selected. Parse does not execute statements or verify schema names, function binding, or runtime behavior; its result appears on the **Messages** tab.
 
 The main menu and toolbars use subtle gradients based on Windows system colors. In Windows high-contrast mode, they use system rendering instead.

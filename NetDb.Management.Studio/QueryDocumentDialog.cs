@@ -28,6 +28,7 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     public event EventHandler? DocumentStateChanged;
     /// <summary>Occurs when a CREATE script is requested for the selected table.</summary>
     public event EventHandler? ScriptTableRequested;
+    internal event Action<string>? FileSaved;
     #endregion
 
     #region Private Member Declarations
@@ -388,6 +389,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             if (!saved)
             {
                 ShowError("Save Query Failed", message!);
+            }
+            else
+            {
+                FileSaved?.Invoke(path);
             }
         }
         return saved;

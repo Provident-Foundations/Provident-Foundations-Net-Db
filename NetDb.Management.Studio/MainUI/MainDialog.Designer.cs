@@ -21,17 +21,11 @@ partial class MainDialog
         FileMenuSaveAll = new ToolStripMenuItem();
         FileMenuQueryIoDiv = new ToolStripSeparator();
         FileMenuExit = new ToolStripMenuItem();
-        WindowMenu = new ToolStripMenuItem();
-        WindowMenuCascade = new ToolStripMenuItem();
-        WindowMenuTileHorizontal = new ToolStripMenuItem();
-        WindowMenuTileVertical = new ToolStripMenuItem();
-        WindowMenuDiv = new ToolStripSeparator();
-        WindowMenuCloseAll = new ToolStripMenuItem();
         DatabaseMenu = new ToolStripMenuItem();
-        DatabaseMenuCreateTableScript = new ToolStripMenuItem();
         DatabaseMenuNewTable = new ToolStripMenuItem();
         DatabaseMenuDesignTable = new ToolStripMenuItem();
         DatabaseMenuEditRows = new ToolStripMenuItem();
+        DatabaseMenuCreateTableScript = new ToolStripMenuItem();
         DatabaseMenuTableDiv = new ToolStripSeparator();
         DatabaseMenuRefreshExplorer = new ToolStripMenuItem();
         DatabaseMenuOpsDiv = new ToolStripSeparator();
@@ -43,6 +37,12 @@ partial class MainDialog
         ViewMenuDiv = new ToolStripSeparator();
         ViewMenuErrorList = new ToolStripMenuItem();
         ViewMenuOutput = new ToolStripMenuItem();
+        WindowMenu = new ToolStripMenuItem();
+        WindowMenuCascade = new ToolStripMenuItem();
+        WindowMenuTileHorizontal = new ToolStripMenuItem();
+        WindowMenuTileVertical = new ToolStripMenuItem();
+        WindowMenuDiv = new ToolStripSeparator();
+        WindowMenuCloseAll = new ToolStripMenuItem();
         HelpMenu = new ToolStripMenuItem();
         HelpMenuSqlReference = new ToolStripMenuItem();
         HelpMenuAbout = new ToolStripMenuItem();
@@ -58,6 +58,8 @@ partial class MainDialog
         ToolQueryDiv = new ToolStripSeparator();
         ExecuteButton = new ToolStripButton();
         ToolExecuteDiv = new ToolStripSeparator();
+        ParseButton = new ToolStripButton();
+        ToolStripParseDivider = new ToolStripSeparator();
         SaveButton = new ToolStripButton();
         SaveAllButton = new ToolStripButton();
         ToolLastDiv = new ToolStripSeparator();
@@ -66,8 +68,9 @@ partial class MainDialog
         ExplorerPanel = new Panel();
         ObjectExplorer = new NetDb.Management.Studio.Controls.ObjectExplorerControl();
         ExplorerSplitter = new Splitter();
-        ParseButton = new ToolStripButton();
-        toolStripSeparator1 = new ToolStripSeparator();
+        DatabaseMenuImpExpDivider = new ToolStripSeparator();
+        DatabaseMenuImport = new ToolStripMenuItem();
+        DatabaseMenuExport = new ToolStripMenuItem();
         MainMenu.SuspendLayout();
         MainToolbar.SuspendLayout();
         MainStatus.SuspendLayout();
@@ -76,7 +79,7 @@ partial class MainDialog
         // 
         // MainMenu
         // 
-        MainMenu.Items.AddRange(new ToolStripItem[] { FileMenu, DatabaseMenu, ViewMenu, WindowMenu, HelpMenu });
+        MainMenu.Items.AddRange(new ToolStripItem[] { FileMenu, ViewMenu, DatabaseMenu, WindowMenu, HelpMenu });
         MainMenu.Location = new Point(0, 0);
         MainMenu.MdiWindowListItem = WindowMenu;
         MainMenu.Name = "MainMenu";
@@ -194,48 +197,9 @@ partial class MainDialog
         FileMenuExit.Size = new Size(195, 22);
         FileMenuExit.Text = "E&xit";
         // 
-        // WindowMenu
-        // 
-        WindowMenu.DropDownItems.AddRange(new ToolStripItem[] { WindowMenuCascade, WindowMenuTileHorizontal, WindowMenuTileVertical, WindowMenuDiv, WindowMenuCloseAll });
-        WindowMenu.Name = "WindowMenu";
-        WindowMenu.Size = new Size(63, 20);
-        WindowMenu.Text = "&Window";
-        // 
-        // WindowMenuCascade
-        // 
-        WindowMenuCascade.Image = Properties.Resources.CascadingDropDown;
-        WindowMenuCascade.Name = "WindowMenuCascade";
-        WindowMenuCascade.Size = new Size(180, 22);
-        WindowMenuCascade.Text = "&Cascade";
-        // 
-        // WindowMenuTileHorizontal
-        // 
-        WindowMenuTileHorizontal.Name = "WindowMenuTileHorizontal";
-        WindowMenuTileHorizontal.Size = new Size(180, 22);
-        WindowMenuTileHorizontal.Text = "&Tile Horizontal";
-        // 
-        // WindowMenuTileVertical
-        // 
-        WindowMenuTileVertical.Name = "WindowMenuTileVertical";
-        WindowMenuTileVertical.Size = new Size(180, 22);
-        WindowMenuTileVertical.Text = "Tile &Vertical";
-        // 
-        // WindowMenuDiv
-        // 
-        WindowMenuDiv.Name = "WindowMenuDiv";
-        WindowMenuDiv.Size = new Size(177, 6);
-        // 
-        // WindowMenuCloseAll
-        // 
-        WindowMenuCloseAll.Enabled = false;
-        WindowMenuCloseAll.Image = Properties.Resources.CloseDocumentGroup;
-        WindowMenuCloseAll.Name = "WindowMenuCloseAll";
-        WindowMenuCloseAll.Size = new Size(180, 22);
-        WindowMenuCloseAll.Text = "Close All Windows";
-        // 
         // DatabaseMenu
         // 
-        DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuNewTable, DatabaseMenuDesignTable, DatabaseMenuEditRows, DatabaseMenuCreateTableScript, DatabaseMenuTableDiv, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup });
+        DatabaseMenu.DropDownItems.AddRange(new ToolStripItem[] { DatabaseMenuNewTable, DatabaseMenuDesignTable, DatabaseMenuEditRows, DatabaseMenuCreateTableScript, DatabaseMenuTableDiv, DatabaseMenuRefreshExplorer, DatabaseMenuOpsDiv, DatabaseMenuLastCheckpointError, DatabaseMenuBackup, DatabaseMenuImpExpDivider, DatabaseMenuImport, DatabaseMenuExport });
         DatabaseMenu.Name = "DatabaseMenu";
         DatabaseMenu.Size = new Size(67, 20);
         DatabaseMenu.Text = "&Database";
@@ -262,16 +226,16 @@ partial class MainDialog
         DatabaseMenuEditRows.Text = "&Edit Rows...";
         DatabaseMenuEditRows.ToolTipText = "Opens the rows of the table selected in the Object Explorer in a grid where they can be changed.";
         // 
-        // DatabaseMenuTableDiv
-        // 
-        DatabaseMenuTableDiv.Name = "DatabaseMenuTableDiv";
-        DatabaseMenuTableDiv.Size = new Size(184, 6);
-        // 
         // DatabaseMenuCreateTableScript
         // 
         DatabaseMenuCreateTableScript.Name = "DatabaseMenuCreateTableScript";
         DatabaseMenuCreateTableScript.Size = new Size(187, 22);
         DatabaseMenuCreateTableScript.Text = "&New Table Script";
+        // 
+        // DatabaseMenuTableDiv
+        // 
+        DatabaseMenuTableDiv.Name = "DatabaseMenuTableDiv";
+        DatabaseMenuTableDiv.Size = new Size(184, 6);
         // 
         // DatabaseMenuRefreshExplorer
         // 
@@ -343,6 +307,45 @@ partial class MainDialog
         ViewMenuOutput.Text = "O&utput";
         ViewMenuOutput.Visible = false;
         // 
+        // WindowMenu
+        // 
+        WindowMenu.DropDownItems.AddRange(new ToolStripItem[] { WindowMenuCascade, WindowMenuTileHorizontal, WindowMenuTileVertical, WindowMenuDiv, WindowMenuCloseAll });
+        WindowMenu.Name = "WindowMenu";
+        WindowMenu.Size = new Size(63, 20);
+        WindowMenu.Text = "&Window";
+        // 
+        // WindowMenuCascade
+        // 
+        WindowMenuCascade.Image = Properties.Resources.CascadingDropDown;
+        WindowMenuCascade.Name = "WindowMenuCascade";
+        WindowMenuCascade.Size = new Size(180, 22);
+        WindowMenuCascade.Text = "&Cascade";
+        // 
+        // WindowMenuTileHorizontal
+        // 
+        WindowMenuTileHorizontal.Name = "WindowMenuTileHorizontal";
+        WindowMenuTileHorizontal.Size = new Size(180, 22);
+        WindowMenuTileHorizontal.Text = "&Tile Horizontal";
+        // 
+        // WindowMenuTileVertical
+        // 
+        WindowMenuTileVertical.Name = "WindowMenuTileVertical";
+        WindowMenuTileVertical.Size = new Size(180, 22);
+        WindowMenuTileVertical.Text = "Tile &Vertical";
+        // 
+        // WindowMenuDiv
+        // 
+        WindowMenuDiv.Name = "WindowMenuDiv";
+        WindowMenuDiv.Size = new Size(177, 6);
+        // 
+        // WindowMenuCloseAll
+        // 
+        WindowMenuCloseAll.Enabled = false;
+        WindowMenuCloseAll.Image = Properties.Resources.CloseDocumentGroup;
+        WindowMenuCloseAll.Name = "WindowMenuCloseAll";
+        WindowMenuCloseAll.Size = new Size(180, 22);
+        WindowMenuCloseAll.Text = "Close All Windows";
+        // 
         // HelpMenu
         // 
         HelpMenu.DropDownItems.AddRange(new ToolStripItem[] { HelpMenuSqlReference, HelpMenuAbout, HelpMenuDiv, HelpMenuProvidentFoundations });
@@ -378,11 +381,11 @@ partial class MainDialog
         // MainToolbar
         // 
         MainToolbar.GripStyle = ToolStripGripStyle.Hidden;
-        MainToolbar.Items.AddRange(new ToolStripItem[] { CreateNewDbButton, OpenDbButton, CheckpointButton, ReloadDbButton, ToolDbDiv, NewQueryButton, ToolQueryDiv, ExecuteButton, ToolExecuteDiv, ParseButton, toolStripSeparator1, SaveButton, SaveAllButton, ToolLastDiv });
+        MainToolbar.Items.AddRange(new ToolStripItem[] { CreateNewDbButton, OpenDbButton, CheckpointButton, ReloadDbButton, ToolDbDiv, NewQueryButton, ToolQueryDiv, ExecuteButton, ToolExecuteDiv, ParseButton, ToolStripParseDivider, SaveButton, SaveAllButton, ToolLastDiv });
         MainToolbar.Location = new Point(0, 24);
         MainToolbar.Name = "MainToolbar";
         MainToolbar.Padding = new Padding(6, 3, 6, 3);
-        MainToolbar.Size = new Size(1200, 27);
+        MainToolbar.Size = new Size(1200, 33);
         MainToolbar.TabIndex = 3;
         MainToolbar.Text = "toolStrip1";
         // 
@@ -459,6 +462,22 @@ partial class MainDialog
         ToolExecuteDiv.Name = "ToolExecuteDiv";
         ToolExecuteDiv.Size = new Size(6, 27);
         // 
+        // ParseButton
+        // 
+        ParseButton.DisplayStyle = ToolStripItemDisplayStyle.Image;
+        ParseButton.Image = Properties.Resources.Parse;
+        ParseButton.ImageScaling = ToolStripItemImageScaling.None;
+        ParseButton.ImageTransparentColor = Color.Magenta;
+        ParseButton.Name = "ParseButton";
+        ParseButton.Size = new Size(23, 24);
+        ParseButton.Text = "Parse SQL Query";
+        ParseButton.ToolTipText = "Click to parse the SQL Query and check for errors.";
+        // 
+        // ToolStripParseDivider
+        // 
+        ToolStripParseDivider.Name = "ToolStripParseDivider";
+        ToolStripParseDivider.Size = new Size(6, 27);
+        // 
         // SaveButton
         // 
         SaveButton.DisplayStyle = ToolStripItemDisplayStyle.Image;
@@ -491,7 +510,6 @@ partial class MainDialog
         MainStatus.Items.AddRange(new ToolStripItem[] { MainStatusLabel });
         MainStatus.Location = new Point(0, 738);
         MainStatus.Name = "MainStatus";
-        MainStatus.RenderMode = ToolStripRenderMode.System;
         MainStatus.Size = new Size(1200, 22);
         MainStatus.TabIndex = 4;
         MainStatus.Text = "statusStrip1";
@@ -506,9 +524,9 @@ partial class MainDialog
         // 
         ExplorerPanel.Controls.Add(ObjectExplorer);
         ExplorerPanel.Dock = DockStyle.Left;
-        ExplorerPanel.Location = new Point(0, 51);
+        ExplorerPanel.Location = new Point(0, 57);
         ExplorerPanel.Name = "ExplorerPanel";
-        ExplorerPanel.Size = new Size(310, 687);
+        ExplorerPanel.Size = new Size(310, 681);
         ExplorerPanel.TabIndex = 6;
         // 
         // ObjectExplorer
@@ -518,32 +536,33 @@ partial class MainDialog
         ObjectExplorer.Location = new Point(0, 0);
         ObjectExplorer.Margin = new Padding(4, 3, 4, 3);
         ObjectExplorer.Name = "ObjectExplorer";
-        ObjectExplorer.Size = new Size(310, 687);
+        ObjectExplorer.Size = new Size(310, 681);
         ObjectExplorer.TabIndex = 1;
         // 
         // ExplorerSplitter
         // 
-        ExplorerSplitter.Location = new Point(310, 51);
+        ExplorerSplitter.Location = new Point(310, 57);
         ExplorerSplitter.Name = "ExplorerSplitter";
-        ExplorerSplitter.Size = new Size(5, 687);
+        ExplorerSplitter.Size = new Size(5, 681);
         ExplorerSplitter.TabIndex = 7;
         ExplorerSplitter.TabStop = false;
         // 
-        // ParseButton
+        // DatabaseMenuImpExpDivider
         // 
-        ParseButton.DisplayStyle = ToolStripItemDisplayStyle.Image;
-        ParseButton.Image = Properties.Resources.Parse;
-        ParseButton.ImageScaling = ToolStripItemImageScaling.None;
-        ParseButton.ImageTransparentColor = Color.Magenta;
-        ParseButton.Name = "ParseButton";
-        ParseButton.Size = new Size(23, 24);
-        ParseButton.Text = "Parse SQL Query";
-        ParseButton.ToolTipText = "Click to parse the SQL Query and check for errors.";
+        DatabaseMenuImpExpDivider.Name = "DatabaseMenuImpExpDivider";
+        DatabaseMenuImpExpDivider.Size = new Size(184, 6);
         // 
-        // toolStripSeparator1
+        // DatabaseMenuImport
         // 
-        toolStripSeparator1.Name = "toolStripSeparator1";
-        toolStripSeparator1.Size = new Size(6, 27);
+        DatabaseMenuImport.Name = "DatabaseMenuImport";
+        DatabaseMenuImport.Size = new Size(187, 22);
+        DatabaseMenuImport.Text = "&Import...";
+        // 
+        // DatabaseMenuExport
+        // 
+        DatabaseMenuExport.Name = "DatabaseMenuExport";
+        DatabaseMenuExport.Size = new Size(187, 22);
+        DatabaseMenuExport.Text = "E&xport...";
         // 
         // MainDialog
         // 
@@ -639,5 +658,8 @@ partial class MainDialog
     private Splitter ExplorerSplitter;
     private ToolStripStatusLabel MainStatusLabel;
     private ToolStripButton ParseButton;
-    private ToolStripSeparator toolStripSeparator1;
+    private ToolStripSeparator ToolStripParseDivider;
+    private ToolStripSeparator DatabaseMenuImpExpDivider;
+    private ToolStripMenuItem DatabaseMenuImport;
+    private ToolStripMenuItem DatabaseMenuExport;
 }

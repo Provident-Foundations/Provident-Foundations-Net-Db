@@ -24,6 +24,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     private readonly Action _updateDisplayState;
     private readonly Action<string, string> _showError;
     private readonly Action<QueryDocumentDialog> _scriptTable;
+    private readonly Action<string> _recordRecentFile;
     private CancellationTokenSource? _queryCancellation;
     private Task? _executionTask;
     private int _queryNumber;
@@ -32,8 +33,9 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     #region Constructor / Dispose Methods
     public QueryDialogManager(MainDialog owner, Func<Database?> getDatabaseFunctionPtr, Action updateWorkspacePtr,
         Action refreshExplorerPtr, Action updateDisplayStatePtr, Action<string, string> showErrorPtr,
-        Action<QueryDocumentDialog> scriptTablePtr)
+        Action<QueryDocumentDialog> scriptTablePtr, Action<string> recordRecentFile)
     {
+        _recordRecentFile = recordRecentFile;
         _owner = owner;
         _getDatabase = getDatabaseFunctionPtr;
         _updateWorkspace = updateWorkspacePtr;
@@ -64,6 +66,7 @@ internal sealed class QueryDialogManager : DisposableObjectBase
         query.CancelRequested += HandleCancelRequested;
         query.DocumentStateChanged += HandleDocumentStateChanged;
         query.ScriptTableRequested += HandleScriptTableRequested;
+        query.FileSaved += _recordRecentFile;
         query.Show();
 
     }
@@ -71,13 +74,18 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     public void OpenSqlFile()
     {
         using OpenFileDialog dialog = new OpenFileDialog { Filter = "SQL files (*.sql)|*.sql|All files (*.*)|*.*" };
-        if (dialog.ShowDialog(_owner) != DialogResult.OK)
-        {
-            return;
-        }
+        if (dialog.ShowDialog(_owner) == DialogResult.OK)
+            OpenSqlFile(dialog.FileName);
+    }
+
+    public void OpenSqlFile(string path)
+    {
+        if (_getDatabase() is null || IsExecuting) return;
         try
         {
-            NewQuery(File.ReadAllText(dialog.FileName), dialog.FileName);
+            string sql = File.ReadAllText(path);
+            NewQuery(sql, path);
+            _recordRecentFile(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
