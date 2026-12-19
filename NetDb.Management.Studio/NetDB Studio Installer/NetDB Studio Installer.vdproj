@@ -3,7 +3,7 @@
 "VSVersion" = "3:800"
 "ProjectType" = "8:{978C614F-708E-4E1A-B201-565925725DBA}"
 "IsWebType" = "8:FALSE"
-"ProjectName" = "8:NetDB Studion Installer"
+"ProjectName" = "8:NetDB Studio Installer"
 "LanguageId" = "3:1033"
 "CodePage" = "3:1252"
 "UILanguageId" = "3:1033"
@@ -15,43 +15,25 @@
     {
         "Entry"
         {
-        "MsmKey" = "8:_1B03FEB992AD4DEDB80234DE24CD3980"
+        "MsmKey" = "8:_0AC5A171A2344EBCA864AFAE9D1E546A"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
         "Entry"
         {
-        "MsmKey" = "8:_29D232D9282A48D7A0A83F6FD59D17F5"
-        "OwnerKey" = "8:_UNDEFINED"
-        "MsmSig" = "8:_UNDEFINED"
-        }
-        "Entry"
-        {
-        "MsmKey" = "8:_2BC2382933D54EBFB51875EE74AE8CA8"
-        "OwnerKey" = "8:_UNDEFINED"
-        "MsmSig" = "8:_UNDEFINED"
-        }
-        "Entry"
-        {
-        "MsmKey" = "8:_51C0C9FC05AC46759F2F4A8A821A7382"
-        "OwnerKey" = "8:_UNDEFINED"
-        "MsmSig" = "8:_UNDEFINED"
-        }
-        "Entry"
-        {
-        "MsmKey" = "8:_6AC3D2E71A634F859C0C2BAD3F643AB1"
-        "OwnerKey" = "8:_UNDEFINED"
-        "MsmSig" = "8:_UNDEFINED"
-        }
-        "Entry"
-        {
-        "MsmKey" = "8:_764F132AA5724D9E9CAC0207DFD13A0E"
+        "MsmKey" = "8:_2192460149D046449639238C809CFCB1"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
         "Entry"
         {
         "MsmKey" = "8:_AA000195AAE646F59DFC4C98DFDEBE62"
+        "OwnerKey" = "8:_UNDEFINED"
+        "MsmSig" = "8:_UNDEFINED"
+        }
+        "Entry"
+        {
+        "MsmKey" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
@@ -63,7 +45,7 @@
         "DisplayName" = "8:Debug"
         "IsDebugOnly" = "11:TRUE"
         "IsReleaseOnly" = "11:FALSE"
-        "OutputFilename" = "8:Debug\\NetDB Studion Installer.msi"
+        "OutputFilename" = "8:Debug\\NetDB Studio Installer.msi"
         "PackageFilesAs" = "3:2"
         "PackageFileSize" = "3:-2147483648"
         "CabType" = "3:1"
@@ -73,13 +55,21 @@
         "PrivateKeyFile" = "8:"
         "TimeStampServer" = "8:"
         "InstallerBootstrapper" = "3:2"
+            "BootstrapperCfg:{63ACBE69-63AA-4F98-B2B6-99F9E24495F2}"
+            {
+            "Enabled" = "11:TRUE"
+            "PromptEnabled" = "11:TRUE"
+            "PrerequisitesLocation" = "2:1"
+            "Url" = "8:"
+            "ComponentsUrl" = "8:"
+            }
         }
         "Release"
         {
         "DisplayName" = "8:Release"
         "IsDebugOnly" = "11:FALSE"
         "IsReleaseOnly" = "11:TRUE"
-        "OutputFilename" = "8:Release\\NetDB Studion Installer.msi"
+        "OutputFilename" = "8:Release\\NetDB Studio Installer.msi"
         "PackageFilesAs" = "3:2"
         "PackageFileSize" = "3:-2147483648"
         "CabType" = "3:1"
@@ -89,6 +79,14 @@
         "PrivateKeyFile" = "8:"
         "TimeStampServer" = "8:"
         "InstallerBootstrapper" = "3:2"
+            "BootstrapperCfg:{63ACBE69-63AA-4F98-B2B6-99F9E24495F2}"
+            {
+            "Enabled" = "11:TRUE"
+            "PromptEnabled" = "11:TRUE"
+            "PrerequisitesLocation" = "2:1"
+            "Url" = "8:"
+            "ComponentsUrl" = "8:"
+            }
         }
     }
     "Deployable"
@@ -106,40 +104,10 @@
         {
             "LaunchCondition"
             {
-                "{A06ECF26-33A3-4562-8140-9B0E340D4F24}:_4DC1F8B10DD749BEBBE9BC9CC34841BA"
-                {
-                "Name" = "8:.NET Core"
-                "Message" = "8:[VSDNETCOREMSG]"
-                "AllowLaterVersions" = "11:FALSE"
-                "InstallUrl" = "8:https://dotnet.microsoft.com/download/dotnet-core/[NetCoreVerMajorDotMinor]"
-                "IsNETCore" = "11:TRUE"
-                "Architecture" = "2:0"
-                "Runtime" = "2:0"
-                }
             }
         }
         "File"
         {
-            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_1B03FEB992AD4DEDB80234DE24CD3980"
-            {
-            "SourcePath" = "8:..\\bin\\Release\\net11.0-windows\\NetDb.Management.Studio.exe"
-            "TargetName" = "8:NetDb.Management.Studio.exe"
-            "Tag" = "8:"
-            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
-            "Condition" = "8:"
-            "Transitive" = "11:FALSE"
-            "Vital" = "11:TRUE"
-            "ReadOnly" = "11:FALSE"
-            "Hidden" = "11:FALSE"
-            "System" = "11:FALSE"
-            "Permanent" = "11:FALSE"
-            "SharedLegacy" = "11:FALSE"
-            "PackageAs" = "3:1"
-            "Register" = "3:1"
-            "Exclude" = "11:FALSE"
-            "IsDependency" = "11:FALSE"
-            "IsolateTo" = "8:"
-            }
             "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_AA000195AAE646F59DFC4C98DFDEBE62"
             {
             "SourcePath" = "8:..\\Resources\\ProvidentDatabase32.ico"
@@ -160,20 +128,40 @@
             "IsDependency" = "11:FALSE"
             "IsolateTo" = "8:"
             }
+            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_D8585C88A4E245FEB19A3C5BFD8334E2"
+            {
+            "SourcePath" = "8:InstallerBanner.bmp"
+            "TargetName" = "8:InstallerBanner.bmp"
+            "Tag" = "8:"
+            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
+            "Condition" = "8:"
+            "Transitive" = "11:FALSE"
+            "Vital" = "11:TRUE"
+            "ReadOnly" = "11:FALSE"
+            "Hidden" = "11:FALSE"
+            "System" = "11:FALSE"
+            "Permanent" = "11:FALSE"
+            "SharedLegacy" = "11:FALSE"
+            "PackageAs" = "3:1"
+            "Register" = "3:1"
+            "Exclude" = "11:TRUE"
+            "IsDependency" = "11:FALSE"
+            "IsolateTo" = "8:"
+            }
         }
         "FileType"
         {
             "{5EB83D71-FA18-4901-BE56-DE22E13CC478}:_9DC56AD3DE3C4555956139FC35E82643"
             {
-            "Name" = "8:Net DB Database"
-            "Description" = "8:"
-            "Extensions" = "8:.netdb"
+            "Name" = "8:ProvidentFoundations.NetDb.Studio"
+            "Description" = "8:NetDB database"
+            "Extensions" = "8:netdb"
             "MIME" = "8:database/NetDB"
             "Icon" = "8:_AA000195AAE646F59DFC4C98DFDEBE62"
             "IconIndex" = "3:0"
                 "Command"
                 {
-                "Command" = "8:_1B03FEB992AD4DEDB80234DE24CD3980"
+                "Command" = "8:_2192460149D046449639238C809CFCB1"
                 }
                 "Verbs"
                 {
@@ -243,6 +231,17 @@
             "Property" = "8:TARGETDIR"
                 "Folders"
                 {
+                    "{9EF0B969-E518-4E46-987F-47570745A589}:_C05C0A2EF0E8435E92DDAC002D746B33"
+                    {
+                    "Name" = "8:Cli"
+                    "AlwaysCreate" = "11:FALSE"
+                    "Condition" = "8:"
+                    "Transitive" = "11:FALSE"
+                    "Property" = "8:_49BF41BC4E4F47CCB42D3BBABBD7CD9B"
+                        "Folders"
+                        {
+                        }
+                    }
                 }
             }
         }
@@ -262,7 +261,7 @@
         "Name" = "8:Microsoft Visual Studio"
         "ProductName" = "8:Provident Foundations NetDB Management Studio"
         "ProductCode" = "8:{4C1746F4-8541-448A-BB74-0CBE0401CCDB}"
-        "PackageCode" = "8:{DFF2D91B-9CA3-4FCD-A7D0-9CBCB0718527}"
+        "PackageCode" = "8:{ECD40129-680D-4DBA-A4F6-4B9286150D10}"
         "UpgradeCode" = "8:{3F7E2615-B522-4917-A627-83BEF13C2600}"
         "AspNetVersion" = "8:4.0.30319.0"
         "RestartWWWService" = "11:FALSE"
@@ -279,7 +278,7 @@
         "Keywords" = "8:"
         "ARPCOMMENTS" = "8:Management Studio Application for NetDB databases."
         "ARPURLINFOABOUT" = "8:https://samjones.azurewebsites.net"
-        "ARPPRODUCTICON" = "8:"
+        "ARPPRODUCTICON" = "8:_AA000195AAE646F59DFC4C98DFDEBE62"
         "ARPIconIndex" = "3:0"
         "SearchPath" = "8:"
         "UseSystemSearchPath" = "11:TRUE"
@@ -382,15 +381,15 @@
         }
         "Shortcut"
         {
-            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_872D907377B04198B892E9B5322275AC"
+            "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_94583228E67649B5BAF4D83B5BBAA909"
             {
             "Name" = "8:NetDB Management Studio"
             "Arguments" = "8:"
-            "Description" = "8:"
+            "Description" = "8:Open NetDB Management Studio"
             "ShowCmd" = "3:1"
             "IconIndex" = "3:0"
             "Transitive" = "11:FALSE"
-            "Target" = "8:_764F132AA5724D9E9CAC0207DFD13A0E"
+            "Target" = "8:_2192460149D046449639238C809CFCB1"
             "Folder" = "8:_B0C3432BD3FD45CBBEFD4B391C31BE94"
             "WorkingFolder" = "8:_F8B363E5E1C04186947F50953746AA3B"
             "Icon" = "8:_AA000195AAE646F59DFC4C98DFDEBE62"
@@ -429,7 +428,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                         }
@@ -451,7 +451,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                             "CopyrightWarning"
@@ -499,7 +500,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                         }
@@ -536,7 +538,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                             "InstallAllUsersVisible"
@@ -571,7 +574,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                         }
@@ -593,7 +597,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                             "CopyrightWarning"
@@ -650,7 +655,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                             "ShowProgress"
@@ -694,7 +700,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                         }
@@ -725,7 +732,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                             "UpdateText"
@@ -769,7 +777,8 @@
                             "Type" = "3:8"
                             "ContextData" = "8:Bitmap"
                             "Attributes" = "3:4"
-                            "Setting" = "3:1"
+                            "Setting" = "3:2"
+                            "Value" = "8:_D8585C88A4E245FEB19A3C5BFD8334E2"
                             "UsePlugInResources" = "11:TRUE"
                             }
                             "ShowProgress"
@@ -795,12 +804,12 @@
         }
         "ProjectOutput"
         {
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_29D232D9282A48D7A0A83F6FD59D17F5"
+            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_0AC5A171A2344EBCA864AFAE9D1E546A"
             {
-            "SourcePath" = "8:..\\..\\NetDb.Example.Console\\obj\\Release\\net11.0\\NetDb.Example.Cli.dll"
+            "SourcePath" = "8:..\\..\\NetDb.Example.Console\\bin\\Release\\net11.0\\win-x64\\publish\\NetDb.Example.Cli.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
-            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
+            "Folder" = "8:_C05C0A2EF0E8435E92DDAC002D746B33"
             "Condition" = "8:"
             "Transitive" = "11:FALSE"
             "Vital" = "11:TRUE"
@@ -816,16 +825,17 @@
             "IsolateTo" = "8:"
             "ProjectOutputGroupRegister" = "3:1"
             "OutputConfiguration" = "8:"
-            "OutputGroupCanonicalName" = "8:Built"
+            "OutputGroupCanonicalName" = "8:PublishItemsOutputGroup"
             "OutputProjectGuid" = "8:{12D6705B-F6B3-410C-A7B7-9DB5EE1DE72F}"
             "ShowKeyOutput" = "11:TRUE"
+            "PublishProfilePath" = "8:Properties\\PublishProfiles\\Installer.pubxml"
                 "ExcludeFilters"
                 {
                 }
             }
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_2BC2382933D54EBFB51875EE74AE8CA8"
+            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_2192460149D046449639238C809CFCB1"
             {
-            "SourcePath" = "8:..\\..\\..\\..\\Windows\\ui\\Provident.Foundations.WinForms.Controls\\obj\\x64\\Release\\net11.0-windows\\Provident.Foundations.Framework.WinForms.dll"
+            "SourcePath" = "8:..\\bin\\Release\\net11.0-windows\\win-x64\\publish\\NetDb.Management.Studio.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
             "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
@@ -844,121 +854,10 @@
             "IsolateTo" = "8:"
             "ProjectOutputGroupRegister" = "3:1"
             "OutputConfiguration" = "8:"
-            "OutputGroupCanonicalName" = "8:Built"
-            "OutputProjectGuid" = "8:{342F5263-B499-AEEE-14F9-99E1F2584915}"
-            "ShowKeyOutput" = "11:TRUE"
-                "ExcludeFilters"
-                {
-                }
-            }
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_51C0C9FC05AC46759F2F4A8A821A7382"
-            {
-            "SourcePath" = "8:..\\..\\Provident.Foundations.NetDb\\obj\\x64\\Release\\net11.0\\Provident.Foundations.NetDb.dll"
-            "TargetName" = "8:"
-            "Tag" = "8:"
-            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
-            "Condition" = "8:"
-            "Transitive" = "11:FALSE"
-            "Vital" = "11:TRUE"
-            "ReadOnly" = "11:FALSE"
-            "Hidden" = "11:FALSE"
-            "System" = "11:FALSE"
-            "Permanent" = "11:FALSE"
-            "SharedLegacy" = "11:FALSE"
-            "PackageAs" = "3:1"
-            "Register" = "3:1"
-            "Exclude" = "11:FALSE"
-            "IsDependency" = "11:FALSE"
-            "IsolateTo" = "8:"
-            "ProjectOutputGroupRegister" = "3:1"
-            "OutputConfiguration" = "8:"
-            "OutputGroupCanonicalName" = "8:Built"
-            "OutputProjectGuid" = "8:{A3E475F9-826C-0B17-34AC-A3F0EA8CCCAE}"
-            "ShowKeyOutput" = "11:TRUE"
-                "ExcludeFilters"
-                {
-                }
-            }
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_6AC3D2E71A634F859C0C2BAD3F643AB1"
-            {
-            "SourcePath" = "8:..\\..\\NetDB.Management.Studio.Controls\\obj\\Release\\net11.0-windows\\NetDB.Management.Studio.Controls.dll"
-            "TargetName" = "8:"
-            "Tag" = "8:"
-            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
-            "Condition" = "8:"
-            "Transitive" = "11:FALSE"
-            "Vital" = "11:TRUE"
-            "ReadOnly" = "11:FALSE"
-            "Hidden" = "11:FALSE"
-            "System" = "11:FALSE"
-            "Permanent" = "11:FALSE"
-            "SharedLegacy" = "11:FALSE"
-            "PackageAs" = "3:1"
-            "Register" = "3:1"
-            "Exclude" = "11:FALSE"
-            "IsDependency" = "11:FALSE"
-            "IsolateTo" = "8:"
-            "ProjectOutputGroupRegister" = "3:1"
-            "OutputConfiguration" = "8:"
-            "OutputGroupCanonicalName" = "8:Built"
-            "OutputProjectGuid" = "8:{B3560154-9345-440E-91B4-4FC063E73663}"
-            "ShowKeyOutput" = "11:TRUE"
-                "ExcludeFilters"
-                {
-                }
-            }
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_764F132AA5724D9E9CAC0207DFD13A0E"
-            {
-            "SourcePath" = "8:..\\obj\\Release\\net11.0-windows\\NetDb.Management.Studio.dll"
-            "TargetName" = "8:"
-            "Tag" = "8:"
-            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
-            "Condition" = "8:"
-            "Transitive" = "11:FALSE"
-            "Vital" = "11:TRUE"
-            "ReadOnly" = "11:FALSE"
-            "Hidden" = "11:FALSE"
-            "System" = "11:FALSE"
-            "Permanent" = "11:FALSE"
-            "SharedLegacy" = "11:FALSE"
-            "PackageAs" = "3:1"
-            "Register" = "3:1"
-            "Exclude" = "11:FALSE"
-            "IsDependency" = "11:FALSE"
-            "IsolateTo" = "8:"
-            "ProjectOutputGroupRegister" = "3:1"
-            "OutputConfiguration" = "8:"
-            "OutputGroupCanonicalName" = "8:Built"
+            "OutputGroupCanonicalName" = "8:PublishItemsOutputGroup"
             "OutputProjectGuid" = "8:{A34AB6E4-3A10-8138-49CA-7E18C1D85FAA}"
             "ShowKeyOutput" = "11:TRUE"
-                "ExcludeFilters"
-                {
-                }
-            }
-            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_A7A7AF0E3C1B4354903AA6F5233A19EA"
-            {
-            "SourcePath" = "8:"
-            "TargetName" = "8:"
-            "Tag" = "8:"
-            "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"
-            "Condition" = "8:"
-            "Transitive" = "11:FALSE"
-            "Vital" = "11:TRUE"
-            "ReadOnly" = "11:FALSE"
-            "Hidden" = "11:FALSE"
-            "System" = "11:FALSE"
-            "Permanent" = "11:FALSE"
-            "SharedLegacy" = "11:FALSE"
-            "PackageAs" = "3:1"
-            "Register" = "3:1"
-            "Exclude" = "11:FALSE"
-            "IsDependency" = "11:FALSE"
-            "IsolateTo" = "8:"
-            "ProjectOutputGroupRegister" = "3:1"
-            "OutputConfiguration" = "8:"
-            "OutputGroupCanonicalName" = "8:SDKRedistOutputGroup"
-            "OutputProjectGuid" = "8:{A3E475F9-826C-0B17-34AC-A3F0EA8CCCAE}"
-            "ShowKeyOutput" = "11:TRUE"
+            "PublishProfilePath" = "8:Properties\\PublishProfiles\\Installer.pubxml"
                 "ExcludeFilters"
                 {
                 }
