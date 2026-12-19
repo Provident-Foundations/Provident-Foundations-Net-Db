@@ -29,7 +29,7 @@ public sealed class NetDbConnection : DbConnection
     /// The database the caller gave, which the connection never disposes; null when the connection
     /// string names the database.
     /// </summary>
-    private Provident.Foundations.NetDb.Database? given;
+    private Provident.Foundations.NetDb.Database? _given;
 
     /// <summary>
     /// The database while the connection is open.
@@ -39,9 +39,9 @@ public sealed class NetDbConnection : DbConnection
     /// <summary>
     /// Lets go of <see cref="open"/> when the connection closes; null when there is nothing to let go of.
     /// </summary>
-    private Action? release;
+    private Action? _release;
 
-    private string connectionString = "";
+    private string _connectionString = "";
 
     /// <summary>
     /// Makes a closed connection with no connection string.
@@ -60,7 +60,7 @@ public sealed class NetDbConnection : DbConnection
     /// Makes a closed connection to a database the caller keeps, and disposes, itself.
     /// </summary>
     /// <param name="database">The database.</param>
-    public NetDbConnection(Provident.Foundations.NetDb.Database database) => given = database;
+    public NetDbConnection(Provident.Foundations.NetDb.Database database) => _given = database;
 
     /// <summary>
     /// The connection string. Setting it lets go of a database given to the constructor.
@@ -71,7 +71,7 @@ public sealed class NetDbConnection : DbConnection
     [AllowNull]
     public override string ConnectionString
     {
-        get => connectionString;
+        get => _connectionString;
         set
         {
             if (State != ConnectionState.Closed)
@@ -79,8 +79,8 @@ public sealed class NetDbConnection : DbConnection
                 throw new InvalidOperationException("The connection string cannot change while the connection is open.");
             }
 
-            connectionString = value ?? "";
-            given = null;
+            _connectionString = value ?? "";
+            _given = null;
         }
     }
 
@@ -93,7 +93,7 @@ public sealed class NetDbConnection : DbConnection
     /// The database's file as a full path when open, or as the connection string gives it when
     /// closed; <c>:memory:</c> or the shared name for a database in memory.
     /// </summary>
-    public override string DataSource => (open ?? given)?.FileName ?? (given is not null ? ":memory:" : Source().DataSource);
+    public override string DataSource => (open ?? _given)?.FileName ?? (_given is not null ? ":memory:" : Source().DataSource);
 
     /// <summary>
     /// The version of NetDb.
@@ -138,9 +138,9 @@ public sealed class NetDbConnection : DbConnection
             throw new InvalidOperationException("The connection is already open.");
         }
 
-        if (given is not null)
+        if (_given is not null)
         {
-            open = given;
+            open = _given;
         }
         else
         {
@@ -149,7 +149,7 @@ public sealed class NetDbConnection : DbConnection
             if (name == ":memory:" || (name.Length == 0 && source.Mode == NetDbOpenMode.Memory))
             {
                 Provident.Foundations.NetDb.Database database = new();
-                (open, release) = (database, database.Dispose);
+                (open, _release) = (database, database.Dispose);
             }
             else if (name.Length == 0)
             {
@@ -161,7 +161,7 @@ public sealed class NetDbConnection : DbConnection
                 open = SharedDatabases.Acquire(key, () => source.Mode == NetDbOpenMode.Memory
                     ? new Provident.Foundations.NetDb.Database()
                     : new Provident.Foundations.NetDb.Database(name));
-                release = () => SharedDatabases.Release(key);
+                _release = () => SharedDatabases.Release(key);
             }
         }
         OnStateChange(new StateChangeEventArgs(ConnectionState.Closed, ConnectionState.Open));
@@ -178,8 +178,8 @@ public sealed class NetDbConnection : DbConnection
             return;
         }
 
-        Action? leave = release;
-        (open, release) = (null, null);
+        Action? leave = _release;
+        (open, _release) = (null, null);
         leave?.Invoke();
         OnStateChange(new StateChangeEventArgs(ConnectionState.Open, ConnectionState.Closed));
     }
@@ -253,5 +253,5 @@ public sealed class NetDbConnection : DbConnection
     /// <returns>
     /// Its keywords.
     /// </returns>
-    private NetDbConnectionStringBuilder Source() => new(connectionString);
+    private NetDbConnectionStringBuilder Source() => new(_connectionString);
 }

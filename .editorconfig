@@ -11,4 +11,35 @@ csharp_style_var_for_built_in_types = false:suggestion
 csharp_style_var_when_type_is_apparent = false:suggestion
 csharp_style_var_elsewhere = false:suggestion
 csharp_preserve_single_line_statements = false
-csharp_preserve_single_line_blocks = false
+csharp_preserve_single_line_blocks = true
+
+# Instance fields use a leading underscore; static fields and constants keep their existing names.
+dotnet_naming_rule.private_constants_unchanged.severity = none
+dotnet_naming_rule.private_constants_unchanged.symbols = private_constants
+dotnet_naming_rule.private_constants_unchanged.style = pascal_case
+
+dotnet_naming_rule.private_static_fields_unchanged.severity = none
+dotnet_naming_rule.private_static_fields_unchanged.symbols = private_static_fields
+dotnet_naming_rule.private_static_fields_unchanged.style = pascal_case
+
+dotnet_naming_rule.private_instance_fields_underscore.severity = suggestion
+dotnet_naming_rule.private_instance_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_instance_fields_underscore.style = underscore_camel_case
+
+dotnet_naming_symbols.private_static_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_fields.required_modifiers = static
+
+dotnet_naming_symbols.private_constants.applicable_kinds = field
+dotnet_naming_symbols.private_constants.applicable_accessibilities = private
+dotnet_naming_symbols.private_constants.required_modifiers = const
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+[*.{Designer,designer,g,generated}.cs]
+dotnet_diagnostic.IDE1006.severity = none

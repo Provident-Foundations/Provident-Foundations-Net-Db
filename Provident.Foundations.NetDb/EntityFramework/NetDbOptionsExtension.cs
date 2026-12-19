@@ -17,7 +17,7 @@ public sealed class NetDbOptionsExtension : RelationalOptionsExtension
     /// <summary>
     /// The extension informaton instanc.
     /// </summary>
-    private DbContextOptionsExtensionInfo? info;
+    private DbContextOptionsExtensionInfo? _info;
     #endregion
 
     #region Constructors
@@ -39,7 +39,7 @@ public sealed class NetDbOptionsExtension : RelationalOptionsExtension
 
     #region Public Properties
     /// <inheritdoc />
-    public override DbContextOptionsExtensionInfo Info => info ??= new ExtensionInfo(this);
+    public override DbContextOptionsExtensionInfo Info => _info ??= new ExtensionInfo(this);
     #endregion
 
     #region Public Method Overrides

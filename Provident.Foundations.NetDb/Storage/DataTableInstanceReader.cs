@@ -18,9 +18,9 @@ namespace Provident.Foundations.NetDb.Storage;
 /// </remarks>
 public sealed class DataTableInstanceReader : IDisposable
 {
-    private readonly BinaryReader reader;
-    private byte[] buffer = new byte[256];
-    private int version = DataTableInstanceWriter.Version;
+    private readonly BinaryReader _reader;
+    private byte[] _buffer = new byte[256];
+    private int _version = DataTableInstanceWriter.Version;
 
     /// <summary>
     /// Creates a reader over <paramref name="stream"/>.
@@ -28,15 +28,12 @@ public sealed class DataTableInstanceReader : IDisposable
     /// <param name="stream">The source; read from its current position.</param>
     /// <param name="leaveOpen">True to leave <paramref name="stream"/> open when this reader is disposed.</param>
     public DataTableInstanceReader(Stream stream, bool leaveOpen = false) =>
-        reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen);
+        _reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen);
 
     /// <summary>
     /// The sequence of the last change-log record that the file read by <see cref="ReadAll"/> includes; 0 when none.
     /// </summary>
-    public long Sequence
-    {
-        get; private set;
-    }
+    public long Sequence { get; private set; }
 
     /// <summary>
     /// Reads a whole file written by <see cref="DataTableInstanceWriter.WriteAll"/>, or by version 1.
@@ -53,19 +50,19 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     public List<DataTable> ReadAll()
     {
-        if (reader.ReadInt32() != DataTableInstanceWriter.Magic)
+        if (_reader.ReadInt32() != DataTableInstanceWriter.Magic)
         {
             throw new InvalidDataException("Not a Provident Foundations NetDb file.");
         }
 
-        version = reader.ReadInt32();
-        if (version is < 1 or > DataTableInstanceWriter.Version)
+        _version = _reader.ReadInt32();
+        if (_version is < 1 or > DataTableInstanceWriter.Version)
         {
             throw new InvalidDataException(
-                $"Provident Foundations NetDb format version {version} is not supported; this build reads versions 1 to {DataTableInstanceWriter.Version}.");
+                $"Provident Foundations NetDb format version {_version} is not supported; this build reads versions 1 to {DataTableInstanceWriter.Version}.");
         }
 
-        Sequence = version >= 2 ? reader.ReadInt64() : 0;
+        Sequence = _version >= 2 ? _reader.ReadInt64() : 0;
 
         int count = ReadCount("table");
         List<DataTable> tables = new List<DataTable>();
@@ -85,7 +82,7 @@ public sealed class DataTableInstanceReader : IDisposable
         int foreignKeyCount = ReadCount("foreign key");
         for (int f = 0; f < foreignKeyCount; f++)
         {
-            string name = reader.ReadString();
+            string name = _reader.ReadString();
             DataTable child = tables[ReadTableIndex(tables.Count)];
             DataTable parent = tables[ReadTableIndex(tables.Count)];
             DataColumn[] childColumns = ReadColumns(child);
@@ -111,33 +108,33 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </returns>
     public DataTable Read()
     {
-        DataTable table = new DataTable(reader.ReadString());
-        table.CaseSensitive = reader.ReadBoolean();
-        table.Namespace = reader.ReadString();
-        table.Prefix = reader.ReadString();
+        DataTable table = new DataTable(_reader.ReadString());
+        table.CaseSensitive = _reader.ReadBoolean();
+        table.Namespace = _reader.ReadString();
+        table.Prefix = _reader.ReadString();
 
         int columnCount = ReadCount("column");
         List<int> codes = new List<int>();
         for (int c = 0; c < columnCount; c++)
         {
-            bool allowDBNull = reader.ReadBoolean();
-            bool autoIncrement = reader.ReadBoolean();
-            long seed = reader.ReadInt64();
-            long step = reader.ReadInt64();
-            string caption = reader.ReadString();
-            string name = reader.ReadString();
-            string ns = reader.ReadString();
-            string prefix = reader.ReadString();
-            reader.ReadBoolean(); // Unique: applied by the unique constraints below, which also keep its name.
-            int maxLength = reader.ReadInt32();
-            int code = reader.ReadInt32();
-            int ordinal = reader.ReadInt32();
+            bool allowDBNull = _reader.ReadBoolean();
+            bool autoIncrement = _reader.ReadBoolean();
+            long seed = _reader.ReadInt64();
+            long step = _reader.ReadInt64();
+            string caption = _reader.ReadString();
+            string name = _reader.ReadString();
+            string ns = _reader.ReadString();
+            string prefix = _reader.ReadString();
+            _reader.ReadBoolean(); // Unique: applied by the unique constraints below, which also keep its name.
+            int maxLength = _reader.ReadInt32();
+            int code = _reader.ReadInt32();
+            int ordinal = _reader.ReadInt32();
             if (ordinal != c)
             {
                 throw new InvalidDataException($"Column '{name}' has ordinal {ordinal}; expected {c}.");
             }
 
-            object defaultValue = version >= 2 && !reader.ReadBoolean() ? ReadValue(code) : DBNull.Value;
+            object defaultValue = _version >= 2 && !_reader.ReadBoolean() ? ReadValue(code) : DBNull.Value;
 
             // DataType is set first, by the constructor, so AutoIncrement never coerces it.
             table.Columns.Add(new DataColumn(name, TypeFromCode(code))
@@ -159,20 +156,20 @@ public sealed class DataTableInstanceReader : IDisposable
         List<(string Name, bool IsPrimaryKey, DataColumn[] Columns)> uniques = new List<(string Name, bool IsPrimaryKey, DataColumn[] Columns)>();
         for (int u = 0; u < uniqueCount; u++)
         {
-            uniques.Add((reader.ReadString(), reader.ReadBoolean(), ReadColumns(table)));
+            uniques.Add((_reader.ReadString(), _reader.ReadBoolean(), ReadColumns(table)));
         }
 
-        int propertyCount = version >= 2 ? ReadCount("property") : 0;
+        int propertyCount = _version >= 2 ? ReadCount("property") : 0;
         for (int p = 0; p < propertyCount; p++)
         {
-            string key = reader.ReadString();
-            int count = reader.ReadInt32();
+            string key = _reader.ReadString();
+            int count = _reader.ReadInt32();
             if (count < -1)
             {
                 throw new InvalidDataException($"Property '{key}' of table '{table.TableName}' has {count} values.");
             }
 
-            table.ExtendedProperties[key] = count == -1 ? reader.ReadString() : Enumerable.Range(0, count).Select(_ => reader.ReadString()).ToArray();
+            table.ExtendedProperties[key] = count == -1 ? _reader.ReadString() : Enumerable.Range(0, count).Select(_ => _reader.ReadString()).ToArray();
         }
 
         int rowCount = ReadCount("row");
@@ -183,7 +180,7 @@ public sealed class DataTableInstanceReader : IDisposable
         {
             for (int c = 0; c < columnCount; c++)
             {
-                values[c] = reader.ReadBoolean() ? DBNull.Value : ReadValue(codes[c]);
+                values[c] = _reader.ReadBoolean() ? DBNull.Value : ReadValue(codes[c]);
             }
 
             table.LoadDataRow(values, fAcceptChanges: true);
@@ -219,18 +216,18 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     public long ApplyChanges(DataSet set)
     {
-        long sequence = reader.ReadInt64();
+        long sequence = _reader.ReadInt64();
         int count = ReadCount("change");
         List<(byte Kind, DataTable Table, object[]? Original, object[]? Current)> changes = new List<(byte Kind, DataTable Table, object[]? Original, object[]? Current)>(count);
         for (int k = 0; k < count; k++)
         {
-            byte kind = reader.ReadByte();
+            byte kind = _reader.ReadByte();
             if (kind is not (DataTableInstanceWriter.Insert or DataTableInstanceWriter.Update or DataTableInstanceWriter.Delete))
             {
                 throw new InvalidDataException($"Change kind {kind} is not valid.");
             }
 
-            string name = reader.ReadString();
+            string name = _reader.ReadString();
             DataTable table = set.Tables[name] ?? throw new InvalidDataException($"A change names table '{name}', which does not exist.");
             object[]? original = kind == DataTableInstanceWriter.Insert ? null : ReadCells(table);
             object[]? current = kind == DataTableInstanceWriter.Delete ? null : ReadCells(table);
@@ -282,7 +279,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// <summary>
     /// Releases the underlying reader, and the stream unless it was left open.
     /// </summary>
-    public void Dispose() => reader.Dispose();
+    public void Dispose() => _reader.Dispose();
 
     /// <summary>
     /// Reads one non-null value: its byte count, then its encoding.
@@ -297,27 +294,27 @@ public sealed class DataTableInstanceReader : IDisposable
     /// <exception cref="InvalidDataException">
     /// The byte count is wrong for the type, or a Boolean byte is not 0 or 1.
     /// </exception>
-    private object ReadValue(int code) => (code, reader.ReadInt32()) switch
+    private object ReadValue(int code) => (code, _reader.ReadInt32()) switch
     {
-        ((int)TypeCode.Boolean, 1) => reader.ReadByte() switch
+        ((int)TypeCode.Boolean, 1) => _reader.ReadByte() switch
         {
             0 => false,
             1 => true,
             var b => throw new InvalidDataException($"Boolean byte is {b}; expected 0 or 1."),
         },
-        ((int)TypeCode.SByte, 1) => reader.ReadSByte(),
-        ((int)TypeCode.Byte, 1) => reader.ReadByte(),
-        ((int)TypeCode.Int16, 2) => reader.ReadInt16(),
-        ((int)TypeCode.UInt16, 2) => reader.ReadUInt16(),
-        ((int)TypeCode.Char, 2) => (char)reader.ReadUInt16(),
-        ((int)TypeCode.Int32, 4) => reader.ReadInt32(),
-        ((int)TypeCode.UInt32, 4) => reader.ReadUInt32(),
-        ((int)TypeCode.Int64, 8) => reader.ReadInt64(),
-        ((int)TypeCode.UInt64, 8) => reader.ReadUInt64(),
-        ((int)TypeCode.Single, 4) => reader.ReadSingle(),
-        ((int)TypeCode.Double, 8) => reader.ReadDouble(),
-        ((int)TypeCode.Decimal, 16) => reader.ReadDecimal(),
-        ((int)TypeCode.DateTime, 8) => DateTime.FromBinary(reader.ReadInt64()),
+        ((int)TypeCode.SByte, 1) => _reader.ReadSByte(),
+        ((int)TypeCode.Byte, 1) => _reader.ReadByte(),
+        ((int)TypeCode.Int16, 2) => _reader.ReadInt16(),
+        ((int)TypeCode.UInt16, 2) => _reader.ReadUInt16(),
+        ((int)TypeCode.Char, 2) => (char)_reader.ReadUInt16(),
+        ((int)TypeCode.Int32, 4) => _reader.ReadInt32(),
+        ((int)TypeCode.UInt32, 4) => _reader.ReadUInt32(),
+        ((int)TypeCode.Int64, 8) => _reader.ReadInt64(),
+        ((int)TypeCode.UInt64, 8) => _reader.ReadUInt64(),
+        ((int)TypeCode.Single, 4) => _reader.ReadSingle(),
+        ((int)TypeCode.Double, 8) => _reader.ReadDouble(),
+        ((int)TypeCode.Decimal, 16) => _reader.ReadDecimal(),
+        ((int)TypeCode.DateTime, 8) => DateTime.FromBinary(_reader.ReadInt64()),
         ((int)TypeCode.String, var n) => Encoding.UTF8.GetString(Fill(n)),
         (DataTableInstanceWriter.GuidTypeCode, 16) => new Guid(Fill(16)),
         (DataTableInstanceWriter.ByteArrayTypeCode, var n) => Fill(n).ToArray(),
@@ -328,7 +325,7 @@ public sealed class DataTableInstanceReader : IDisposable
 
     private Provident.Foundations.Common.Time ReadTime()
     {
-        int seconds = reader.ReadInt32();
+        int seconds = _reader.ReadInt32();
         if (seconds is < 0 or > 86399)
         {
             throw new InvalidDataException($"Time seconds {seconds} are outside the range 0 to 86399.");
@@ -339,7 +336,7 @@ public sealed class DataTableInstanceReader : IDisposable
 
     private DateOnly ReadDateOnly()
     {
-        int dayNumber = reader.ReadInt32();
+        int dayNumber = _reader.ReadInt32();
         if (dayNumber < DateOnly.MinValue.DayNumber || dayNumber > DateOnly.MaxValue.DayNumber)
         {
             throw new InvalidDataException($"Date day number {dayNumber} is outside the supported range.");
@@ -360,7 +357,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private object[] ReadCells(DataTable table)
     {
-        int count = reader.ReadInt32();
+        int count = _reader.ReadInt32();
         if (count != table.Columns.Count)
         {
             throw new InvalidDataException($"A change to table '{table.TableName}' has {count} values for {table.Columns.Count} columns.");
@@ -369,7 +366,7 @@ public sealed class DataTableInstanceReader : IDisposable
         var values = new object[count];
         for (int c = 0; c < count; c++)
         {
-            values[c] = reader.ReadBoolean() ? DBNull.Value : ReadValue(DataTableInstanceWriter.CodeFromType(table.Columns[c].DataType));
+            values[c] = _reader.ReadBoolean() ? DBNull.Value : ReadValue(DataTableInstanceWriter.CodeFromType(table.Columns[c].DataType));
         }
 
         return values;
@@ -439,20 +436,20 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private ReadOnlySpan<byte> Fill(int count)
     {
-        Stream stream = reader.BaseStream;
+        Stream stream = _reader.BaseStream;
         if (count < 0 || (stream.CanSeek && count > stream.Length - stream.Position))
         {
             throw new EndOfStreamException($"A {count}-byte value runs past the end of the data.");
         }
 
-        if (buffer.Length < count)
+        if (_buffer.Length < count)
         {
-            buffer = new byte[System.Math.Max(count, buffer.Length * 2)];
+            _buffer = new byte[System.Math.Max(count, _buffer.Length * 2)];
         }
 
         for (int got = 0; got < count;)
         {
-            int n = reader.Read(buffer, got, count - got);
+            int n = _reader.Read(_buffer, got, count - got);
             if (n == 0)
             {
                 throw new EndOfStreamException($"Data ends inside a {count}-byte value.");
@@ -460,7 +457,7 @@ public sealed class DataTableInstanceReader : IDisposable
 
             got += n;
         }
-        return buffer.AsSpan(0, count);
+        return _buffer.AsSpan(0, count);
     }
 
     /// <summary>
@@ -496,7 +493,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private DataColumn[] ReadColumns(DataTable table)
     {
-        int count = reader.ReadInt32();
+        int count = _reader.ReadInt32();
         if (count <= 0 || count > table.Columns.Count)
         {
             throw new InvalidDataException($"A key on table '{table.TableName}' has {count} columns.");
@@ -505,7 +502,7 @@ public sealed class DataTableInstanceReader : IDisposable
         DataColumn[] columns = new DataColumn[count];
         for (int k = 0; k < count; k++)
         {
-            int ordinal = reader.ReadInt32();
+            int ordinal = _reader.ReadInt32();
             columns[k] = (uint)ordinal < (uint)table.Columns.Count
                 ? table.Columns[ordinal]
                 : throw new InvalidDataException($"A key on table '{table.TableName}' names column {ordinal}.");
@@ -525,7 +522,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private int ReadTableIndex(int count)
     {
-        int index = reader.ReadInt32();
+        int index = _reader.ReadInt32();
         return (uint)index < (uint)count
             ? index
             : throw new InvalidDataException($"A foreign key names table {index}, but the file has {count}.");
@@ -545,7 +542,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private T ReadEnum<T>() where T : struct, Enum
     {
-        T value = (T)Enum.ToObject(typeof(T), reader.ReadByte());
+        T value = (T)Enum.ToObject(typeof(T), _reader.ReadByte());
         return Enum.IsDefined(value) ? value : throw new InvalidDataException($"{value} is not a valid {typeof(T).Name}.");
     }
 
@@ -561,7 +558,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private int ReadCount(string what)
     {
-        int count = reader.ReadInt32();
+        int count = _reader.ReadInt32();
         return count >= 0 ? count : throw new InvalidDataException($"The {what} count is {count}.");
     }
 

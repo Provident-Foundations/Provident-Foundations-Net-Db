@@ -70,10 +70,7 @@ public sealed class EntityFrameworkPagingTests
 
     private sealed class Item
     {
-        public int Id
-        {
-            get; set;
-        }
+        public int Id { get; set; }
 
         public string Name { get; set; } = "";
     }

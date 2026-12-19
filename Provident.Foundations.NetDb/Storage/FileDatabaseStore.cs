@@ -14,12 +14,12 @@ namespace Provident.Foundations.NetDb.Storage;
 /// </remarks>
 internal sealed class FileDatabaseStore : IDatabaseStore
 {
-    private readonly ChangeLog log;
+    private readonly ChangeLog _log;
 
     /// <summary>
     /// True while a checkpoint is needed; read by the checkpoint timer.
     /// </summary>
-    private volatile bool dirty;
+    private volatile bool _dirty;
 
     /// <summary>
     /// Opens the change log of a file, for this store alone.
@@ -33,7 +33,7 @@ internal sealed class FileDatabaseStore : IDatabaseStore
         FileName = Path.GetFullPath(fileName);
         try
         {
-            log = new ChangeLog(FileName + ".log");
+            _log = new ChangeLog(FileName + ".log");
         }
         catch (IOException e)
         {
@@ -44,32 +44,29 @@ internal sealed class FileDatabaseStore : IDatabaseStore
     internal FileDatabaseStore(string fileName, ChangeLog log)
     {
         FileName = Path.GetFullPath(fileName);
-        this.log = log;
+        this._log = log;
     }
 
     /// <inheritdoc/>
-    public string FileName
-    {
-        get;
-    }
+    public string FileName { get; }
 
     /// <inheritdoc/>
     public bool SyncToDisk
     {
-        get => log.SyncToDisk;
-        set => log.SyncToDisk = value;
+        get => _log.SyncToDisk;
+        set => _log.SyncToDisk = value;
     }
 
     /// <inheritdoc/>
-    public bool IsDirty => dirty;
+    public bool IsDirty => _dirty;
 
     /// <inheritdoc/>
-    public long LogLength => log.Length;
+    public long LogLength => _log.Length;
 
     /// <summary>
     /// The number of incomplete log bytes removed while opening the database.
     /// </summary>
-    public long DiscardedTailBytes => log.DiscardedTailBytes;
+    public long DiscardedTailBytes => _log.DiscardedTailBytes;
 
     /// <inheritdoc/>
     /// <remarks>
@@ -82,7 +79,7 @@ internal sealed class FileDatabaseStore : IDatabaseStore
     {
         (DataSet set, long sequence) = File.Exists(FileName) ? SnapshotFile.Read(FileName) : (new DataSet(), 0);
         set.EnforceConstraints = false;
-        log.Replay(set, sequence);
+        _log.Replay(set, sequence);
         try
         {
             set.EnforceConstraints = true;
@@ -91,7 +88,7 @@ internal sealed class FileDatabaseStore : IDatabaseStore
         {
             throw new InvalidDataException($"The change log of '{FileName}' breaks a constraint: {e.Message}", e);
         }
-        dirty = log.Sequence > sequence;
+        _dirty = _log.Sequence > sequence;
         return set;
     }
 
@@ -100,9 +97,9 @@ internal sealed class FileDatabaseStore : IDatabaseStore
     {
         if (schemaChanged)
         {
-            bool logHasRecords = log.Length > 0;
-            SnapshotFile.Write(FileName, set.Tables, log.Sequence);
-            dirty = logHasRecords;
+            bool logHasRecords = _log.Length > 0;
+            SnapshotFile.Write(FileName, set.Tables, _log.Sequence);
+            _dirty = logHasRecords;
             return;
         }
         List<DataRow> rows = changedRows
@@ -113,27 +110,27 @@ internal sealed class FileDatabaseStore : IDatabaseStore
             return;
         }
 
-        log.Append(rows);
-        dirty = true;
+        _log.Append(rows);
+        _dirty = true;
     }
 
     /// <inheritdoc/>
     public void Save(DataSet set)
     {
-        SnapshotFile.Write(FileName, set.Tables, log.Sequence);
+        SnapshotFile.Write(FileName, set.Tables, _log.Sequence);
         try
         {
-            log.Reset();
+            _log.Reset();
         }
         catch (Exception e)
         {
             throw new StorageStateException("The snapshot was saved, but log cleanup failed; reopen the database before further use.", e);
         }
-        dirty = false;
+        _dirty = false;
     }
 
     /// <summary>
     /// Closes the log, which lets others open the file. Saves nothing.
     /// </summary>
-    public void Dispose() => log.Dispose();
+    public void Dispose() => _log.Dispose();
 }

@@ -99,8 +99,8 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// </summary>
     internal const byte Insert = 1, Update = 2, Delete = 3;
 
-    private readonly BinaryWriter writer;
-    private byte[] buffer = new byte[256];
+    private readonly BinaryWriter _writer;
+    private byte[] _buffer = new byte[256];
 
     /// <summary>
     /// Creates a writer over <paramref name="stream"/>.
@@ -108,7 +108,7 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// <param name="stream">The destination; written from its current position.</param>
     /// <param name="leaveOpen">True to leave <paramref name="stream"/> open when this writer is disposed.</param>
     public DataTableInstanceWriter(Stream stream, bool leaveOpen = false) =>
-        writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen);
+        _writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen);
 
     /// <summary>
     /// Writes a whole file: the header, every table, then the foreign keys between them, and flushes.
@@ -166,28 +166,28 @@ public sealed class DataTableInstanceWriter : IDisposable
             }
         }
 
-        writer.Write(Magic);
-        writer.Write(Version);
-        writer.Write(sequence);
-        writer.Write(tables.Count);
+        _writer.Write(Magic);
+        _writer.Write(Version);
+        _writer.Write(sequence);
+        _writer.Write(tables.Count);
         foreach (DataTable table in tables)
         {
             Write(table);
         }
 
-        writer.Write(foreignKeys.Count);
+        _writer.Write(foreignKeys.Count);
         foreach (ForeignKeyConstraint foreignKey in foreignKeys)
         {
-            writer.Write(foreignKey.ConstraintName);
-            writer.Write(position[foreignKey.Table!]);
-            writer.Write(position[foreignKey.RelatedTable]);
+            _writer.Write(foreignKey.ConstraintName);
+            _writer.Write(position[foreignKey.Table!]);
+            _writer.Write(position[foreignKey.RelatedTable]);
             WriteColumns(foreignKey.Columns);
             WriteColumns(foreignKey.RelatedColumns);
-            writer.Write((byte)foreignKey.DeleteRule);
-            writer.Write((byte)foreignKey.UpdateRule);
-            writer.Write((byte)foreignKey.AcceptRejectRule);
+            _writer.Write((byte)foreignKey.DeleteRule);
+            _writer.Write((byte)foreignKey.UpdateRule);
+            _writer.Write((byte)foreignKey.AcceptRejectRule);
         }
-        writer.Flush();
+        _writer.Flush();
     }
 
     /// <summary>
@@ -212,26 +212,26 @@ public sealed class DataTableInstanceWriter : IDisposable
             codes[c] = CodeFromType(columns[c].DataType);
         }
 
-        writer.Write(table.TableName);
-        writer.Write(table.CaseSensitive);
-        writer.Write(table.Namespace);
-        writer.Write(table.Prefix);
-        writer.Write(codes.Length);
+        _writer.Write(table.TableName);
+        _writer.Write(table.CaseSensitive);
+        _writer.Write(table.Namespace);
+        _writer.Write(table.Prefix);
+        _writer.Write(codes.Length);
         for (int c = 0; c < codes.Length; c++)
         {
             DataColumn column = columns[c];
-            writer.Write(column.AllowDBNull);
-            writer.Write(column.AutoIncrement);
-            writer.Write(column.AutoIncrementSeed);
-            writer.Write(column.AutoIncrementStep);
-            writer.Write(column.Caption);
-            writer.Write(column.ColumnName);
-            writer.Write(column.Namespace);
-            writer.Write(column.Prefix);
-            writer.Write(column.Unique);
-            writer.Write(column.MaxLength);
-            writer.Write(codes[c]);
-            writer.Write(c);
+            _writer.Write(column.AllowDBNull);
+            _writer.Write(column.AutoIncrement);
+            _writer.Write(column.AutoIncrementSeed);
+            _writer.Write(column.AutoIncrementStep);
+            _writer.Write(column.Caption);
+            _writer.Write(column.ColumnName);
+            _writer.Write(column.Namespace);
+            _writer.Write(column.Prefix);
+            _writer.Write(column.Unique);
+            _writer.Write(column.MaxLength);
+            _writer.Write(codes[c]);
+            _writer.Write(c);
             WriteCell(codes[c], column.DefaultValue);
         }
 
@@ -244,33 +244,33 @@ public sealed class DataTableInstanceWriter : IDisposable
             }
         }
 
-        writer.Write(uniqueCount);
+        _writer.Write(uniqueCount);
         foreach (Constraint constraint in table.Constraints)
         {
             if (constraint is UniqueConstraint unique)
             {
-                writer.Write(unique.ConstraintName);
-                writer.Write(unique.IsPrimaryKey);
+                _writer.Write(unique.ConstraintName);
+                _writer.Write(unique.IsPrimaryKey);
                 WriteColumns(unique.Columns);
             }
         }
 
         List<DictionaryEntry> properties = table.ExtendedProperties.Cast<DictionaryEntry>().Where(p => p is { Key: string, Value: string or string[] }).ToList();
-        writer.Write(properties.Count);
+        _writer.Write(properties.Count);
         foreach (DictionaryEntry property in properties)
         {
-            writer.Write((string)property.Key);
+            _writer.Write((string)property.Key);
             if (property.Value is string text)
             {
-                writer.Write(-1);
-                writer.Write(text);
+                _writer.Write(-1);
+                _writer.Write(text);
                 continue;
             }
             var values = (string[])property.Value!;
-            writer.Write(values.Length);
+            _writer.Write(values.Length);
             foreach (string value in values)
             {
-                writer.Write(value);
+                _writer.Write(value);
             }
         }
 
@@ -283,7 +283,7 @@ public sealed class DataTableInstanceWriter : IDisposable
             }
         }
 
-        writer.Write(rowCount);
+        _writer.Write(rowCount);
 
         foreach (DataRow row in table.Rows)
         {
@@ -317,8 +317,8 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// </exception>
     public void WriteChanges(long sequence, IReadOnlyCollection<DataRow> rows)
     {
-        writer.Write(sequence);
-        writer.Write(rows.Count);
+        _writer.Write(sequence);
+        _writer.Write(rows.Count);
         foreach (DataRow row in rows)
         {
             byte kind = row.RowState switch
@@ -328,8 +328,8 @@ public sealed class DataTableInstanceWriter : IDisposable
                 DataRowState.Deleted => Delete,
                 var state => throw new ArgumentException($"A {state} row is not a change.", nameof(rows)),
             };
-            writer.Write(kind);
-            writer.Write(row.Table.TableName);
+            _writer.Write(kind);
+            _writer.Write(row.Table.TableName);
             if (kind != Insert)
             {
                 WriteCells(row, DataRowVersion.Original);
@@ -340,13 +340,13 @@ public sealed class DataTableInstanceWriter : IDisposable
                 WriteCells(row, DataRowVersion.Current);
             }
         }
-        writer.Flush();
+        _writer.Flush();
     }
 
     /// <summary>
     /// Flushes and releases the underlying writer, and the stream unless it was left open.
     /// </summary>
-    public void Dispose() => writer.Dispose();
+    public void Dispose() => _writer.Dispose();
 
     /// <summary>
     /// Writes one version of a row's values as a count and cells.
@@ -356,7 +356,7 @@ public sealed class DataTableInstanceWriter : IDisposable
     private void WriteCells(DataRow row, DataRowVersion version)
     {
         DataColumnCollection columns = row.Table.Columns;
-        writer.Write(columns.Count);
+        _writer.Write(columns.Count);
         for (int c = 0; c < columns.Count; c++)
         {
             WriteCell(CodeFromType(columns[c].DataType), row[c, version]);
@@ -371,7 +371,7 @@ public sealed class DataTableInstanceWriter : IDisposable
     private void WriteCell(int code, object value)
     {
         bool isNull = value is DBNull;
-        writer.Write(isNull);
+        _writer.Write(isNull);
         if (!isNull)
         {
             WriteValue(code, value);
@@ -384,10 +384,10 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// <param name="columns">The columns, in key order.</param>
     private void WriteColumns(DataColumn[] columns)
     {
-        writer.Write(columns.Length);
+        _writer.Write(columns.Length);
         foreach (DataColumn column in columns)
         {
-            writer.Write(column.Ordinal);
+            _writer.Write(column.Ordinal);
         }
     }
 
@@ -463,92 +463,92 @@ public sealed class DataTableInstanceWriter : IDisposable
         switch (code)
         {
             case (int)TypeCode.Boolean:
-                writer.Write(1);
-                writer.Write((bool)value);
+                _writer.Write(1);
+                _writer.Write((bool)value);
                 break;
             case (int)TypeCode.SByte:
-                writer.Write(1);
-                writer.Write((sbyte)value);
+                _writer.Write(1);
+                _writer.Write((sbyte)value);
                 break;
             case (int)TypeCode.Byte:
-                writer.Write(1);
-                writer.Write((byte)value);
+                _writer.Write(1);
+                _writer.Write((byte)value);
                 break;
             case (int)TypeCode.Int16:
-                writer.Write(2);
-                writer.Write((short)value);
+                _writer.Write(2);
+                _writer.Write((short)value);
                 break;
             case (int)TypeCode.UInt16:
-                writer.Write(2);
-                writer.Write((ushort)value);
+                _writer.Write(2);
+                _writer.Write((ushort)value);
                 break;
             // BinaryWriter.Write(char) would write UTF-8, whose length varies; store the code unit.
             case (int)TypeCode.Char:
-                writer.Write(2);
-                writer.Write((ushort)(char)value);
+                _writer.Write(2);
+                _writer.Write((ushort)(char)value);
                 break;
             case (int)TypeCode.Int32:
-                writer.Write(4);
-                writer.Write((int)value);
+                _writer.Write(4);
+                _writer.Write((int)value);
                 break;
             case (int)TypeCode.UInt32:
-                writer.Write(4);
-                writer.Write((uint)value);
+                _writer.Write(4);
+                _writer.Write((uint)value);
                 break;
             case (int)TypeCode.Int64:
-                writer.Write(8);
-                writer.Write((long)value);
+                _writer.Write(8);
+                _writer.Write((long)value);
                 break;
             case (int)TypeCode.UInt64:
-                writer.Write(8);
-                writer.Write((ulong)value);
+                _writer.Write(8);
+                _writer.Write((ulong)value);
                 break;
             case (int)TypeCode.Single:
-                writer.Write(4);
-                writer.Write((float)value);
+                _writer.Write(4);
+                _writer.Write((float)value);
                 break;
             case (int)TypeCode.Double:
-                writer.Write(8);
-                writer.Write((double)value);
+                _writer.Write(8);
+                _writer.Write((double)value);
                 break;
             case (int)TypeCode.Decimal:
-                writer.Write(16);
-                writer.Write((decimal)value);
+                _writer.Write(16);
+                _writer.Write((decimal)value);
                 break;
             case (int)TypeCode.DateTime:
-                writer.Write(8);
-                writer.Write(((DateTime)value).ToBinary());
+                _writer.Write(8);
+                _writer.Write(((DateTime)value).ToBinary());
                 break;
             case TimeTypeCode:
-                writer.Write(4);
-                writer.Write(((Time)value).TotalSeconds);
+                _writer.Write(4);
+                _writer.Write(((Time)value).TotalSeconds);
                 break;
             case DateOnlyTypeCode:
-                writer.Write(4);
-                writer.Write(((DateOnly)value).DayNumber);
+                _writer.Write(4);
+                _writer.Write(((DateOnly)value).DayNumber);
                 break;
             case (int)TypeCode.String:
                 string text = (string)value;
                 int max = Encoding.UTF8.GetMaxByteCount(text.Length);
-                if (buffer.Length < max)
+                if (_buffer.Length < max)
                 {
-                    buffer = new byte[System.Math.Max(max, buffer.Length * 2)];
+                    _buffer = new byte[System.Math.Max(max, _buffer.Length * 2)];
                 }
 
-                int length = Encoding.UTF8.GetBytes(text, buffer);
-                writer.Write(length);
-                writer.Write(buffer, 0, length);
+                int length = Encoding.UTF8.GetBytes(text, _buffer);
+                _writer.Write(length);
+                _writer.Write(_buffer, 0, length);
                 break;
             case GuidTypeCode:
                 Span<byte> guid = stackalloc byte[16];
                 ((Guid)value).TryWriteBytes(guid);
-                writer.Write(16);
-                writer.Write(guid);
+                _writer.Write(16);
+                _writer.Write(guid);
                 break;
             case ByteArrayTypeCode:
                 byte[] bytes = (byte[])value;
-                writer.Write(bytes.Length);
-                writer.Write(bytes);
+                _writer.Write(bytes.Length);
+                _writer.Write(bytes);
                 break;
             default:
                 throw new UnreachableException($"Type code {code} passed CodeFromType but has no encoding.");

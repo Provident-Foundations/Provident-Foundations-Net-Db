@@ -32,9 +32,9 @@ internal sealed class SqlTokenReader
         "WITH", "ALTER", "COMMENT", "CREATE", "DELETE", "DROP", "GO", "INSERT", "SELECT", "TRUNCATE", "UPDATE",
     };
 
-    private readonly List<string> tokens = [];
-    private readonly List<int> lines = [];
-    private int position;
+    private readonly List<string> _tokens = [];
+    private readonly List<int> _lines = [];
+    private int _position;
 
     /// <summary>
     /// Tokenizes <paramref name="sql"/>.
@@ -51,8 +51,8 @@ internal sealed class SqlTokenReader
             {
                 continue;
             }
-            tokens.Add(sql.Substring(token.Start, token.Length));
-            lines.Add(token.Line);
+            _tokens.Add(sql.Substring(token.Start, token.Length));
+            _lines.Add(token.Line);
         }
     }
 
@@ -61,19 +61,19 @@ internal sealed class SqlTokenReader
     /// </summary>
     public int Position
     {
-        get => position;
-        set => position = value;
+        get => _position;
+        set => _position = value;
     }
 
     /// <summary>
     /// True when every token has been read.
     /// </summary>
-    public bool AtEnd => position >= tokens.Count;
+    public bool AtEnd => _position >= _tokens.Count;
 
     /// <summary>
     /// The line of the next token, or of the last token once all have been read.
     /// </summary>
-    public int Line => lines.Count == 0 ? 1 : lines[System.Math.Min(position, lines.Count - 1)];
+    public int Line => _lines.Count == 0 ? 1 : _lines[System.Math.Min(_position, _lines.Count - 1)];
 
     /// <summary>
     /// Returns a token without reading it.
@@ -82,7 +82,7 @@ internal sealed class SqlTokenReader
     /// <returns>
     /// The token, or an empty string past the end.
     /// </returns>
-    public string Peek(int ahead = 0) => position + ahead < tokens.Count ? tokens[position + ahead] : "";
+    public string Peek(int ahead = 0) => _position + ahead < _tokens.Count ? _tokens[_position + ahead] : "";
 
     /// <summary>
     /// Tells whether a token is <paramref name="word"/>, ignoring case, without reading it.
@@ -103,7 +103,7 @@ internal sealed class SqlTokenReader
     /// <exception cref="FormatException">
     /// Every token has been read.
     /// </exception>
-    public string Next() => position < tokens.Count ? tokens[position++] : throw Error("Unexpected end of statement.");
+    public string Next() => _position < _tokens.Count ? _tokens[_position++] : throw Error("Unexpected end of statement.");
 
     /// <summary>
     /// Reads <paramref name="words"/> if the next tokens are exactly those, ignoring case.
@@ -122,7 +122,7 @@ internal sealed class SqlTokenReader
             }
         }
 
-        position += words.Length;
+        _position += words.Length;
         return true;
     }
 
@@ -168,7 +168,7 @@ internal sealed class SqlTokenReader
                 throw Error(AtEnd ? "Expected a name but the statement ended." : $"Expected a name but found '{token}'.");
             }
 
-            position++;
+            _position++;
             if (token[0] is '[' or '"')
             {
                 parts.Add(Unquote(token));

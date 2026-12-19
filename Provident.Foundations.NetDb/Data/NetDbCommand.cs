@@ -24,11 +24,11 @@ namespace Provident.Foundations.NetDb.Data;
 /// </remarks>
 public sealed class NetDbCommand : DbCommand
 {
-    private string commandText = "";
-    private CommandType commandType = CommandType.Text;
-    private readonly object executionGate = new();
-    private CancellationTokenSource? activeExecution;
-    private int commandTimeout = 30;
+    private string _commandText = "";
+    private CommandType _commandType = CommandType.Text;
+    private readonly object _executionGate = new();
+    private CancellationTokenSource? _activeExecution;
+    private int _commandTimeout = 30;
 
     /// <summary>
     /// Makes a command with no text and no connection.
@@ -54,8 +54,8 @@ public sealed class NetDbCommand : DbCommand
     [AllowNull]
     public override string CommandText
     {
-        get => commandText;
-        set => commandText = value ?? "";
+        get => _commandText;
+        set => _commandText = value ?? "";
     }
 
     /// <summary>
@@ -64,8 +64,8 @@ public sealed class NetDbCommand : DbCommand
     /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
     public override int CommandTimeout
     {
-        get => commandTimeout;
-        set => commandTimeout = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+        get => _commandTimeout;
+        set => _commandTimeout = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
     }
 
     /// <summary>
@@ -77,8 +77,8 @@ public sealed class NetDbCommand : DbCommand
     /// </exception>
     public override CommandType CommandType
     {
-        get => commandType;
-        set => commandType = value is CommandType.Text or CommandType.TableDirect
+        get => _commandType;
+        set => _commandType = value is CommandType.Text or CommandType.TableDirect
             ? value
             : throw new NotSupportedException($"CommandType.{value} is not supported; NetDb has no stored procedures.");
     }
@@ -86,10 +86,7 @@ public sealed class NetDbCommand : DbCommand
     /// <summary>
     /// The connection the command runs on.
     /// </summary>
-    public new NetDbConnection? Connection
-    {
-        get; set;
-    }
+    public new NetDbConnection? Connection { get; set; }
 
     /// <summary>
     /// The command's parameters.
@@ -97,10 +94,7 @@ public sealed class NetDbCommand : DbCommand
     public new NetDbParameterCollection Parameters { get; } = new();
 
     /// <inheritdoc/>
-    public override bool DesignTimeVisible
-    {
-        get; set;
-    }
+    public override bool DesignTimeVisible { get; set; }
 
     /// <inheritdoc/>
     public override UpdateRowSource UpdatedRowSource { get; set; } = UpdateRowSource.None;
@@ -143,9 +137,9 @@ public sealed class NetDbCommand : DbCommand
     /// </summary>
     public override void Cancel()
     {
-        lock (executionGate)
+        lock (_executionGate)
         {
-            activeExecution?.Cancel();
+            _activeExecution?.Cancel();
         }
     }
 
@@ -334,9 +328,9 @@ public sealed class NetDbCommand : DbCommand
     {
         cancellationToken.ThrowIfCancellationRequested();
         Database database = (Connection ?? throw new InvalidOperationException("The command has no connection.")).RequireOpen();
-        List<SqlStatement> script = commandType == CommandType.TableDirect
+        List<SqlStatement> script = _commandType == CommandType.TableDirect
             ? Script()
-            : ScriptParser.Parse(commandText, cancellationToken);
+            : ScriptParser.Parse(_commandText, cancellationToken);
         bool readOnly = script.All(statement => statement.IsReadOnly);
         if (readOnlyRequired && !readOnly)
         {
@@ -361,14 +355,14 @@ public sealed class NetDbCommand : DbCommand
     {
         int timeoutSeconds = CommandTimeout;
         ExecutionCancellation execution = new ExecutionCancellation(externalToken, timeoutSeconds);
-        lock (executionGate)
+        lock (_executionGate)
         {
-            if (activeExecution is not null)
+            if (_activeExecution is not null)
             {
                 execution.Dispose();
                 throw new InvalidOperationException("This command is already executing.");
             }
-            activeExecution = execution.TokenSource;
+            _activeExecution = execution.TokenSource;
         }
         return execution;
     }
@@ -386,11 +380,11 @@ public sealed class NetDbCommand : DbCommand
         }
         finally
         {
-            lock (executionGate)
+            lock (_executionGate)
             {
-                if (ReferenceEquals(activeExecution, execution.TokenSource))
+                if (ReferenceEquals(_activeExecution, execution.TokenSource))
                 {
-                    activeExecution = null;
+                    _activeExecution = null;
                 }
             }
             execution.Dispose();
@@ -399,32 +393,26 @@ public sealed class NetDbCommand : DbCommand
 
     private sealed class ExecutionCancellation : IDisposable
     {
-        private readonly CancellationTokenSource? timeout;
-        public CancellationTokenSource TokenSource
-        {
-            get;
-        }
+        private readonly CancellationTokenSource? _timeout;
+        public CancellationTokenSource TokenSource { get; }
         public CancellationToken Token => TokenSource.Token;
-        public int TimeoutSeconds
-        {
-            get;
-        }
-        public bool TimedOut => timeout?.IsCancellationRequested == true;
+        public int TimeoutSeconds { get; }
+        public bool TimedOut => _timeout?.IsCancellationRequested == true;
 
         public ExecutionCancellation(CancellationToken externalToken, int timeoutSeconds)
         {
             TimeoutSeconds = timeoutSeconds;
-            timeout = timeoutSeconds == 0 ? null : new CancellationTokenSource();
-            TokenSource = timeout is null
+            _timeout = timeoutSeconds == 0 ? null : new CancellationTokenSource();
+            TokenSource = _timeout is null
                 ? CancellationTokenSource.CreateLinkedTokenSource(externalToken)
-                : CancellationTokenSource.CreateLinkedTokenSource(externalToken, timeout.Token);
-            timeout?.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+                : CancellationTokenSource.CreateLinkedTokenSource(externalToken, _timeout.Token);
+            _timeout?.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         }
 
         public void Dispose()
         {
             TokenSource.Dispose();
-            timeout?.Dispose();
+            _timeout?.Dispose();
         }
     }
 
@@ -442,14 +430,14 @@ public sealed class NetDbCommand : DbCommand
     /// </exception>
     private List<SqlStatement> Script()
     {
-        if (string.IsNullOrWhiteSpace(commandText))
+        if (string.IsNullOrWhiteSpace(_commandText))
         {
             throw new InvalidOperationException("The command has no CommandText.");
         }
 
-        return commandType == CommandType.TableDirect
-            ? [new SelectStatement(1) { Items = [new SelectItem(new ColumnReference(1, null, "*"), null)], Table = commandText.Trim() }]
-            : ScriptParser.Parse(commandText);
+        return _commandType == CommandType.TableDirect
+            ? [new SelectStatement(1) { Items = [new SelectItem(new ColumnReference(1, null, "*"), null)], Table = _commandText.Trim() }]
+            : ScriptParser.Parse(_commandText);
     }
 
     /// <summary>

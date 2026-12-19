@@ -16,10 +16,7 @@ public sealed class ColumnDesign
     /// <summary>
     /// Gets or sets the column's name in the saved table; null for a column that has not been saved.
     /// </summary>
-    public string? OriginalName
-    {
-        get; set;
-    }
+    public string? OriginalName { get; set; }
 
     /// <summary>
     /// Gets or sets the column's name.
@@ -44,10 +41,7 @@ public sealed class ColumnDesign
     /// <summary>
     /// Gets or sets a value indicating whether the column numbers its own rows.
     /// </summary>
-    public bool Identity
-    {
-        get; set;
-    }
+    public bool Identity { get; set; }
 
     /// <summary>
     /// Gets or sets the first number an identity column gives.
@@ -62,26 +56,17 @@ public sealed class ColumnDesign
     /// <summary>
     /// Gets or sets the default value as typed, without quotes; null or empty for none.
     /// </summary>
-    public string? Default
-    {
-        get; set;
-    }
+    public string? Default { get; set; }
 
     /// <summary>
     /// Gets or sets the column's description.
     /// </summary>
-    public string? Description
-    {
-        get; set;
-    }
+    public string? Description { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the column is part of the primary key.
     /// </summary>
-    public bool IsPrimaryKey
-    {
-        get; set;
-    }
+    public bool IsPrimaryKey { get; set; }
 
     /// <summary>
     /// Gets a value indicating whether the column has not been saved.

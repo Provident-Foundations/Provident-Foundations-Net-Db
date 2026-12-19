@@ -25,24 +25,15 @@ internal sealed record ColumnDefinition(int Line, string Name, ColumnType Type)
     /// <summary>
     /// True when the column numbers its rows itself.
     /// </summary>
-    public bool Identity
-    {
-        get; init;
-    }
+    public bool Identity { get; init; }
 
     /// <summary>
     /// The identity's seed and step, when given.
     /// </summary>
-    public (long Seed, long Step)? Increment
-    {
-        get; init;
-    }
+    public (long Seed, long Step)? Increment { get; init; }
 
     /// <summary>
     /// The default as written: <c>'text'</c>, <c>-5</c>, <c>NULL</c>, ...; null when there is none.
     /// </summary>
-    public string? Default
-    {
-        get; init;
-    }
+    public string? Default { get; init; }
 }

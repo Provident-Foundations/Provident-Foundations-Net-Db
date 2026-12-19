@@ -54,15 +54,9 @@ public sealed class PersistenceFailureTests
 
     private sealed class CheckpointFailingStore : IDatabaseStore
     {
-        public int SaveCalls
-        {
-            get; private set;
-        }
+        public int SaveCalls { get; private set; }
         public string? FileName => "unused.fakedb";
-        public bool SyncToDisk
-        {
-            get; set;
-        }
+        public bool SyncToDisk { get; set; }
         public bool IsDirty => true;
         public long LogLength => 0;
         public DataSet Load() => new();
@@ -83,15 +77,9 @@ public sealed class PersistenceFailureTests
 
     private sealed class FailingStore : IDatabaseStore
     {
-        public bool FailNextPersist
-        {
-            get; set;
-        }
+        public bool FailNextPersist { get; set; }
         public string? FileName => null;
-        public bool SyncToDisk
-        {
-            get; set;
-        }
+        public bool SyncToDisk { get; set; }
         public bool IsDirty => false;
         public long LogLength => 0;
         public DataSet Load() => new();

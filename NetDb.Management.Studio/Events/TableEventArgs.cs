@@ -38,9 +38,6 @@ namespace NetDb.Management.Studio.Events
         /// <value>
         /// The <see cref="DataTable"/> instance being referenced in the event, or <b>null</b>.
         /// </value>
-        public DataTable? Table
-        {
-            get; set;
-        }
+        public DataTable? Table { get; set; }
     }
 }

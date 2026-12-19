@@ -41,7 +41,7 @@ internal sealed class ChangeLog : IDisposable
         return c;
     }).ToArray();
 
-    private readonly FileStream file;
+    private readonly FileStream _file;
 
     /// <summary>
     /// Opens or creates the log, for this process alone.
@@ -55,28 +55,22 @@ internal sealed class ChangeLog : IDisposable
     {
     }
 
-    internal ChangeLog(FileStream file) => this.file = file;
+    internal ChangeLog(FileStream file) => this._file = file;
 
     /// <summary>
     /// The sequence of the last record written or replayed.
     /// </summary>
-    public long Sequence
-    {
-        get; private set;
-    }
+    public long Sequence { get; private set; }
 
     /// <summary>
     /// The log's length in bytes.
     /// </summary>
-    public long Length => file.Length;
+    public long Length => _file.Length;
 
     /// <summary>
     /// The number of incomplete trailing bytes removed during recovery.
     /// </summary>
-    public long DiscardedTailBytes
-    {
-        get; private set;
-    }
+    public long DiscardedTailBytes { get; private set; }
 
     /// <summary>
     /// Gets or sets whether to request a disk flush for each record before the write is accepted.
@@ -97,10 +91,10 @@ internal sealed class ChangeLog : IDisposable
     public void Replay(DataSet set, long after)
     {
         Sequence = after;
-        file.Position = 0;
+        _file.Position = 0;
         Span<byte> header = stackalloc byte[8];
         long good = 0;
-        while (file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length)
+        while (_file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length)
         {
             int length = BinaryPrimitives.ReadInt32LittleEndian(header);
             if (length < 12)
@@ -108,13 +102,13 @@ internal sealed class ChangeLog : IDisposable
                 throw new InvalidDataException($"Invalid change-log record length at offset {good}.");
             }
 
-            if (length > file.Length - file.Position)
+            if (length > _file.Length - _file.Position)
             {
                 break;
             }
 
             byte[] payload = new byte[length];
-            file.ReadExactly(payload);
+            _file.ReadExactly(payload);
             if (Crc32(payload) != BinaryPrimitives.ReadUInt32LittleEndian(header[4..]))
             {
                 throw new InvalidDataException($"Change-log checksum mismatch at offset {good}; the log was not modified.");
@@ -132,15 +126,15 @@ internal sealed class ChangeLog : IDisposable
                 reader.ApplyChanges(set);
                 Sequence = sequence;
             }
-            good = file.Position;
+            good = _file.Position;
         }
-        DiscardedTailBytes = file.Length - good;
+        DiscardedTailBytes = _file.Length - good;
         if (DiscardedTailBytes > 0)
         {
-            file.SetLength(good);
+            _file.SetLength(good);
         }
 
-        file.Position = good;
+        _file.Position = good;
     }
 
     /// <summary>
@@ -163,20 +157,20 @@ internal sealed class ChangeLog : IDisposable
         BinaryPrimitives.WriteInt32LittleEndian(header, payload.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(header[4..], Crc32(payload));
 
-        long start = file.Length;
+        long start = _file.Length;
         try
         {
-            file.Position = start;
-            file.Write(header);
-            file.Write(payload);
-            file.Flush(SyncToDisk);
+            _file.Position = start;
+            _file.Write(header);
+            _file.Write(payload);
+            _file.Flush(SyncToDisk);
         }
         catch (Exception failure)
         {
             try
             {
-                file.SetLength(start);
-                file.Flush(SyncToDisk);
+                _file.SetLength(start);
+                _file.Flush(SyncToDisk);
             }
             catch (Exception cleanupFailure)
             {
@@ -193,14 +187,14 @@ internal sealed class ChangeLog : IDisposable
     /// </summary>
     public void Reset()
     {
-        file.SetLength(0);
-        file.Flush(SyncToDisk);
+        _file.SetLength(0);
+        _file.Flush(SyncToDisk);
     }
 
     /// <summary>
     /// Closes the log, which lets others open it.
     /// </summary>
-    public void Dispose() => file.Dispose();
+    public void Dispose() => _file.Dispose();
 
     /// <summary>
     /// Computes the CRC-32 of some bytes.

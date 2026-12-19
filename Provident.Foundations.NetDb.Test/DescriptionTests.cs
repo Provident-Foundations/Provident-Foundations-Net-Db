@@ -5,14 +5,14 @@ namespace Provident.Foundations.NetDb.Test;
 /// </summary>
 public sealed class DescriptionTests : IDisposable
 {
-    private readonly string path = Path.Combine(Path.GetTempPath(), $"fakedb-test-{Guid.NewGuid():N}.fakedb");
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"fakedb-test-{Guid.NewGuid():N}.fakedb");
 
     /// <summary>
     /// Deletes the test's files.
     /// </summary>
     public void Dispose()
     {
-        foreach (string file in new[] { path, path + ".log", path + ".tmp", path + ".bak" })
+        foreach (string file in new[] { _path, _path + ".log", _path + ".tmp", _path + ".bak" })
         {
             File.Delete(file);
         }
@@ -75,13 +75,13 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void Descriptions_SurviveReopening_AndACrash()
     {
-        Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        Database db = new Database(_path) { CheckpointInterval = TimeSpan.Zero };
         db.Execute("CREATE TABLE t (a INT, b INT); COMMENT ON TABLE t IS 'Table'; COMMENT ON COLUMN t.a IS 'Column a'");
         db.Checkpoint();
         db.Execute("COMMENT ON COLUMN t.b IS 'Column b'");
         db.Abandon();
 
-        using Database loaded = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database loaded = new Database(_path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal("Table", loaded.GetDescription("t"));
         Assert.Equal("Column a", loaded.GetDescription("t", "a"));
         Assert.Equal("Column b", loaded.GetDescription("t", "b"));
@@ -90,12 +90,12 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void Descriptions_SurviveACleanClose()
     {
-        using (Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero })
+        using (Database db = new Database(_path) { CheckpointInterval = TimeSpan.Zero })
         {
             db.Execute("CREATE TABLE t (a INT); COMMENT ON TABLE t IS 'Table'; COMMENT ON COLUMN t.a IS 'Column a'");
         }
 
-        using Database loaded = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database loaded = new Database(_path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal("Table", loaded.GetDescription("t"));
         Assert.Equal("Column a", loaded.GetDescription("t", "a"));
     }

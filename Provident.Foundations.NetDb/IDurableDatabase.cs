@@ -23,29 +23,20 @@ public interface IDurableDatabase
     /// <summary>
     /// The file that keeps the tables, as a full path; null for a database in memory alone.
     /// </summary>
-    string? FileName
-    {
-        get;
-    }
+    string? FileName { get; }
 
     /// <summary>
     /// Gets or sets the interval between automatic checkpoint attempts. A value of zero or less
     /// disables the timer. The default is one minute for file-backed databases and zero for
     /// in-memory databases.
     /// </summary>
-    TimeSpan CheckpointInterval
-    {
-        get; set;
-    }
+    TimeSpan CheckpointInterval { get; set; }
 
     /// <summary>
     /// Gets or sets the log size, in bytes, above which a checkpoint is attempted after a write.
     /// The default is 16 MiB. Zero attempts a checkpoint after a write if the log is nonempty.
     /// </summary>
-    long CheckpointLogSize
-    {
-        get; set;
-    }
+    long CheckpointLogSize { get; set; }
 
     /// <summary>
     /// Gets or sets whether to request a disk flush for each log write. The default is true. When
@@ -53,10 +44,7 @@ public interface IDurableDatabase
     /// When <see langword="true"/>, a disk flush is requested before the write returns; its durability
     /// still depends on the operating system and storage hardware.
     /// </summary>
-    bool SyncToDisk
-    {
-        get; set;
-    }
+    bool SyncToDisk { get; set; }
 
     /// <summary>
     /// Saves every table to <see cref="FileName"/> and empties the change log, holding the read lock

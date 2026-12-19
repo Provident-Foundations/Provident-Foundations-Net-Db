@@ -246,20 +246,14 @@ internal static class DelimitedImportService
 /// <summary>Strict, forward-only CSV/TSV reader. Record numbers include the header when present.</summary>
 internal sealed class DelimitedSource : IDisposable
 {
-    private readonly StreamReader reader;
-    private readonly char delimiter;
-    private readonly CancellationToken cancellationToken;
-    private string[]? pending;
-    private bool finished;
-    private int charsRead;
-    public IReadOnlyList<string> Headers
-    {
-        get;
-    }
-    public long RecordNumber
-    {
-        get; private set;
-    }
+    private readonly StreamReader _reader;
+    private readonly char _delimiter;
+    private readonly CancellationToken _cancellationToken;
+    private string[]? _pending;
+    private bool _finished;
+    private int _charsRead;
+    public IReadOnlyList<string> Headers { get; }
+    public long RecordNumber { get; private set; }
 
     public DelimitedSource(string path, bool hasHeaders, CancellationToken cancellationToken, char? selectedDelimiter = null)
     {
@@ -270,15 +264,15 @@ internal sealed class DelimitedSource : IDisposable
             ".tsv" => '\t',
             _ => throw new NotSupportedException("Only .csv, .tsv, and .txt files are supported."),
         };
-        delimiter = selectedDelimiter ?? automaticDelimiter;
-        if (delimiter is not (',' or '\t' or ';'))
+        _delimiter = selectedDelimiter ?? automaticDelimiter;
+        if (_delimiter is not (',' or '\t' or ';'))
         {
             throw new ArgumentException("The delimiter must be a comma, tab, or semicolon.", nameof(selectedDelimiter));
         }
 
-        this.cancellationToken = cancellationToken;
+        this._cancellationToken = cancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        reader = new StreamReader(path, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
+        _reader = new StreamReader(path, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
         try
         {
             string[] first = ParseRecord() ?? throw new FormatException("The file is empty.");
@@ -291,13 +285,13 @@ internal sealed class DelimitedSource : IDisposable
             else
             {
                 Headers = Enumerable.Range(1, first.Length).Select(i => "Column" + i).ToArray();
-                pending = first;
+                _pending = first;
                 RecordNumber = 0;
             }
         }
         catch
         {
-            reader.Dispose();
+            _reader.Dispose();
             throw;
         }
     }
@@ -328,9 +322,9 @@ internal sealed class DelimitedSource : IDisposable
 
     public string[]? ReadRow()
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        string[]? row = pending;
-        pending = null;
+        _cancellationToken.ThrowIfCancellationRequested();
+        string[]? row = _pending;
+        _pending = null;
         row ??= ParseRecord();
         if (row is null)
         {
@@ -348,7 +342,7 @@ internal sealed class DelimitedSource : IDisposable
 
     private string[]? ParseRecord()
     {
-        if (finished)
+        if (_finished)
         {
             return null;
         }
@@ -358,15 +352,15 @@ internal sealed class DelimitedSource : IDisposable
         bool quoted = false, afterQuote = false, atStart = true, any = false;
         while (true)
         {
-            if ((charsRead++ & 4095) == 0)
+            if ((_charsRead++ & 4095) == 0)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                _cancellationToken.ThrowIfCancellationRequested();
             }
 
-            int next = reader.Read();
+            int next = _reader.Read();
             if (next < 0)
             {
-                finished = true;
+                _finished = true;
                 if (quoted)
                 {
                     throw new FormatException($"Unclosed quoted field in record {RecordNumber + 1}.");
@@ -386,9 +380,9 @@ internal sealed class DelimitedSource : IDisposable
             {
                 if (ch == '"')
                 {
-                    if (reader.Peek() == '"')
+                    if (_reader.Peek() == '"')
                     {
-                        reader.Read();
+                        _reader.Read();
                         field.Append('"');
                     }
                     else
@@ -404,7 +398,7 @@ internal sealed class DelimitedSource : IDisposable
 
                 continue;
             }
-            if (ch == delimiter)
+            if (ch == _delimiter)
             {
                 fields.Add(field.ToString());
                 field.Clear();
@@ -413,9 +407,9 @@ internal sealed class DelimitedSource : IDisposable
             }
             else if (ch == '\r' || ch == '\n')
             {
-                if (ch == '\r' && reader.Peek() == '\n')
+                if (ch == '\r' && _reader.Peek() == '\n')
                 {
-                    reader.Read();
+                    _reader.Read();
                 }
 
                 fields.Add(field.ToString());
@@ -439,5 +433,5 @@ internal sealed class DelimitedSource : IDisposable
         }
     }
 
-    public void Dispose() => reader.Dispose();
+    public void Dispose() => _reader.Dispose();
 }

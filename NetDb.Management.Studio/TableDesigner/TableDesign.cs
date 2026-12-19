@@ -19,18 +19,12 @@ public sealed class TableDesign
     /// <summary>
     /// Gets or sets the table's description.
     /// </summary>
-    public string? Description
-    {
-        get; set;
-    }
+    public string? Description { get; set; }
 
     /// <summary>
     /// Gets or sets the primary key's name; null or empty for the default, <see cref="DefaultPrimaryKeyName"/>.
     /// </summary>
-    public string? PrimaryKeyName
-    {
-        get; set;
-    }
+    public string? PrimaryKeyName { get; set; }
 
     /// <summary>
     /// Gets the columns, in order.
@@ -50,10 +44,7 @@ public sealed class TableDesign
     /// <summary>
     /// Gets how the table was when it was loaded; null for a table that has not been created.
     /// </summary>
-    public TableDesign? Original
-    {
-        get; private set;
-    }
+    public TableDesign? Original { get; private set; }
 
     /// <summary>
     /// Gets a value indicating whether the table has not been created yet.

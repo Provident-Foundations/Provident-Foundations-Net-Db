@@ -16,12 +16,12 @@ namespace Provident.Foundations.NetDb.Data;
 public sealed class NetDbDataReader : DbDataReader
 {
     private readonly DataTableReader rows;
-    private readonly int recordsAffected;
+    private readonly int _recordsAffected;
 
     /// <summary>
     /// The connection to close with the reader, for <see cref="CommandBehavior.CloseConnection"/>; null otherwise.
     /// </summary>
-    private NetDbConnection? closeWith;
+    private NetDbConnection? _closeWith;
 
     /// <summary>
     /// Makes a reader over a command's results.
@@ -32,8 +32,8 @@ public sealed class NetDbDataReader : DbDataReader
     internal NetDbDataReader(IReadOnlyCollection<DataTable> results, int recordsAffected, NetDbConnection? closeWith)
     {
         rows = new DataTableReader(results.Count > 0 ? [.. results] : [new DataTable("Result")]);
-        this.recordsAffected = recordsAffected;
-        this.closeWith = closeWith;
+        this._recordsAffected = recordsAffected;
+        this._closeWith = closeWith;
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public sealed class NetDbDataReader : DbDataReader
     /// <summary>
     /// The number of rows the command inserted, updated and deleted; -1 when its script only read.
     /// </summary>
-    public override int RecordsAffected => recordsAffected;
+    public override int RecordsAffected => _recordsAffected;
 
     /// <inheritdoc/>
     public override object this[int ordinal] => rows[ordinal];
@@ -144,8 +144,8 @@ public sealed class NetDbDataReader : DbDataReader
     public override void Close()
     {
         rows.Close();
-        NetDbConnection? connection = closeWith;
-        closeWith = null;
+        NetDbConnection? connection = _closeWith;
+        _closeWith = null;
         connection?.Close();
     }
 }

@@ -117,18 +117,12 @@ internal sealed class TableDataStore
     /// <summary>
     /// Gets the table's name.
     /// </summary>
-    public string TableName
-    {
-        get;
-    }
+    public string TableName { get; }
 
     /// <summary>
     /// Gets the table's columns.
     /// </summary>
-    public IReadOnlyList<TableDataColumn> Columns
-    {
-        get;
-    }
+    public IReadOnlyList<TableDataColumn> Columns { get; }
 
     /// <summary>
     /// Gets a value indicating whether the table has a primary key.

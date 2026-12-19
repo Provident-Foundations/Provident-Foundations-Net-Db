@@ -18,32 +18,32 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// <summary>
     /// The current write's undo actions, in the order their changes were made.
     /// </summary>
-    private readonly List<Action> undo = [];
+    private readonly List<Action> _undo = [];
 
     /// <summary>
     /// Actions to run once the current write has been accepted.
     /// </summary>
-    private readonly List<Action> afterCommit = [];
+    private readonly List<Action> _afterCommit = [];
 
     /// <summary>
     /// The rows the current write has added, changed or deleted.
     /// </summary>
-    private readonly HashSet<DataRow> changedRows = [];
+    private readonly HashSet<DataRow> _changedRows = [];
 
     /// <summary>
     /// True while the tracker itself accepts, rejects or restores rows, which the guards let through.
     /// </summary>
-    private bool settling;
+    private bool _settling;
 
     /// <summary>
     /// True when the current write has changed the schema.
     /// </summary>
-    public bool HasSchemaChanges => undo.Count > 0;
+    public bool HasSchemaChanges => _undo.Count > 0;
 
     /// <summary>
     /// The rows the current write has added, changed or deleted, in no particular order.
     /// </summary>
-    public IReadOnlyCollection<DataRow> ChangedRows => changedRows;
+    public IReadOnlyCollection<DataRow> ChangedRows => _changedRows;
 
     /// <summary>
     /// Makes a schema change and records how to undo it.
@@ -54,24 +54,24 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     {
         Debug.Assert(gate.HoldsWrite, "Schema changes happen only inside a write.");
         apply();
-        undo.Add(revert);
+        _undo.Add(revert);
     }
 
     /// <summary>
     /// Schedules an action for when the current write has been accepted.
     /// </summary>
     /// <param name="action">The action.</param>
-    public void AfterCommit(Action action) => afterCommit.Add(action);
+    public void AfterCommit(Action action) => _afterCommit.Add(action);
 
     /// <summary>
     /// Accepts the current write: its rows become unchanged, then its after-commit actions run.
     /// </summary>
     public void Commit()
     {
-        settling = true;
+        _settling = true;
         try
         {
-            foreach (DataRow row in changedRows)
+            foreach (DataRow row in _changedRows)
             {
                 if (row.RowState is not (DataRowState.Detached or DataRowState.Unchanged))
                 {
@@ -79,14 +79,14 @@ internal sealed class ChangeTracker(DatabaseLock gate)
                 }
             }
 
-            foreach (Action action in afterCommit)
+            foreach (Action action in _afterCommit)
             {
                 action();
             }
         }
         finally
         {
-            settling = false;
+            _settling = false;
         }
     }
 
@@ -102,11 +102,11 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// <param name="set">The set that holds the tables.</param>
     public void Rollback(DataSet set)
     {
-        settling = true;
+        _settling = true;
         try
         {
             set.EnforceConstraints = false;
-            foreach (DataRow row in changedRows)
+            foreach (DataRow row in _changedRows)
             {
                 if (row.RowState is not (DataRowState.Detached or DataRowState.Unchanged))
                 {
@@ -114,14 +114,14 @@ internal sealed class ChangeTracker(DatabaseLock gate)
                 }
             }
 
-            for (int k = undo.Count - 1; k >= 0; k--)
+            for (int k = _undo.Count - 1; k >= 0; k--)
             {
-                undo[k]();
+                _undo[k]();
             }
         }
         finally
         {
-            settling = false;
+            _settling = false;
             set.EnforceConstraints = true;
         }
     }
@@ -131,9 +131,9 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// </summary>
     public void Reset()
     {
-        undo.Clear();
-        afterCommit.Clear();
-        changedRows.Clear();
+        _undo.Clear();
+        _afterCommit.Clear();
+        _changedRows.Clear();
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// </exception>
     private void OnRowChanging(object sender, DataRowChangeEventArgs e)
     {
-        if (settling)
+        if (_settling)
         {
             return;
         }
@@ -197,9 +197,9 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// <param name="e">The change that happened.</param>
     private void OnRowChanged(object sender, DataRowChangeEventArgs e)
     {
-        if (!settling && e.Action is DataRowAction.Add or DataRowAction.Change or DataRowAction.Delete)
+        if (!_settling && e.Action is DataRowAction.Add or DataRowAction.Change or DataRowAction.Delete)
         {
-            changedRows.Add(e.Row);
+            _changedRows.Add(e.Row);
         }
     }
 
@@ -213,7 +213,7 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// </exception>
     private void OnTableClearing(object sender, DataTableClearEventArgs e)
     {
-        if (!settling)
+        if (!_settling)
         {
             throw new InvalidOperationException($"Table '{e.TableName}' cannot be cleared; delete its rows with DataRow.Delete inside Database.Write.");
         }

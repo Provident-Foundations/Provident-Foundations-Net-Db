@@ -14,12 +14,12 @@ namespace Provident.Foundations.NetDb.Execution;
 /// </remarks>
 internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
 {
-    private readonly SelectEvaluator selects;
+    private readonly SelectEvaluator _selects;
     private readonly RowChangeExecutor rows;
-    private readonly DefinitionExecutor definitions;
-    private readonly CancellationToken cancellationToken;
-    private DataTable? lastResult;
-    private int fetched;
+    private readonly DefinitionExecutor _definitions;
+    private readonly CancellationToken _cancellationToken;
+    private DataTable? _lastResult;
+    private int _fetched;
 
     /// <summary>
     /// Prepares to run a script.
@@ -31,12 +31,12 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     public ScriptRunner(Catalog catalog, IDatabaseSchema schema, IReadOnlyDictionary<string, object?> parameters,
         CancellationToken cancellationToken = default)
     {
-        this.cancellationToken = cancellationToken;
+        this._cancellationToken = cancellationToken;
         ScriptContext context = new ScriptContext(parameters);
         ExpressionCompiler compiler = new ExpressionCompiler(context);
-        selects = new SelectEvaluator(catalog, compiler, cancellationToken);
-        rows = new RowChangeExecutor(catalog, compiler, context, selects, cancellationToken);
-        definitions = new DefinitionExecutor(catalog, schema);
+        _selects = new SelectEvaluator(catalog, compiler, cancellationToken);
+        rows = new RowChangeExecutor(catalog, compiler, context, _selects, cancellationToken);
+        _definitions = new DefinitionExecutor(catalog, schema);
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
         int affected = 0;
         foreach (SqlStatement statement in script)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            _cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 StatementResult outcome = statement.Accept(this);
@@ -71,8 +71,8 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
                     results.Add(outcome.Output);
                     if (statement is not FetchStatement)
                     {
-                        lastResult = outcome.Output;
-                        fetched = 0;
+                        _lastResult = outcome.Output;
+                        _fetched = 0;
                     }
                 }
             }
@@ -85,7 +85,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     }
 
     /// <inheritdoc/>
-    public StatementResult Visit(SelectStatement node) => new(0, selects.Run(node));
+    public StatementResult Visit(SelectStatement node) => new(0, _selects.Run(node));
 
     /// <inheritdoc/>
     public StatementResult Visit(InsertStatement node) => rows.Insert(node);
@@ -99,51 +99,51 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     /// <inheritdoc/>
     public StatementResult Visit(CreateTableStatement node)
     {
-        definitions.Create(node);
+        _definitions.Create(node);
         return StatementResult.None;
     }
 
     /// <inheritdoc/>
     public StatementResult Visit(DropTableStatement node)
     {
-        definitions.Drop(node);
+        _definitions.Drop(node);
         return StatementResult.None;
     }
 
     /// <inheritdoc/>
     public StatementResult Visit(AlterTableStatement node)
     {
-        definitions.Alter(node);
+        _definitions.Alter(node);
         return StatementResult.None;
     }
 
     /// <inheritdoc/>
     public StatementResult Visit(CreateIndexStatement node)
     {
-        definitions.CreateIndex(node);
+        _definitions.CreateIndex(node);
         return StatementResult.None;
     }
 
     /// <inheritdoc/>
     public StatementResult Visit(DropIndexStatement node)
     {
-        definitions.DropIndex(node);
+        _definitions.DropIndex(node);
         return StatementResult.None;
     }
 
     /// <inheritdoc/>
     public StatementResult Visit(CommentStatement node)
     {
-        definitions.Comment(node);
+        _definitions.Comment(node);
         return StatementResult.None;
     }
 
     /// <inheritdoc/>
     public StatementResult Visit(FetchStatement node)
     {
-        DataTable source = lastResult
+        DataTable source = _lastResult
             ?? throw new InvalidOperationException("FETCH needs an earlier statement in the script that returns rows.");
-        int start = node.First ? 0 : fetched;
+        int start = node.First ? 0 : _fetched;
         int count = Math.Max(0, Math.Min(node.RowCount, source.Rows.Count - start));
         DataTable page = source.Clone();
         for (int k = 0; k < count; k++)
@@ -151,7 +151,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
             page.ImportRow(source.Rows[start + k]);
         }
 
-        fetched = start + count;
+        _fetched = start + count;
         return new StatementResult(0, page);
     }
 }

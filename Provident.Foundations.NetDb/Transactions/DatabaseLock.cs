@@ -9,22 +9,22 @@ namespace Provident.Foundations.NetDb.Transactions;
 /// </remarks>
 internal sealed class DatabaseLock : IDisposable
 {
-    private readonly ReaderWriterLockSlim gate = new(LockRecursionPolicy.NoRecursion);
-    private Exception? unavailableReason;
+    private readonly ReaderWriterLockSlim _gate = new(LockRecursionPolicy.NoRecursion);
+    private Exception? _unavailableReason;
 
     /// <summary>
     /// Whether an error has made the database unsafe to use.
     /// </summary>
-    public bool IsUnavailable => Volatile.Read(ref unavailableReason) is not null;
+    public bool IsUnavailable => Volatile.Read(ref _unavailableReason) is not null;
 
     /// <summary>
     /// Prevents further operations after an inconsistent or uncertain state.
     /// </summary>
-    public void MarkUnavailable(Exception reason) => Interlocked.CompareExchange(ref unavailableReason, reason, null);
+    public void MarkUnavailable(Exception reason) => Interlocked.CompareExchange(ref _unavailableReason, reason, null);
 
     private void ThrowIfUnavailable()
     {
-        if (Volatile.Read(ref unavailableReason) is Exception reason)
+        if (Volatile.Read(ref _unavailableReason) is Exception reason)
         {
             throw new InvalidOperationException("The database is unavailable after a failure; dispose it and reopen it.", reason);
         }
@@ -33,17 +33,17 @@ internal sealed class DatabaseLock : IDisposable
     /// <summary>
     /// True when this thread holds the read lock.
     /// </summary>
-    public bool HoldsRead => gate.IsReadLockHeld;
+    public bool HoldsRead => _gate.IsReadLockHeld;
 
     /// <summary>
     /// True when this thread holds the write lock.
     /// </summary>
-    public bool HoldsWrite => gate.IsWriteLockHeld;
+    public bool HoldsWrite => _gate.IsWriteLockHeld;
 
     /// <summary>
     /// True when this thread holds either lock.
     /// </summary>
-    public bool HoldsAny => gate.IsReadLockHeld || gate.IsWriteLockHeld;
+    public bool HoldsAny => _gate.IsReadLockHeld || _gate.IsWriteLockHeld;
 
     /// <summary>
     /// Runs <paramref name="body"/> while holding the read lock, or inside the lock this thread already holds.
@@ -68,7 +68,7 @@ internal sealed class DatabaseLock : IDisposable
             ThrowIfUnavailable();
             return body();
         }
-        while (!gate.TryEnterReadLock(TimeSpan.FromMilliseconds(50)))
+        while (!_gate.TryEnterReadLock(TimeSpan.FromMilliseconds(50)))
         {
             cancellationToken.ThrowIfCancellationRequested();
         }
@@ -80,7 +80,7 @@ internal sealed class DatabaseLock : IDisposable
         }
         finally
         {
-            gate.ExitReadLock();
+            _gate.ExitReadLock();
         }
     }
 
@@ -89,7 +89,7 @@ internal sealed class DatabaseLock : IDisposable
     /// </summary>
     public void EnterWrite(CancellationToken cancellationToken = default)
     {
-        while (!gate.TryEnterWriteLock(TimeSpan.FromMilliseconds(50)))
+        while (!_gate.TryEnterWriteLock(TimeSpan.FromMilliseconds(50)))
         {
             cancellationToken.ThrowIfCancellationRequested();
         }
@@ -100,7 +100,7 @@ internal sealed class DatabaseLock : IDisposable
         }
         catch
         {
-            gate.ExitWriteLock();
+            _gate.ExitWriteLock();
             throw;
         }
     }
@@ -108,7 +108,7 @@ internal sealed class DatabaseLock : IDisposable
     /// <summary>
     /// Releases the write lock.
     /// </summary>
-    public void ExitWrite() => gate.ExitWriteLock();
+    public void ExitWrite() => _gate.ExitWriteLock();
 
     /// <summary>
     /// Refuses a call that takes a lock itself where it cannot, inside a read or write.
@@ -128,5 +128,5 @@ internal sealed class DatabaseLock : IDisposable
     /// <summary>
     /// Releases the lock's resources. No thread may hold it.
     /// </summary>
-    public void Dispose() => gate.Dispose();
+    public void Dispose() => _gate.Dispose();
 }

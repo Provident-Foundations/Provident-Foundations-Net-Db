@@ -21,9 +21,9 @@ namespace Provident.Foundations.NetDb.Data;
 /// </remarks>
 public sealed class NetDbParameter : DbParameter
 {
-    private DbType? dbType;
-    private string parameterName = "";
-    private string sourceColumn = "";
+    private DbType? _dbType;
+    private string _parameterName = "";
+    private string _sourceColumn = "";
 
     /// <summary>
     /// Makes a parameter with no name and a NULL value.
@@ -48,8 +48,8 @@ public sealed class NetDbParameter : DbParameter
     /// </summary>
     public override DbType DbType
     {
-        get => dbType ?? DbTypes.Of(Value);
-        set => dbType = value;
+        get => _dbType ?? DbTypes.Of(Value);
+        set => _dbType = value;
     }
 
     /// <summary>
@@ -58,10 +58,7 @@ public sealed class NetDbParameter : DbParameter
     public override ParameterDirection Direction { get; set; } = ParameterDirection.Input;
 
     /// <inheritdoc/>
-    public override bool IsNullable
-    {
-        get; set;
-    }
+    public override bool IsNullable { get; set; }
 
     /// <summary>
     /// The name, with or without its @, : or $; names ignore case.
@@ -69,17 +66,14 @@ public sealed class NetDbParameter : DbParameter
     [AllowNull]
     public override string ParameterName
     {
-        get => parameterName;
-        set => parameterName = value ?? "";
+        get => _parameterName;
+        set => _parameterName = value ?? "";
     }
 
     /// <summary>
     /// The largest size of the value, kept for callers; NetDb does not cut values to it.
     /// </summary>
-    public override int Size
-    {
-        get; set;
-    }
+    public override int Size { get; set; }
 
     /// <summary>
     /// The column of a <see cref="DataTable"/> a data adapter takes the value from.
@@ -87,28 +81,22 @@ public sealed class NetDbParameter : DbParameter
     [AllowNull]
     public override string SourceColumn
     {
-        get => sourceColumn;
-        set => sourceColumn = value ?? "";
+        get => _sourceColumn;
+        set => _sourceColumn = value ?? "";
     }
 
     /// <inheritdoc/>
-    public override bool SourceColumnNullMapping
-    {
-        get; set;
-    }
+    public override bool SourceColumnNullMapping { get; set; }
 
     /// <summary>
     /// The value; null or <see cref="DBNull"/> for NULL.
     /// </summary>
-    public override object? Value
-    {
-        get; set;
-    }
+    public override object? Value { get; set; }
 
     /// <summary>
     /// Forgets a <see cref="DbType"/> that was set, so it is inferred from the value again.
     /// </summary>
-    public override void ResetDbType() => dbType = null;
+    public override void ResetDbType() => _dbType = null;
 
     /// <summary>
     /// Gets the value a query sees.
@@ -126,7 +114,7 @@ public sealed class NetDbParameter : DbParameter
             return null;
         }
 
-        if (dbType is not { } type || DbTypes.ClrType(type) is not { } clr || Value.GetType() == clr)
+        if (_dbType is not { } type || DbTypes.ClrType(type) is not { } clr || Value.GetType() == clr)
         {
             return Value;
         }

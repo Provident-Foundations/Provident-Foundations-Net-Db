@@ -39,20 +39,20 @@ namespace Provident.Foundations.NetDb;
 /// </remarks>
 public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSchema, IDurableDatabase, IDisposable, IAsyncDisposable
 {
-    private readonly DatabaseLock gate = new();
-    private readonly IDatabaseStore store;
-    private readonly Catalog catalog;
-    private readonly SchemaEditor schema;
-    private readonly WriteCoordinator writes;
-    private readonly CheckpointScheduler scheduler;
-    private Exception? lastCheckpointException;
-    private int disposed;
+    private readonly DatabaseLock _gate = new();
+    private readonly IDatabaseStore _store;
+    private readonly Catalog _catalog;
+    private readonly SchemaEditor _schema;
+    private readonly WriteCoordinator _writes;
+    private readonly CheckpointScheduler _scheduler;
+    private Exception? _lastCheckpointException;
+    private int _disposed;
 
     /// <summary>
     /// Lets one checkpoint or backup at a time write files under the read lock. Taken before the
     /// read lock, never while holding either lock.
     /// </summary>
-    private readonly Lock fileGate = new();
+    private readonly Lock _fileGate = new();
 
     /// <summary>
     /// Initializes a new, empty database that lives in memory alone.
@@ -90,19 +90,19 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </exception>
     internal Database(IDatabaseStore store)
     {
-        this.store = store;
+        this._store = store;
         try
         {
-            catalog = new Catalog(store.Load());
-            ChangeTracker tracker = new ChangeTracker(gate);
-            foreach (DataTable table in catalog.Tables)
+            _catalog = new Catalog(store.Load());
+            ChangeTracker tracker = new ChangeTracker(_gate);
+            foreach (DataTable table in _catalog.Tables)
             {
                 tracker.Watch(table);
             }
 
-            schema = new SchemaEditor(catalog, tracker);
-            writes = new WriteCoordinator(gate, tracker, catalog, store, RecordCheckpointFailure);
-            scheduler = new CheckpointScheduler(CheckpointIfDirty);
+            _schema = new SchemaEditor(_catalog, tracker);
+            _writes = new WriteCoordinator(_gate, tracker, _catalog, store, RecordCheckpointFailure);
+            _scheduler = new CheckpointScheduler(CheckpointIfDirty);
         }
         catch
         {
@@ -118,77 +118,77 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     {
         get
         {
-            if (store.FileName is null)
+            if (_store.FileName is null)
             {
                 return null;
             }
-            return Path.GetFileNameWithoutExtension(store.FileName);
+            return Path.GetFileNameWithoutExtension(_store.FileName);
         }
     }
 
     /// <inheritdoc/>
-    public string? FileName => store.FileName;
+    public string? FileName => _store.FileName;
 
     /// <summary>
     /// Gets the number of incomplete trailing log bytes removed when the database was opened.
     /// </summary>
-    public long DiscardedLogTailBytes => store is FileDatabaseStore fileStore ? fileStore.DiscardedTailBytes : 0;
+    public long DiscardedLogTailBytes => _store is FileDatabaseStore fileStore ? fileStore.DiscardedTailBytes : 0;
 
     /// <summary>
     /// Gets the most recent checkpoint failure, including failures from automatic checkpoints.
     /// The value remains available after a later successful checkpoint.
     /// </summary>
-    public Exception? LastCheckpointException => Volatile.Read(ref lastCheckpointException);
+    public Exception? LastCheckpointException => Volatile.Read(ref _lastCheckpointException);
 
     /// <inheritdoc/>
     public TimeSpan CheckpointInterval
     {
-        get => scheduler.Interval;
-        set => scheduler.Interval = value;
+        get => _scheduler.Interval;
+        set => _scheduler.Interval = value;
     }
 
     /// <inheritdoc/>
     public long CheckpointLogSize
     {
-        get => writes.CheckpointLogSize;
-        set => writes.CheckpointLogSize = value;
+        get => _writes.CheckpointLogSize;
+        set => _writes.CheckpointLogSize = value;
     }
 
     /// <inheritdoc/>
     public bool SyncToDisk
     {
-        get => store.SyncToDisk;
-        set => store.SyncToDisk = value;
+        get => _store.SyncToDisk;
+        set => _store.SyncToDisk = value;
     }
 
     /// <inheritdoc/>
-    public int Count => Read(() => schema.Count);
+    public int Count => Read(() => _schema.Count);
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> TableNames => Read(() => schema.TableNames);
+    public IReadOnlyList<string> TableNames => Read(() => _schema.TableNames);
 
     /// <inheritdoc/>
-    public T Read<T>(Func<T> body) => gate.Read(body);
+    public T Read<T>(Func<T> body) => _gate.Read(body);
 
     /// <inheritdoc/>
-    public void Read(Action body) => gate.Read(() =>
+    public void Read(Action body) => _gate.Read(() =>
     {
         body();
         return true;
     });
 
     /// <inheritdoc/>
-    public T Write<T>(Func<T> body) => writes.Write(body);
+    public T Write<T>(Func<T> body) => _writes.Write(body);
 
     /// <inheritdoc/>
     public Task<T> WriteAsync<T>(Func<CancellationToken, T> body, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(body);
-        return Task.Run(() => writes.Write(() => body(cancellationToken), cancellationToken), cancellationToken);
+        return Task.Run(() => _writes.Write(() => body(cancellationToken), cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc/>
-    public void Write(Action body) => writes.Write(() =>
+    public void Write(Action body) => _writes.Write(() =>
     {
         body();
         return true;
@@ -197,12 +197,12 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <inheritdoc/>
     public DataTable Table(string name)
     {
-        if (!gate.HoldsAny)
+        if (!_gate.HoldsAny)
         {
             throw new InvalidOperationException("Tables can be used only inside Database.Read or Database.Write.");
         }
 
-        return catalog.Get(name);
+        return _catalog.Get(name);
     }
 
     /// <summary>
@@ -216,18 +216,18 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <param name="name">The name of the table, compared without regard to case.</param>
     /// <returns>A detached copy of the table.</returns>
     /// <exception cref="InvalidOperationException">The table does not exist.</exception>
-    public DataTable GetTableSnapshot(string name) => Read(() => catalog.Get(name).Copy());
+    public DataTable GetTableSnapshot(string name) => Read(() => _catalog.Get(name).Copy());
 
     /// <inheritdoc/>
     public void Checkpoint()
     {
-        if (store.FileName is null)
+        if (_store.FileName is null)
         {
             throw new InvalidOperationException("This database lives in memory alone; open it with a file name to checkpoint it.");
         }
 
-        gate.RequireNone(nameof(Checkpoint));
-        lock (fileGate)
+        _gate.RequireNone(nameof(Checkpoint));
+        lock (_fileGate)
         {
             try
             {
@@ -235,11 +235,11 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
                 {
                     try
                     {
-                        store.Save(catalog.Set);
+                        _store.Save(_catalog.Set);
                     }
                     catch (StorageStateException failure)
                     {
-                        gate.MarkUnavailable(failure);
+                        _gate.MarkUnavailable(failure);
                         throw;
                     }
                 });
@@ -258,7 +258,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <param name="cancellationToken">Cancels the call only if it has not started.</param>
     public Task CheckpointAsync(CancellationToken cancellationToken = default)
     {
-        gate.RequireNone(nameof(CheckpointAsync));
+        _gate.RequireNone(nameof(CheckpointAsync));
         return Task.Run(Checkpoint, cancellationToken);
     }
 
@@ -269,7 +269,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <param name="cancellationToken">Cancels the call only if it has not started.</param>
     public Task BackupAsync(string fileName, CancellationToken cancellationToken = default)
     {
-        gate.RequireNone(nameof(BackupAsync));
+        _gate.RequireNone(nameof(BackupAsync));
         return Task.Run(() => Backup(fileName), cancellationToken);
     }
 
@@ -287,18 +287,18 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
             throw new InvalidOperationException("A backup cannot replace the database's own file; use Checkpoint.");
         }
 
-        gate.RequireNone(nameof(Backup));
-        lock (fileGate)
+        _gate.RequireNone(nameof(Backup));
+        lock (_fileGate)
         {
-            Read(() => SnapshotFile.Write(path, catalog.Set.Tables, 0));
+            Read(() => SnapshotFile.Write(path, _catalog.Set.Tables, 0));
         }
     }
 
     /// <inheritdoc/>
-    public void Clear() => Write(schema.Clear);
+    public void Clear() => Write(_schema.Clear);
 
     /// <inheritdoc/>
-    public void Add(DataTable table) => Write(() => schema.Add(table));
+    public void Add(DataTable table) => Write(() => _schema.Add(table));
 
     /// <inheritdoc/>
     public int Execute(string sql, object? parameters = null)
@@ -355,61 +355,61 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         Query(sql, parameters) is { Rows.Count: > 0, Columns.Count: > 0 } result ? SqlValues.Value(result.Rows[0][0]) : null;
 
     /// <inheritdoc/>
-    public void DropTable(string table, bool cascade = false) => Write(() => schema.DropTable(table, cascade));
+    public void DropTable(string table, bool cascade = false) => Write(() => _schema.DropTable(table, cascade));
 
     /// <inheritdoc/>
-    public void RenameTable(string table, string newName) => Write(() => schema.RenameTable(table, newName));
+    public void RenameTable(string table, string newName) => Write(() => _schema.RenameTable(table, newName));
 
     /// <inheritdoc/>
-    public DataColumn AddColumn(string table, DataColumn column) => Write(() => schema.AddColumn(table, column));
+    public DataColumn AddColumn(string table, DataColumn column) => Write(() => _schema.AddColumn(table, column));
 
     /// <inheritdoc/>
-    public void DropColumn(string table, string column) => Write(() => schema.DropColumn(table, column));
+    public void DropColumn(string table, string column) => Write(() => _schema.DropColumn(table, column));
 
     /// <inheritdoc/>
-    public void RenameColumn(string table, string column, string newName) => Write(() => schema.RenameColumn(table, column, newName));
+    public void RenameColumn(string table, string column, string newName) => Write(() => _schema.RenameColumn(table, column, newName));
 
     /// <inheritdoc/>
     public void ChangeColumnType(string table, string column, Type type, int maxLength = -1) =>
-        Write(() => schema.ChangeColumnType(table, column, type, maxLength));
+        Write(() => _schema.ChangeColumnType(table, column, type, maxLength));
 
     /// <inheritdoc/>
     public void SetColumnNullable(string table, string column, bool allowNull) =>
-        Write(() => schema.SetColumnNullable(table, column, allowNull));
+        Write(() => _schema.SetColumnNullable(table, column, allowNull));
 
     /// <inheritdoc/>
-    public void SetColumnDefault(string table, string column, object? value) => Write(() => schema.SetColumnDefault(table, column, value));
+    public void SetColumnDefault(string table, string column, object? value) => Write(() => _schema.SetColumnDefault(table, column, value));
 
     /// <inheritdoc/>
     public UniqueConstraint SetPrimaryKey(string table, string? name, params string[] columns) =>
-        Write(() => schema.SetPrimaryKey(table, name, columns));
+        Write(() => _schema.SetPrimaryKey(table, name, columns));
 
     /// <inheritdoc/>
-    public UniqueConstraint AddUnique(string table, string? name, params string[] columns) => Write(() => schema.AddUnique(table, name, columns));
+    public UniqueConstraint AddUnique(string table, string? name, params string[] columns) => Write(() => _schema.AddUnique(table, name, columns));
 
     /// <inheritdoc/>
     public ForeignKeyConstraint AddForeignKey(string? name, string childTable, string[] childColumns, string parentTable,
         string[]? parentColumns = null, Rule deleteRule = Rule.None, Rule updateRule = Rule.None) =>
-        Write(() => schema.AddForeignKey(name, childTable, childColumns, parentTable, parentColumns, deleteRule, updateRule));
+        Write(() => _schema.AddForeignKey(name, childTable, childColumns, parentTable, parentColumns, deleteRule, updateRule));
 
     /// <inheritdoc/>
-    public void DropConstraint(string table, string name) => Write(() => schema.DropConstraint(table, name));
+    public void DropConstraint(string table, string name) => Write(() => _schema.DropConstraint(table, name));
 
     /// <inheritdoc/>
     public void CreateIndex(string? name, string table, bool unique, params string[] columns) =>
-        Write(() => schema.CreateIndex(name, table, unique, columns));
+        Write(() => _schema.CreateIndex(name, table, unique, columns));
 
     /// <inheritdoc/>
-    public void DropIndex(string name, string? table = null) => Write(() => schema.DropIndex(name, table));
+    public void DropIndex(string name, string? table = null) => Write(() => _schema.DropIndex(name, table));
 
     /// <inheritdoc/>
-    public IReadOnlyList<(string Name, string[] Columns)> GetIndexes(string table) => Read(() => schema.GetIndexes(table));
+    public IReadOnlyList<(string Name, string[] Columns)> GetIndexes(string table) => Read(() => _schema.GetIndexes(table));
 
     /// <inheritdoc/>
-    public string? GetDescription(string table, string? column = null) => Read(() => schema.GetDescription(table, column));
+    public string? GetDescription(string table, string? column = null) => Read(() => _schema.GetDescription(table, column));
 
     /// <inheritdoc/>
-    public void SetDescription(string table, string? column, string? text) => Write(() => schema.SetDescription(table, column, text));
+    public void SetDescription(string table, string? column, string? text) => Write(() => _schema.SetDescription(table, column, text));
 
     /// <summary>
     /// Closes the database: saves any logged changes, if it has a file, and releases the file.
@@ -418,15 +418,15 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        scheduler.Dispose();
+        _scheduler.Dispose();
         try
         {
-            if (!gate.IsUnavailable && store.IsDirty)
+            if (!_gate.IsUnavailable && _store.IsDirty)
             {
                 Checkpoint();
             }
@@ -435,11 +435,11 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         {
             try
             {
-                store.Dispose();
+                _store.Dispose();
             }
             finally
             {
-                gate.Dispose();
+                _gate.Dispose();
             }
         }
     }
@@ -455,9 +455,9 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </summary>
     internal void Abandon()
     {
-        scheduler.Dispose();
-        store.Dispose();
-        gate.Dispose();
+        _scheduler.Dispose();
+        _store.Dispose();
+        _gate.Dispose();
     }
 
     /// <summary>
@@ -482,8 +482,8 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         cancellationToken.ThrowIfCancellationRequested();
         Dictionary<string, object?> values = ParameterValues.From(parameters);
         return script.All(statement => statement.IsReadOnly)
-            ? gate.Read(() => Runner(values, cancellationToken).Run(script), cancellationToken)
-            : writes.Write(() => Runner(values, cancellationToken).Run(script), cancellationToken);
+            ? _gate.Read(() => Runner(values, cancellationToken).Run(script), cancellationToken)
+            : _writes.Write(() => Runner(values, cancellationToken).Run(script), cancellationToken);
     }
 
     /// <summary>
@@ -493,7 +493,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <param name="cancellationToken">Cancels the script.</param>
     /// <returns>The runner.</returns>
     private ScriptRunner Runner(IReadOnlyDictionary<string, object?> parameters, CancellationToken cancellationToken = default) =>
-        new(catalog, schema, parameters, cancellationToken);
+        new(_catalog, _schema, parameters, cancellationToken);
 
     /// <summary>
     /// Runs a checkpoint if the log holds changes, keeping them there if it fails; for the timer and <see cref="Dispose"/>.
@@ -502,7 +502,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     {
         try
         {
-            if (!gate.IsUnavailable && store.IsDirty)
+            if (!_gate.IsUnavailable && _store.IsDirty)
             {
                 Checkpoint();
             }
@@ -513,5 +513,5 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         }
     }
 
-    private void RecordCheckpointFailure(Exception failure) => Volatile.Write(ref lastCheckpointException, failure);
+    private void RecordCheckpointFailure(Exception failure) => Volatile.Write(ref _lastCheckpointException, failure);
 }

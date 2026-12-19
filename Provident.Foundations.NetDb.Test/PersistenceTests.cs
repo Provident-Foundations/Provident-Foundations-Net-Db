@@ -7,14 +7,14 @@ namespace Provident.Foundations.NetDb.Test;
 /// </summary>
 public sealed class PersistenceTests : IDisposable
 {
-    private readonly string path = Path.Combine(Path.GetTempPath(), $"fakedb-test-{Guid.NewGuid():N}.fakedb");
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"fakedb-test-{Guid.NewGuid():N}.fakedb");
 
     /// <summary>
     /// Deletes the test's files.
     /// </summary>
     public void Dispose()
     {
-        foreach (string file in new[] { path, path + ".log", path + ".tmp", path + ".bak" })
+        foreach (string file in new[] { _path, _path + ".log", _path + ".tmp", _path + ".bak" })
         {
             File.Delete(file);
         }
@@ -26,7 +26,7 @@ public sealed class PersistenceTests : IDisposable
     /// <returns>
     /// The database.
     /// </returns>
-    private Database Open() => new(path) { CheckpointInterval = TimeSpan.Zero };
+    private Database Open() => new(_path) { CheckpointInterval = TimeSpan.Zero };
 
     /// <summary>
     /// Lists a query's rows as text.
@@ -53,7 +53,7 @@ public sealed class PersistenceTests : IDisposable
             db.Checkpoint();
             db.Execute("INSERT INTO t VALUES (3)");
 
-            Assert.Throws<InvalidOperationException>(() => db.Backup(path.ToUpperInvariant()));
+            Assert.Throws<InvalidOperationException>(() => db.Backup(_path.ToUpperInvariant()));
         }
 
         using Database reopened = Open();
@@ -69,7 +69,7 @@ public sealed class PersistenceTests : IDisposable
             db.Checkpoint();
         }
 
-        using (FileStream file = new FileStream(path, FileMode.Open, FileAccess.Write))
+        using (FileStream file = new FileStream(_path, FileMode.Open, FileAccess.Write))
         {
             file.SetLength(file.Length / 2);
         }
@@ -119,7 +119,7 @@ public sealed class PersistenceTests : IDisposable
             db.Table("t").Rows.Find(2)!["v"] = "deux";
         });
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO n VALUES (99); INSERT INTO t VALUES (2, 'dup')"));
-        Assert.True(new FileInfo(path + ".log").Length > 0);
+        Assert.True(new FileInfo(_path + ".log").Length > 0);
         db.Abandon();
 
         using Database reopened = Open();
@@ -153,8 +153,8 @@ public sealed class PersistenceTests : IDisposable
         db.Abandon();
 
         // A crash while appending the next record leaves part of it.
-        long whole = new FileInfo(path + ".log").Length;
-        using (FileStream log = new FileStream(path + ".log", FileMode.Append))
+        long whole = new FileInfo(_path + ".log").Length;
+        using (FileStream log = new FileStream(_path + ".log", FileMode.Append))
         {
             log.Write([40, 0, 0, 0, 1, 2, 3, 4, 5, 6]);
         }
@@ -162,7 +162,7 @@ public sealed class PersistenceTests : IDisposable
         using (Database reopened = Open())
         {
             Assert.Equal(10, reopened.DiscardedLogTailBytes);
-            Assert.Equal(whole, new FileInfo(path + ".log").Length);
+            Assert.Equal(whole, new FileInfo(_path + ".log").Length);
             Assert.Equal(["1", "2"], Rows(reopened, "SELECT a FROM t ORDER BY a"));
             reopened.Execute("INSERT INTO t VALUES (3)");
         }
@@ -177,11 +177,11 @@ public sealed class PersistenceTests : IDisposable
         Database db = Open();
         db.Execute("CREATE TABLE t (a INT)");
         db.Execute("INSERT INTO t VALUES (1)");
-        long firstRecordLength = new FileInfo(path + ".log").Length;
+        long firstRecordLength = new FileInfo(_path + ".log").Length;
         db.Execute("INSERT INTO t VALUES (2)");
         db.Abandon();
 
-        using (FileStream log = new FileStream(path + ".log", FileMode.Open, FileAccess.ReadWrite))
+        using (FileStream log = new FileStream(_path + ".log", FileMode.Open, FileAccess.ReadWrite))
         {
             log.Position = log.Length - 1;
             int lastByte = log.ReadByte();
@@ -189,11 +189,11 @@ public sealed class PersistenceTests : IDisposable
             log.WriteByte((byte)(lastByte ^ 1));
         }
 
-        long corruptLength = new FileInfo(path + ".log").Length;
+        long corruptLength = new FileInfo(_path + ".log").Length;
         Assert.True(corruptLength > firstRecordLength);
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => Open());
         Assert.Contains("checksum", error.Message);
-        Assert.Equal(corruptLength, new FileInfo(path + ".log").Length);
+        Assert.Equal(corruptLength, new FileInfo(_path + ".log").Length);
     }
 
     [Fact]
@@ -201,14 +201,14 @@ public sealed class PersistenceTests : IDisposable
     {
         Database db = Open();
         db.Execute("CREATE TABLE t (a INT); INSERT INTO t VALUES (1)");
-        Assert.True(File.Exists(path));
-        Assert.Equal(0, new FileInfo(path + ".log").Length);
+        Assert.True(File.Exists(_path));
+        Assert.Equal(0, new FileInfo(_path + ".log").Length);
 
         db.Execute("INSERT INTO t VALUES (2)");
-        Assert.True(new FileInfo(path + ".log").Length > 0);
-        long oldLogLength = new FileInfo(path + ".log").Length;
+        Assert.True(new FileInfo(_path + ".log").Length > 0);
+        long oldLogLength = new FileInfo(_path + ".log").Length;
         db.Execute("ALTER TABLE t ADD b INT DEFAULT 7");
-        Assert.Equal(oldLogLength, new FileInfo(path + ".log").Length);
+        Assert.Equal(oldLogLength, new FileInfo(_path + ".log").Length);
         db.Execute("INSERT INTO t VALUES (3, 8)");
         db.Abandon();
 
@@ -224,26 +224,26 @@ public sealed class PersistenceTests : IDisposable
             db.Execute("CREATE TABLE t (a INT)");
             db.Execute("INSERT INTO t VALUES (1)");
             db.Checkpoint();
-            Assert.Equal(0, new FileInfo(path + ".log").Length);
+            Assert.Equal(0, new FileInfo(_path + ".log").Length);
 
             db.CheckpointLogSize = 0;
             db.Execute("INSERT INTO t VALUES (2)");
-            Assert.Equal(0, new FileInfo(path + ".log").Length);
+            Assert.Equal(0, new FileInfo(_path + ".log").Length);
 
             db.CheckpointLogSize = 1 << 20;
             db.CheckpointInterval = TimeSpan.FromMilliseconds(20);
             db.Execute("INSERT INTO t VALUES (3)");
-            for (int wait = 0; wait < 500 && new FileInfo(path + ".log").Length > 0; wait++)
+            for (int wait = 0; wait < 500 && new FileInfo(_path + ".log").Length > 0; wait++)
             {
                 Thread.Sleep(10);
             }
 
-            Assert.Equal(0, new FileInfo(path + ".log").Length);
+            Assert.Equal(0, new FileInfo(_path + ".log").Length);
 
             db.CheckpointInterval = TimeSpan.Zero;
             db.Execute("INSERT INTO t VALUES (4)");
         }
-        Assert.Equal(0, new FileInfo(path + ".log").Length);
+        Assert.Equal(0, new FileInfo(_path + ".log").Length);
 
         using Database reopened = Open();
         Assert.Equal(["1", "2", "3", "4"], Rows(reopened, "SELECT a FROM t ORDER BY a"));
@@ -309,14 +309,14 @@ public sealed class PersistenceTests : IDisposable
         Database db = Open();
         db.Execute("CREATE TABLE t (a INT PRIMARY KEY)");
         db.Execute("INSERT INTO t VALUES (1)");
-        long length = new FileInfo(path + ".log").Length;
+        long length = new FileInfo(_path + ".log").Length;
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES (2); INSERT INTO t VALUES (1)"));
         Assert.Throws<TimeoutException>(() => db.Write(() =>
         {
             db.Table("t").Rows.Add(3);
             throw new TimeoutException();
         }));
-        Assert.Equal(length, new FileInfo(path + ".log").Length);
+        Assert.Equal(length, new FileInfo(_path + ".log").Length);
         db.Abandon();
 
         using Database reopened = Open();
@@ -339,7 +339,7 @@ public sealed class PersistenceTests : IDisposable
     public void AFileOpenElsewhere_CannotBeOpened()
     {
         using Database db = Open();
-        Assert.Contains("open in another database", Assert.Throws<IOException>(() => new Database(path)).Message);
+        Assert.Contains("open in another database", Assert.Throws<IOException>(() => new Database(_path)).Message);
     }
 
     [Fact]
@@ -349,21 +349,21 @@ public sealed class PersistenceTests : IDisposable
         {
             memory.Execute("CREATE TABLE t (a INT DEFAULT 4); INSERT INTO t DEFAULT VALUES");
             Assert.Throws<InvalidOperationException>(memory.Checkpoint);
-            memory.Backup(path);
+            memory.Backup(_path);
         }
 
         using Database copy = Open();
         Assert.Equal(["4"], Rows(copy, "SELECT a FROM t"));
-        Assert.Throws<InvalidOperationException>(() => copy.Backup(path));
-        copy.Backup(path + ".bak");
-        Assert.True(File.Exists(path + ".bak"));
+        Assert.Throws<InvalidOperationException>(() => copy.Backup(_path));
+        copy.Backup(_path + ".bak");
+        Assert.True(File.Exists(_path + ".bak"));
     }
 
     [Fact]
     public void VersionOneFiles_StillOpen()
     {
         // Magic "FKDB", version 1, no tables, no foreign keys.
-        File.WriteAllBytes(path, [0x46, 0x4B, 0x44, 0x42, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        File.WriteAllBytes(_path, [0x46, 0x4B, 0x44, 0x42, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         using Database db = Open();
         Assert.Equal(0, db.Count);
         db.Execute("CREATE TABLE t (a INT)");
@@ -390,7 +390,7 @@ public sealed class PersistenceTests : IDisposable
         using Database db = Open();
         Assert.Throws<InvalidOperationException>(() => db.Write(db.Checkpoint));
         Assert.Throws<InvalidOperationException>(() => db.Read(db.Checkpoint));
-        Assert.Throws<InvalidOperationException>(() => db.Read(() => db.Backup(path + ".bak")));
+        Assert.Throws<InvalidOperationException>(() => db.Read(() => db.Backup(_path + ".bak")));
         Assert.Throws<InvalidOperationException>(() => db.Read(db.Clear));
     }
 }

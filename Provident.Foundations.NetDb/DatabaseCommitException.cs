@@ -17,10 +17,7 @@ public sealed class DatabaseCommitException : InvalidOperationException
     /// <summary>
     /// Gets the known outcome of the write.
     /// </summary>
-    public DatabaseCommitOutcome Outcome
-    {
-        get;
-    }
+    public DatabaseCommitOutcome Outcome { get; }
 }
 
 /// <summary>

@@ -11,13 +11,13 @@ namespace Provident.Foundations.NetDb.Data;
 /// </remarks>
 public sealed class NetDbParameterCollection : DbParameterCollection
 {
-    private readonly List<NetDbParameter> items = [];
+    private readonly List<NetDbParameter> _items = [];
 
     /// <inheritdoc/>
-    public override int Count => items.Count;
+    public override int Count => _items.Count;
 
     /// <inheritdoc/>
-    public override object SyncRoot => ((ICollection)items).SyncRoot;
+    public override object SyncRoot => ((ICollection)_items).SyncRoot;
 
     /// <summary>
     /// Gets or replaces the parameter at a position.
@@ -28,8 +28,8 @@ public sealed class NetDbParameterCollection : DbParameterCollection
     /// </returns>
     public new NetDbParameter this[int index]
     {
-        get => items[index];
-        set => items[index] = value;
+        get => _items[index];
+        set => _items[index] = value;
     }
 
     /// <summary>
@@ -44,8 +44,8 @@ public sealed class NetDbParameterCollection : DbParameterCollection
     /// </exception>
     public new NetDbParameter this[string parameterName]
     {
-        get => items[Find(parameterName)];
-        set => items[Find(parameterName)] = value;
+        get => _items[Find(parameterName)];
+        set => _items[Find(parameterName)] = value;
     }
 
     /// <summary>
@@ -57,7 +57,7 @@ public sealed class NetDbParameterCollection : DbParameterCollection
     /// </returns>
     public NetDbParameter Add(NetDbParameter parameter)
     {
-        items.Add(parameter);
+        _items.Add(parameter);
         return parameter;
     }
 
@@ -74,8 +74,8 @@ public sealed class NetDbParameterCollection : DbParameterCollection
     /// <inheritdoc/>
     public override int Add(object value)
     {
-        items.Add(Cast(value));
-        return items.Count - 1;
+        _items.Add(Cast(value));
+        return _items.Count - 1;
     }
 
     /// <inheritdoc/>
@@ -88,50 +88,50 @@ public sealed class NetDbParameterCollection : DbParameterCollection
     }
 
     /// <inheritdoc/>
-    public override void Clear() => items.Clear();
+    public override void Clear() => _items.Clear();
 
     /// <inheritdoc/>
-    public override bool Contains(object value) => value is NetDbParameter p && items.Contains(p);
+    public override bool Contains(object value) => value is NetDbParameter p && _items.Contains(p);
 
     /// <inheritdoc/>
     public override bool Contains(string value) => IndexOf(value) >= 0;
 
     /// <inheritdoc/>
-    public override void CopyTo(Array array, int index) => ((ICollection)items).CopyTo(array, index);
+    public override void CopyTo(Array array, int index) => ((ICollection)_items).CopyTo(array, index);
 
     /// <inheritdoc/>
-    public override IEnumerator GetEnumerator() => items.GetEnumerator();
+    public override IEnumerator GetEnumerator() => _items.GetEnumerator();
 
     /// <inheritdoc/>
-    public override int IndexOf(object value) => value is NetDbParameter p ? items.IndexOf(p) : -1;
+    public override int IndexOf(object value) => value is NetDbParameter p ? _items.IndexOf(p) : -1;
 
     /// <inheritdoc/>
     public override int IndexOf(string parameterName) =>
-        items.FindIndex(p => Bare(p.ParameterName).Equals(Bare(parameterName), StringComparison.OrdinalIgnoreCase));
+        _items.FindIndex(p => Bare(p.ParameterName).Equals(Bare(parameterName), StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc/>
-    public override void Insert(int index, object value) => items.Insert(index, Cast(value));
+    public override void Insert(int index, object value) => _items.Insert(index, Cast(value));
 
     /// <inheritdoc/>
-    public override void Remove(object value) => items.Remove(Cast(value));
+    public override void Remove(object value) => _items.Remove(Cast(value));
 
     /// <inheritdoc/>
-    public override void RemoveAt(int index) => items.RemoveAt(index);
+    public override void RemoveAt(int index) => _items.RemoveAt(index);
 
     /// <inheritdoc/>
-    public override void RemoveAt(string parameterName) => items.RemoveAt(Find(parameterName));
+    public override void RemoveAt(string parameterName) => _items.RemoveAt(Find(parameterName));
 
     /// <inheritdoc/>
-    protected override DbParameter GetParameter(int index) => items[index];
+    protected override DbParameter GetParameter(int index) => _items[index];
 
     /// <inheritdoc/>
-    protected override DbParameter GetParameter(string parameterName) => items[Find(parameterName)];
+    protected override DbParameter GetParameter(string parameterName) => _items[Find(parameterName)];
 
     /// <inheritdoc/>
-    protected override void SetParameter(int index, DbParameter value) => items[index] = Cast(value);
+    protected override void SetParameter(int index, DbParameter value) => _items[index] = Cast(value);
 
     /// <inheritdoc/>
-    protected override void SetParameter(string parameterName, DbParameter value) => items[Find(parameterName)] = Cast(value);
+    protected override void SetParameter(string parameterName, DbParameter value) => _items[Find(parameterName)] = Cast(value);
 
     /// <summary>
     /// Finds the position of the parameter of a name.

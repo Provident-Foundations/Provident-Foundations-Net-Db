@@ -5,9 +5,9 @@ namespace Provident.Foundations.NetDb.Test;
 /// </summary>
 public sealed class ExpressionTests : IDisposable
 {
-    private readonly Database db = new();
+    private readonly Database _db = new();
 
-    public void Dispose() => db.Dispose();
+    public void Dispose() => _db.Dispose();
 
     [Theory]
     [InlineData("7 / 2", 3)]
@@ -43,7 +43,7 @@ public sealed class ExpressionTests : IDisposable
     [InlineData("CASE WHEN NULL = NULL THEN 'same' ELSE 'unknown' END", "unknown")]
     [InlineData("CASE WHEN 1 > 2 THEN 'x' END", null)]
     [InlineData("YEAR('2024-03-05') * 100 + MONTH('2024-03-05')", 202403)]
-    public void Computes(string expression, object? expected) => Assert.Equal(expected, db.Scalar($"SELECT {expression}"));
+    public void Computes(string expression, object? expected) => Assert.Equal(expected, _db.Scalar($"SELECT {expression}"));
 
     [Fact]
     public void Like_ManyWildcardsAgainstLongText_FinishesPromptly()
@@ -51,7 +51,7 @@ public sealed class ExpressionTests : IDisposable
         string text = new('a', 60);
         string pattern = string.Concat(Enumerable.Repeat("%a", 12)) + "%b";
 
-        Task<object?> match = Task.Run(() => db.Scalar($"SELECT '{text}' LIKE '{pattern}'"));
+        Task<object?> match = Task.Run(() => _db.Scalar($"SELECT '{text}' LIKE '{pattern}'"));
 
         Assert.True(match.Wait(TimeSpan.FromSeconds(10)), "LIKE did not finish within 10 seconds.");
         Assert.Equal(false, match.Result);
@@ -60,12 +60,12 @@ public sealed class ExpressionTests : IDisposable
     [Fact]
     public void Numbers_WidenAsNeeded()
     {
-        Assert.Equal(2147483648L, db.Scalar("SELECT 2147483648 - 1 + 1"));
-        Assert.Equal(15m, db.Scalar("SELECT '10' + 5"));
-        Assert.Equal(3.5m, db.Scalar("SELECT 7 / 2.0"));
-        Assert.Equal(2.35m, db.Scalar("SELECT ROUND(2.345, 2)"));
-        Assert.Equal(2m, db.Scalar("SELECT FLOOR(2.5)"));
-        Assert.Equal(-2m, db.Scalar("SELECT CEILING(-2.5)"));
+        Assert.Equal(2147483648L, _db.Scalar("SELECT 2147483648 - 1 + 1"));
+        Assert.Equal(15m, _db.Scalar("SELECT '10' + 5"));
+        Assert.Equal(3.5m, _db.Scalar("SELECT 7 / 2.0"));
+        Assert.Equal(2.35m, _db.Scalar("SELECT ROUND(2.345, 2)"));
+        Assert.Equal(2m, _db.Scalar("SELECT FLOOR(2.5)"));
+        Assert.Equal(-2m, _db.Scalar("SELECT CEILING(-2.5)"));
     }
 
     [Theory]
@@ -97,7 +97,7 @@ public sealed class ExpressionTests : IDisposable
     [InlineData("'abc' LIKE 'a.c'", false)]
     [InlineData("'line1\nline2' LIKE 'line1%'", true)]
     public void Decides(string condition, bool? expected) =>
-        Assert.Equal(expected, db.Scalar($"SELECT CASE WHEN {condition} THEN TRUE WHEN NOT ({condition}) THEN FALSE END"));
+        Assert.Equal(expected, _db.Scalar($"SELECT CASE WHEN {condition} THEN TRUE WHEN NOT ({condition}) THEN FALSE END"));
 
     [Theory]
     [InlineData("2147483647 + 1", "overflow")]
@@ -109,7 +109,7 @@ public sealed class ExpressionTests : IDisposable
     [InlineData("NEWID() < 1", "cannot be compared")]
     [InlineData("CAST('x' AS INT)", "cannot be converted")]
     public void Refuses(string expression, string message) =>
-        Assert.Contains(message, Assert.Throws<InvalidOperationException>(() => db.Scalar($"SELECT {expression}")).Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(message, Assert.Throws<InvalidOperationException>(() => _db.Scalar($"SELECT {expression}")).Message, StringComparison.OrdinalIgnoreCase);
 
     [Theory]
     [InlineData("NOPE(1)", "Unknown function NOPE with 1 argument.")]
@@ -120,7 +120,7 @@ public sealed class ExpressionTests : IDisposable
     [InlineData("CASE END", "Expected a value but found 'END'.")]
     [InlineData("(SELECT 1)", "Subqueries are not supported.")]
     public void RejectsBadSyntax(string expression, string message) =>
-        Assert.Equal($"Line 1: {message}", Assert.Throws<FormatException>(() => db.Scalar($"SELECT {expression}")).Message);
+        Assert.Equal($"Line 1: {message}", Assert.Throws<FormatException>(() => _db.Scalar($"SELECT {expression}")).Message);
 
     [Theory]
     [InlineData("NOW()")]
@@ -129,7 +129,7 @@ public sealed class ExpressionTests : IDisposable
     public void UtcTimeFunctions_ReturnCurrentUtcTime(string expression)
     {
         DateTime before = DateTime.UtcNow;
-        DateTime value = Assert.IsType<DateTime>(db.Scalar($"SELECT {expression}"));
+        DateTime value = Assert.IsType<DateTime>(_db.Scalar($"SELECT {expression}"));
         DateTime after = DateTime.UtcNow;
 
         Assert.InRange(value.Ticks, before.Ticks, after.Ticks);
@@ -138,10 +138,10 @@ public sealed class ExpressionTests : IDisposable
     [Fact]
     public void Now_InAnInsertAndQuery_UsesUtcAndIsFixedAcrossRows()
     {
-        db.Execute("CREATE TABLE t (id INT, created DATETIME)");
+        _db.Execute("CREATE TABLE t (id INT, created DATETIME)");
         DateTime before = DateTime.UtcNow;
-        db.Execute("INSERT INTO t (id, created) VALUES (1, NOW()), (2, NOW())");
-        var inserted = db.Query("SELECT created FROM t ORDER BY id").Rows;
+        _db.Execute("INSERT INTO t (id, created) VALUES (1, NOW()), (2, NOW())");
+        var inserted = _db.Query("SELECT created FROM t ORDER BY id").Rows;
         DateTime afterInsert = DateTime.UtcNow;
         Assert.Equal(2, inserted.Count);
         foreach (System.Data.DataRow row in inserted)
@@ -149,8 +149,8 @@ public sealed class ExpressionTests : IDisposable
             Assert.InRange(Assert.IsType<DateTime>(row[0]).Ticks, before.Ticks, afterInsert.Ticks);
         }
 
-        db.Execute("UPDATE t SET created = NOW()");
-        var rows = db.Query("SELECT created, NOW() AS current_time FROM t ORDER BY id").Rows;
+        _db.Execute("UPDATE t SET created = NOW()");
+        var rows = _db.Query("SELECT created, NOW() AS current_time FROM t ORDER BY id").Rows;
         DateTime after = DateTime.UtcNow;
 
         Assert.Equal(2, rows.Count);
@@ -166,10 +166,10 @@ public sealed class ExpressionTests : IDisposable
     public void FunctionsOfTheMoment_AreFixedForAStatement()
     {
         DateTime before = DateTime.Now;
-        DateTime local = Assert.IsType<DateTime>(db.Scalar("SELECT GETDATE()"));
+        DateTime local = Assert.IsType<DateTime>(_db.Scalar("SELECT GETDATE()"));
         DateTime after = DateTime.Now;
         Assert.InRange(local.Ticks, before.Ticks, after.Ticks);
-        Assert.IsType<Guid>(db.Scalar("SELECT NEWID()"));
-        Assert.Equal(DateOnly.FromDateTime(DateTime.Today), db.Scalar("SELECT CURRENT_DATE"));
+        Assert.IsType<Guid>(_db.Scalar("SELECT NEWID()"));
+        Assert.Equal(DateOnly.FromDateTime(DateTime.Today), _db.Scalar("SELECT CURRENT_DATE"));
     }
 }
