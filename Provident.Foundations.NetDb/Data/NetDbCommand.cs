@@ -86,7 +86,10 @@ public sealed class NetDbCommand : DbCommand
     /// <summary>
     /// The connection the command runs on.
     /// </summary>
-    public new NetDbConnection? Connection { get; set; }
+    public new NetDbConnection? Connection
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The command's parameters.
@@ -94,7 +97,10 @@ public sealed class NetDbCommand : DbCommand
     public new NetDbParameterCollection Parameters { get; } = new();
 
     /// <inheritdoc/>
-    public override bool DesignTimeVisible { get; set; }
+    public override bool DesignTimeVisible
+    {
+        get; set;
+    }
 
     /// <inheritdoc/>
     public override UpdateRowSource UpdatedRowSource { get; set; } = UpdateRowSource.None;

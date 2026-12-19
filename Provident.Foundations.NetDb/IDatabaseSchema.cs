@@ -17,12 +17,18 @@ public interface IDatabaseSchema
     /// <summary>
     /// The number of tables.
     /// </summary>
-    int Count { get; }
+    int Count
+    {
+        get;
+    }
 
     /// <summary>
     /// The names of the tables, in alphabetical order, ignoring case.
     /// </summary>
-    IReadOnlyList<string> TableNames { get; }
+    IReadOnlyList<string> TableNames
+    {
+        get;
+    }
 
     /// <summary>
     /// Adds a table built in code. Rows it already holds are accepted along with the write.

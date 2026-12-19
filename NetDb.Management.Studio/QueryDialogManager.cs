@@ -47,7 +47,10 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     #endregion
 
     #region Public Properties
-    public bool IsExecuting { get; private set; }
+    public bool IsExecuting
+    {
+        get; private set;
+    }
     public QueryDocumentDialog? ActiveQuery => _owner.ActiveMdiChild as QueryDocumentDialog;
     public bool HasDocuments => _owner.MdiChildren.Length > 0;
     public bool HasUnsavedQueries => _owner.MdiChildren.OfType<QueryDocumentDialog>().Any(query => query.IsDirty);

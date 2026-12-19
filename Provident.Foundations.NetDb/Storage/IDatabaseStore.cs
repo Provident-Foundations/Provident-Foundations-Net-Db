@@ -14,22 +14,34 @@ internal interface IDatabaseStore : IDisposable
     /// <summary>
     /// The file that keeps the tables, as a full path; null when they live in memory alone.
     /// </summary>
-    string? FileName { get; }
+    string? FileName
+    {
+        get;
+    }
 
     /// <summary>
     /// True to force each write to the disk before it is accepted.
     /// </summary>
-    bool SyncToDisk { get; set; }
+    bool SyncToDisk
+    {
+        get; set;
+    }
 
     /// <summary>
     /// Gets a value indicating whether an automatic checkpoint should be attempted.
     /// </summary>
-    bool IsDirty { get; }
+    bool IsDirty
+    {
+        get;
+    }
 
     /// <summary>
     /// The size in bytes of the changes kept outside the file.
     /// </summary>
-    long LogLength { get; }
+    long LogLength
+    {
+        get;
+    }
 
     /// <summary>
     /// Reads the tables as they were last made durable.

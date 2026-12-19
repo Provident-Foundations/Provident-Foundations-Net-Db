@@ -9,7 +9,10 @@ public sealed class IndexDesign
     /// <summary>
     /// Gets or sets the index's name in the saved table; null for an index that has not been saved.
     /// </summary>
-    public string? OriginalName { get; set; }
+    public string? OriginalName
+    {
+        get; set;
+    }
 
     /// <summary>
     /// Gets or sets the index's name.
@@ -19,7 +22,10 @@ public sealed class IndexDesign
     /// <summary>
     /// Gets or sets a value indicating whether the index refuses repeated values.
     /// </summary>
-    public bool IsUnique { get; set; }
+    public bool IsUnique
+    {
+        get; set;
+    }
 
     /// <summary>
     /// Gets the names of the indexed columns, in order.

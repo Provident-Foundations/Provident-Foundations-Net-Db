@@ -10,14 +10,14 @@ namespace Provident.Foundations.NetDb.Test;
 /// </summary>
 public sealed class AdoNetTests : IDisposable
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"fakedb-ado-{Guid.NewGuid():N}.fakedb");
+    private readonly string path = Path.Combine(Path.GetTempPath(), $"fakedb-ado-{Guid.NewGuid():N}.fakedb");
 
     /// <summary>
     /// Deletes the test's files.
     /// </summary>
     public void Dispose()
     {
-        foreach (string file in new[] { _path, _path + ".log", _path + ".tmp" })
+        foreach (string file in new[] { path, path + ".log", path + ".tmp" })
         {
             File.Delete(file);
         }
@@ -280,18 +280,18 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void FileDatabases_AreSharedInTheProcess_AndSavedWhenTheLastConnectionCloses()
     {
-        using (NetDbConnection first = new NetDbConnection($"Data Source={_path}"))
-        using (NetDbConnection second = new NetDbConnection($"Filename={_path}"))
+        using (NetDbConnection first = new NetDbConnection($"Data Source={path}"))
+        using (NetDbConnection second = new NetDbConnection($"Filename={path}"))
         {
             first.Open();
             second.Open();
             Assert.Same(first.InnerDatabase, second.InnerDatabase);
-            Assert.Equal(Path.GetFullPath(_path), first.DataSource);
+            Assert.Equal(Path.GetFullPath(path), first.DataSource);
             Run(first, "CREATE TABLE t (a INT); INSERT INTO t VALUES (1)");
             Run(second, "INSERT INTO t VALUES (2)");
         }
 
-        using Database db = new Database(_path);
+        using Database db = new Database(path);
         Assert.Equal(2, db.Scalar("SELECT COUNT(*) FROM t"));
     }
 

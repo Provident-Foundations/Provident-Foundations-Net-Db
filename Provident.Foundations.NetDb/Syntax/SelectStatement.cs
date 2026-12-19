@@ -21,22 +21,34 @@ internal sealed record SelectStatement(int Line) : SqlStatement(Line)
     /// <summary>
     /// True to drop repeated rows.
     /// </summary>
-    public bool Distinct { get; init; }
+    public bool Distinct
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The items.
     /// </summary>
-    public required IReadOnlyList<SelectItem> Items { get; init; }
+    public required IReadOnlyList<SelectItem> Items
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The name of the table read, or null when the statement reads none.
     /// </summary>
-    public string? Table { get; init; }
+    public string? Table
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The table's alias, or null.
     /// </summary>
-    public string? Alias { get; init; }
+    public string? Alias
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The tables joined to the first, in order; empty when the statement joins none.
@@ -46,7 +58,10 @@ internal sealed record SelectStatement(int Line) : SqlStatement(Line)
     /// <summary>
     /// The condition rows must meet, or null.
     /// </summary>
-    public SqlExpression? Where { get; init; }
+    public SqlExpression? Where
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The values that group the rows; empty when the statement does not group.
@@ -56,7 +71,10 @@ internal sealed record SelectStatement(int Line) : SqlStatement(Line)
     /// <summary>
     /// The condition groups must meet, or null.
     /// </summary>
-    public SqlExpression? Having { get; init; }
+    public SqlExpression? Having
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The sort keys, most significant first.
@@ -66,12 +84,18 @@ internal sealed record SelectStatement(int Line) : SqlStatement(Line)
     /// <summary>
     /// The most rows to return, from TOP, LIMIT or FETCH, or null for no limit.
     /// </summary>
-    public SqlExpression? Limit { get; init; }
+    public SqlExpression? Limit
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The number of rows to skip, or null.
     /// </summary>
-    public SqlExpression? Offset { get; init; }
+    public SqlExpression? Offset
+    {
+        get; init;
+    }
 
     /// <summary>
     /// True when the statement groups its rows: it has GROUP BY, or an aggregate in its select list,

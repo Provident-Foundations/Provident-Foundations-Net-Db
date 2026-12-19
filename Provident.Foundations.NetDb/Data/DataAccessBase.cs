@@ -103,14 +103,20 @@ public abstract class DataAccessBase : ExceptionTrackingBase
     /// <value>
     ///   <b>true</b> if the last data burst operation was successful; otherwise, <b>false</b>.
     /// </value>
-    public bool LastOperationSuccess { get; set; }
+    public bool LastOperationSuccess
+    {
+        get; set;
+    }
     /// <summary>
     /// Gets or sets the text of the last operation error.
     /// </summary>
     /// <value>
     /// A string containing the text of the last operation error.
     /// </value>
-    public string? LastOperationError { get; set; }
+    public string? LastOperationError
+    {
+        get; set;
+    }
     #endregion
 
     #region Protected Abstract Methods		

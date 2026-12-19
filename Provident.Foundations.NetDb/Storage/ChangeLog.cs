@@ -60,7 +60,10 @@ internal sealed class ChangeLog : IDisposable
     /// <summary>
     /// The sequence of the last record written or replayed.
     /// </summary>
-    public long Sequence { get; private set; }
+    public long Sequence
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// The log's length in bytes.
@@ -70,7 +73,10 @@ internal sealed class ChangeLog : IDisposable
     /// <summary>
     /// The number of incomplete trailing bytes removed during recovery.
     /// </summary>
-    public long DiscardedTailBytes { get; private set; }
+    public long DiscardedTailBytes
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// Gets or sets whether to request a disk flush for each record before the write is accepted.

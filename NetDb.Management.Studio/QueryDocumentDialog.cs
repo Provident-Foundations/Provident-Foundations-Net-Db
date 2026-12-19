@@ -116,7 +116,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <value>
     /// <b>true</b> if the output contains an error; otherwise, <b>false</b>.
     /// </value>
-    public bool HasError { get; private set; }
+    public bool HasError
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// Gets whether the document has unsaved changes.

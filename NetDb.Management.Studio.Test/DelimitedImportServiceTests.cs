@@ -8,7 +8,10 @@ public sealed class DelimitedImportServiceTests
 {
     private sealed class InputFile : IDisposable
     {
-        public string Path { get; }
+        public string Path
+        {
+            get;
+        }
         public InputFile(string text, string extension = ".csv", bool bom = false)
         {
             Path = System.IO.Path.Combine(Environment.CurrentDirectory, $"import-test-{Guid.NewGuid():N}{extension}");

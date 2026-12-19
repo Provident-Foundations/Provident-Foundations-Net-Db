@@ -6,21 +6,21 @@ namespace Provident.Foundations.NetDb.Storage;
 /// <param name="tick">The action; it must handle its own failures.</param>
 internal sealed class CheckpointScheduler(Action tick) : IDisposable
 {
-    private readonly Timer _timer = new(_ => tick());
+    private readonly Timer timer = new(_ => tick());
 
-    private TimeSpan _interval;
+    private TimeSpan interval;
 
     /// <summary>
     /// The time between runs; zero or less for never. Changing it restarts the wait.
     /// </summary>
     public TimeSpan Interval
     {
-        get => _interval;
+        get => interval;
         set
         {
-            _interval = value;
+            interval = value;
             TimeSpan period = value > TimeSpan.Zero ? value : Timeout.InfiniteTimeSpan;
-            _timer.Change(period, period);
+            timer.Change(period, period);
         }
     }
 
@@ -30,7 +30,7 @@ internal sealed class CheckpointScheduler(Action tick) : IDisposable
     public void Dispose()
     {
         using ManualResetEvent stopped = new ManualResetEvent(false);
-        if (_timer.Dispose(stopped))
+        if (timer.Dispose(stopped))
         {
             stopped.WaitOne();
         }
