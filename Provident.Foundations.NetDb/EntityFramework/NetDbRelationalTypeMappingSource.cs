@@ -37,7 +37,7 @@ public sealed class NetDbRelationalTypeMappingSource : RelationalTypeMappingSour
 
         if (typeMapping is null)
         {
-            switch(mappingInfo.ClrType)
+            switch (mappingInfo.ClrType)
             {
                 case Type clrType when clrType == typeof(Boolean):
                     typeMapping = new BoolTypeMapping("boolean");
@@ -87,9 +87,9 @@ public sealed class NetDbRelationalTypeMappingSource : RelationalTypeMappingSour
                     System.Diagnostics.Debug.WriteLine(mappingInfo.ClrType.ToString());
                     break;
             }
-            
+
         }
         return typeMapping;
-            
+
     }
 }

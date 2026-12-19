@@ -20,7 +20,7 @@ internal static class RowFilter
     /// </returns>
     public static List<DataRow> Matching(DataTable table, Evaluator? where, CancellationToken cancellationToken = default)
     {
-        var one = new DataRow[1];
+        DataRow[] one = new DataRow[1];
         return table.LiveRows().Where(row =>
         {
             cancellationToken.ThrowIfCancellationRequested();

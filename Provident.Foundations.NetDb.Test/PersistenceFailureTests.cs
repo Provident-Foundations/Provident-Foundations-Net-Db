@@ -8,8 +8,8 @@ public sealed class PersistenceFailureTests
     [Fact]
     public void PersistenceFailure_RollsBackRowsAndAllowsSubsequentWrites()
     {
-        var store = new FailingStore();
-        using var db = new Database(store);
+        FailingStore store = new FailingStore();
+        using Database db = new Database(store);
         db.Execute("CREATE TABLE t (id INT PRIMARY KEY, value INT); INSERT INTO t VALUES (1, 10)");
         store.FailNextPersist = true;
 
@@ -25,8 +25,8 @@ public sealed class PersistenceFailureTests
     [Fact]
     public void PersistenceFailure_RollsBackSchemaAndRowsTogether()
     {
-        var store = new FailingStore();
-        using var db = new Database(store);
+        FailingStore store = new FailingStore();
+        using Database db = new Database(store);
         db.Execute("CREATE TABLE t (id INT); INSERT INTO t VALUES (1)");
         store.FailNextPersist = true;
 
@@ -43,8 +43,8 @@ public sealed class PersistenceFailureTests
     [Fact]
     public void Dispose_AfterFailedFinalCheckpoint_IsNoOpWhenCalledAgain()
     {
-        var store = new CheckpointFailingStore();
-        var db = new Database(store);
+        CheckpointFailingStore store = new CheckpointFailingStore();
+        Database db = new Database(store);
 
         Assert.Throws<IOException>(() => db.Dispose());
         db.Dispose();
@@ -54,13 +54,21 @@ public sealed class PersistenceFailureTests
 
     private sealed class CheckpointFailingStore : IDatabaseStore
     {
-        public int SaveCalls { get; private set; }
+        public int SaveCalls
+        {
+            get; private set;
+        }
         public string? FileName => "unused.fakedb";
-        public bool SyncToDisk { get; set; }
+        public bool SyncToDisk
+        {
+            get; set;
+        }
         public bool IsDirty => true;
         public long LogLength => 0;
         public DataSet Load() => new();
-        public void Persist(DataSet set, bool schemaChanged, IEnumerable<DataRow> changedRows) { }
+        public void Persist(DataSet set, bool schemaChanged, IEnumerable<DataRow> changedRows)
+        {
+        }
 
         public void Save(DataSet set)
         {
@@ -68,14 +76,22 @@ public sealed class PersistenceFailureTests
             throw new IOException("Injected checkpoint failure.");
         }
 
-        public void Dispose() { }
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class FailingStore : IDatabaseStore
     {
-        public bool FailNextPersist { get; set; }
+        public bool FailNextPersist
+        {
+            get; set;
+        }
         public string? FileName => null;
-        public bool SyncToDisk { get; set; }
+        public bool SyncToDisk
+        {
+            get; set;
+        }
         public bool IsDirty => false;
         public long LogLength => 0;
         public DataSet Load() => new();
@@ -90,6 +106,8 @@ public sealed class PersistenceFailureTests
         }
 
         public void Save(DataSet set) => throw new NotSupportedException();
-        public void Dispose() { }
+        public void Dispose()
+        {
+        }
     }
 }

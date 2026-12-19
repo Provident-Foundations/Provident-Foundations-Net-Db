@@ -8,7 +8,10 @@ public sealed class DelimitedImportServiceTests
 {
     private sealed class InputFile : IDisposable
     {
-        public string Path { get; }
+        public string Path
+        {
+            get;
+        }
         public InputFile(string text, string extension = ".csv", bool bom = false)
         {
             Path = System.IO.Path.Combine(Environment.CurrentDirectory, $"import-test-{Guid.NewGuid():N}{extension}");
@@ -20,7 +23,7 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public void Preview_HandlesBomQuotedFieldsNewlinesAndEscapedQuotes()
     {
-        using var file = new InputFile("Name,Note\r\nAda,\"hello,\r\n\"\"world\"\"\"\r\nBob,x\r\n", bom: true);
+        using InputFile file = new InputFile("Name,Note\r\nAda,\"hello,\r\n\"\"world\"\"\"\r\nBob,x\r\n", bom: true);
         ImportPreview preview = DelimitedImportService.Preview(file.Path, true);
         Assert.Equal(new[] { "Name", "Note" }, preview.Headers);
         Assert.Equal(new[] { "Ada", "hello,\r\n\"world\"" }, preview.Rows[0]);
@@ -30,7 +33,7 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public void Preview_IsLimitedAndHeaderlessTsvIncludesFirstRow()
     {
-        using var file = new InputFile("a\t1\nb\t2\nc\t3\nd\t4\ne\t5\nf\t6", ".tsv");
+        using InputFile file = new InputFile("a\t1\nb\t2\nc\t3\nd\t4\ne\t5\nf\t6", ".tsv");
         ImportPreview preview = DelimitedImportService.Preview(file.Path, false);
         Assert.Equal(new[] { "Column1", "Column2" }, preview.Headers);
         Assert.Equal(5, preview.Rows.Count);
@@ -41,8 +44,8 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public void TextSource_UsesSelectedDelimiter()
     {
-        using var file = new InputFile("Name;City\nAda;London", ".txt");
-        using var source = new DelimitedSource(file.Path, true, CancellationToken.None, ';');
+        using InputFile file = new InputFile("Name;City\nAda;London", ".txt");
+        using DelimitedSource source = new DelimitedSource(file.Path, true, CancellationToken.None, ';');
         Assert.Equal(new[] { "Name", "City" }, source.Headers);
         Assert.Equal(new[] { "Ada", "London" }, source.ReadRow());
         Assert.Null(source.ReadRow());
@@ -57,7 +60,7 @@ public sealed class DelimitedImportServiceTests
     [InlineData("A,B\n1,un\"quoted")]
     public void BadInput_Throws(string text)
     {
-        using var file = new InputFile(text);
+        using InputFile file = new InputFile(text);
         Assert.Throws<FormatException>(() => DelimitedImportService.ReadRows(file.Path, true).ToArray());
     }
 
@@ -67,7 +70,7 @@ public sealed class DelimitedImportServiceTests
     [InlineData("A,B,a\n1,2,3", "Field header 'a' in column 3 duplicates column 1")]
     public void MissingOrDuplicateHeaders_ReportTheColumn(string text, string expected)
     {
-        using var file = new InputFile(text, ".txt");
+        using InputFile file = new InputFile(text, ".txt");
         var ex = Assert.Throws<FormatException>(() => new DelimitedSource(file.Path, true, CancellationToken.None));
         Assert.Contains(expected, ex.Message);
     }
@@ -75,8 +78,8 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task Create_ImportsTypedValues()
     {
-        using var file = new InputFile("Person,Age\nAda,36\nGrace,\n");
-        using var db = new Database();
+        using InputFile file = new InputFile("Person,Age\nAda,36\nGrace,\n");
+        using Database db = new Database();
         int count = await DelimitedImportService.CreateAsync(db, file.Path, true, "People",
             [new("Name", "VARCHAR", false, 40), new("Age", "INT")], [new(0, "Name"), new(1, "Age")]);
         Assert.Equal(2, count);
@@ -87,8 +90,8 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task Append_UsesDefaultsAndIdentity()
     {
-        using var file = new InputFile("Name\nAda\nGrace");
-        using var db = new Database();
+        using InputFile file = new InputFile("Name\nAda\nGrace");
+        using Database db = new Database();
         db.Execute("CREATE TABLE People (Id INT IDENTITY(1,1) PRIMARY KEY, Name VARCHAR(40) NOT NULL, Country VARCHAR(20) NOT NULL DEFAULT 'Canada')");
         Assert.Equal(2, await DelimitedImportService.AppendAsync(db, file.Path, true, "People", [new(0, "Name")]));
         Assert.Equal(2L, Convert.ToInt64(db.Scalar("SELECT COUNT(*) FROM People WHERE Country = 'Canada'")));
@@ -99,8 +102,8 @@ public sealed class DelimitedImportServiceTests
     [InlineData("Name,Age\nAda,36\nGrace")]
     public async Task Append_FailureRollsBackEarlierRows(string text)
     {
-        using var file = new InputFile(text);
-        using var db = new Database();
+        using InputFile file = new InputFile(text);
+        using Database db = new Database();
         db.Execute("CREATE TABLE People (Name VARCHAR(40) NOT NULL, Age INT)");
         await Assert.ThrowsAsync<FormatException>(() => DelimitedImportService.AppendAsync(db, file.Path, true, "People", [new(0, "Name"), new(1, "Age")]));
         Assert.Equal(0L, Convert.ToInt64(db.Scalar("SELECT COUNT(*) FROM People")));
@@ -109,8 +112,8 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task Create_FailureRollsBackTable()
     {
-        using var file = new InputFile("Name,Age\nAda,36\nGrace,nope");
-        using var db = new Database();
+        using InputFile file = new InputFile("Name,Age\nAda,36\nGrace,nope");
+        using Database db = new Database();
         await Assert.ThrowsAsync<FormatException>(() => DelimitedImportService.CreateAsync(db, file.Path, true, "People",
             [new("Name", "VARCHAR"), new("Age", "INT")], [new(0, "Name"), new(1, "Age")]));
         Assert.DoesNotContain("People", db.TableNames);
@@ -119,7 +122,7 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task ProviderRows_ImportWithoutAFile()
     {
-        using var db = new Database();
+        using Database db = new Database();
         int count = await DelimitedImportService.CreateAsync(db, ["name", "age"],
             _ => new[] { new[] { "Ada", "36" }, new[] { "Grace", "40" } }, "People",
             [new("Name", "VARCHAR"), new("Age", "INT")], [new(0, "Name"), new(1, "Age")]);
@@ -130,7 +133,7 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task ProviderFailureAndDatabaseConstraintFailure_RollBack()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE People (Id INT PRIMARY KEY)");
         await Assert.ThrowsAnyAsync<Exception>(() => DelimitedImportService.AppendAsync(db, ["Id"],
             _ => new[] { new[] { "1" }, new[] { "1" } }, "People", [new(0, "Id")]));
@@ -143,8 +146,8 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task CancellationAfterFirstRow_RollsBack()
     {
-        using var db = new Database();
-        using var cancellation = new CancellationTokenSource();
+        using Database db = new Database();
+        using CancellationTokenSource cancellation = new CancellationTokenSource();
         db.Execute("CREATE TABLE People (Id INT PRIMARY KEY)");
         IEnumerable<string[]> Rows(CancellationToken token)
         {
@@ -160,11 +163,11 @@ public sealed class DelimitedImportServiceTests
     [Fact]
     public async Task InvalidMappingsAndCancellation_DoNotModifyDatabase()
     {
-        using var file = new InputFile("Name\nAda");
-        using var db = new Database();
+        using InputFile file = new InputFile("Name\nAda");
+        using Database db = new Database();
         db.Execute("CREATE TABLE People (Name VARCHAR(40) NOT NULL, Age INT NOT NULL)");
         await Assert.ThrowsAsync<ArgumentException>(() => DelimitedImportService.AppendAsync(db, file.Path, true, "People", [new(0, "Name")]));
-        using var cancelled = new CancellationTokenSource();
+        using CancellationTokenSource cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DelimitedImportService.AppendAsync(db, file.Path, true, "People", [new(0, "Name")], cancelled.Token));
         Assert.Equal(0L, Convert.ToInt64(db.Scalar("SELECT COUNT(*) FROM People")));

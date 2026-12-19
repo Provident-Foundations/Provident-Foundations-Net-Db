@@ -32,8 +32,8 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
         CancellationToken cancellationToken = default)
     {
         this.cancellationToken = cancellationToken;
-        var context = new ScriptContext(parameters);
-        var compiler = new ExpressionCompiler(context);
+        ScriptContext context = new ScriptContext(parameters);
+        ExpressionCompiler compiler = new ExpressionCompiler(context);
         selects = new SelectEvaluator(catalog, compiler, cancellationToken);
         rows = new RowChangeExecutor(catalog, compiler, context, selects, cancellationToken);
         definitions = new DefinitionExecutor(catalog, schema);
@@ -57,7 +57,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     /// </exception>
     public (List<DataTable> Results, int Affected) Run(IEnumerable<SqlStatement> script)
     {
-        var results = new List<DataTable>();
+        List<DataTable> results = new List<DataTable>();
         int affected = 0;
         foreach (SqlStatement statement in script)
         {

@@ -11,9 +11,12 @@ public sealed class TimeTypeTests
     [Fact]
     public void TimeColumnsSupportDefaultsComparisonsCastsAndOrdering()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (id INT PRIMARY KEY, at TIME DEFAULT '12:34:56'); INSERT INTO t (id) VALUES (1); INSERT INTO t VALUES (2, '00:00:00'), (3, '23:59:59'), (4, NULL)");
-        db.Execute("UPDATE t SET at = @time WHERE id = 2", new { time = new Time(8, 9, 10) });
+        db.Execute("UPDATE t SET at = @time WHERE id = 2", new
+        {
+            time = new Time(8, 9, 10)
+        });
 
         db.Read(() =>
         {
@@ -38,7 +41,7 @@ public sealed class TimeTypeTests
     [InlineData("not-a-time")]
     public void InvalidTimesAreRejected(string value)
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (at TIME)");
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES (@value)", new { value }));
         Assert.Throws<InvalidOperationException>(() => db.Scalar("SELECT CAST(@value AS TIME)", new { value }));
@@ -48,7 +51,7 @@ public sealed class TimeTypeTests
     [Fact]
     public void TimeDeclarationRejectsUnsupportedPrecisionAndZone()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a TIME(0), b TIME WITHOUT TIME ZONE)");
         Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE bad (a TIME(3))"));
         Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE bad (a TIME WITH TIME ZONE)"));
@@ -58,11 +61,11 @@ public sealed class TimeTypeTests
     [Fact]
     public void AdoNetParametersAndReaderUseTimeValues()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         db.Execute("CREATE TABLE t (at TIME)");
-        using var command = new NetDbCommand("INSERT INTO t VALUES (@at)", connection);
+        using NetDbCommand command = new NetDbCommand("INSERT INTO t VALUES (@at)", connection);
         var parameter = command.Parameters.AddWithValue("at", new Time(12, 1, 2));
         Assert.Equal(DbType.Time, parameter.DbType);
         command.ExecuteNonQuery();
@@ -74,7 +77,7 @@ public sealed class TimeTypeTests
         parameter.Value = TimeSpan.FromMilliseconds(1);
         Assert.Throws<InvalidOperationException>(() => command.ExecuteNonQuery());
 
-        using var query = new NetDbCommand("SELECT at FROM t ORDER BY at", connection);
+        using NetDbCommand query = new NetDbCommand("SELECT at FROM t ORDER BY at", connection);
         using NetDbDataReader reader = query.ExecuteReader();
         Assert.Equal(typeof(Time), reader.GetFieldType(0));
         Assert.True(reader.Read());
@@ -89,7 +92,7 @@ public sealed class TimeTypeTests
     [Fact]
     public void TimeColumnsCanBeKeysAndCanBeAddedOrRetyped()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (at TIME PRIMARY KEY); INSERT INTO t VALUES ('08:00'), ('09:00')");
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES ('08:00:00')"));
         Assert.Equal(new Time(9, 0), db.Scalar("SELECT at FROM t WHERE at = '09:00'"));
@@ -106,7 +109,7 @@ public sealed class TimeTypeTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
-            using var db = new Database();
+            using Database db = new Database();
             Assert.Equal("04:05:06", db.Scalar("SELECT CAST(CAST('04:05:06' AS TIME) AS VARCHAR)"));
         }
         finally
@@ -120,22 +123,22 @@ public sealed class TimeTypeTests
     [InlineData(86400)]
     public void CorruptStoredTimesAreRejected(int seconds)
     {
-        using var table = new DataTable("t");
+        using DataTable table = new DataTable("t");
         table.Columns.Add("at", typeof(Time));
         table.Rows.Add(new Time(1, 2, 3));
-        using var stream = new MemoryStream();
-        using (var writer = new DataTableInstanceWriter(stream, leaveOpen: true))
+        using MemoryStream stream = new MemoryStream();
+        using (DataTableInstanceWriter writer = new DataTableInstanceWriter(stream, leaveOpen: true))
         {
             writer.Write(table);
         }
 
         stream.Position = stream.Length - sizeof(int);
-        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        using (BinaryWriter writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
         {
             writer.Write(seconds);
         }
         stream.Position = 0;
-        using var reader = new DataTableInstanceReader(stream);
+        using DataTableInstanceReader reader = new DataTableInstanceReader(stream);
         Assert.Throws<InvalidDataException>(() => reader.Read());
     }
 
@@ -145,13 +148,13 @@ public sealed class TimeTypeTests
         string path = Path.Combine(Path.GetTempPath(), $"netdb-time-{Guid.NewGuid():N}.fakedb");
         try
         {
-            var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+            Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
             db.Execute("CREATE TABLE t (id INT PRIMARY KEY, at TIME DEFAULT '23:59:59'); INSERT INTO t (id) VALUES (1)");
             db.Checkpoint();
             db.Execute("INSERT INTO t VALUES (2, '00:00:00'); UPDATE t SET at = '12:00:01' WHERE id = 1");
             db.Abandon();
 
-            using (var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero })
+            using (Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero })
             {
                 Assert.Equal(new Time(12, 0, 1), reopened.Scalar("SELECT at FROM t WHERE id = 1"));
                 Assert.Equal(Time.MinValue, reopened.Scalar("SELECT at FROM t WHERE id = 2"));
@@ -160,7 +163,7 @@ public sealed class TimeTypeTests
                 reopened.Checkpoint();
             }
 
-            using var again = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+            using Database again = new Database(path) { CheckpointInterval = TimeSpan.Zero };
             Assert.Equal(Time.MaxValue, again.Scalar("SELECT at FROM t WHERE id = 3"));
         }
         finally

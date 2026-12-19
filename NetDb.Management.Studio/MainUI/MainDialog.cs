@@ -335,7 +335,7 @@ public partial class MainDialog : ProvidentDialogBase
 
         // Form Title
         Text = !databaseIsOpen ?
-                Resources.ApplicationTitle : 
+                Resources.ApplicationTitle :
                 Resources.ApplicationTitle + $" - {_dbManager?.DatabaseFileName}";
 
         // Status Label.
@@ -1451,7 +1451,9 @@ public partial class MainDialog : ProvidentDialogBase
         {
             Process.Start(
                 new ProcessStartInfo(indexFile)
-                { UseShellExecute = true });
+                {
+                    UseShellExecute = true
+                });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -1465,7 +1467,9 @@ public partial class MainDialog : ProvidentDialogBase
         {
             Process.Start(
                 new ProcessStartInfo(PfUrl)
-                { UseShellExecute = true });
+                {
+                    UseShellExecute = true
+                });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -1578,9 +1582,13 @@ public partial class MainDialog : ProvidentDialogBase
             {
                 ContinueInMainThread(() => RecordRecentDatabase(pathAndFileName));
                 if (!string.IsNullOrEmpty(result.Message))
+                {
                     ShowError(Resources.RecoveryNotice, result.Message);
+                }
                 else
+                {
                     _explorerVisible = true;
+                }
             }
         }
 

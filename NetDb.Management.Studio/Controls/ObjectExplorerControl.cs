@@ -99,7 +99,9 @@ namespace NetDb.Management.Studio.Controls
         public void SetDatabase(Database? database)
         {
             if (ReferenceEquals(_database, database))
+            {
                 return;
+            }
 
             _database = database;
             DatabaseTreeControl.Nodes.Clear();
@@ -112,7 +114,10 @@ namespace NetDb.Management.Studio.Controls
             bool firstLoad = DatabaseTreeControl.Nodes.Count == 0;
             var expanded = new List<string[]>();
             foreach (TreeNode node in DatabaseTreeControl.Nodes)
+            {
                 SaveExpanded(node, expanded);
+            }
+
             string[]? selected = DatabaseTreeControl.SelectedNode is TreeNode selectedNode ? GetPath(selectedNode) : null;
             HashSet<string> knownTables = CollectTableNames(_unfilteredNodes);
 
@@ -129,15 +134,22 @@ namespace NetDb.Management.Studio.Controls
                     {
                         root.Expand();
                         foreach (TreeNode child in root.Nodes)
+                        {
                             child.Expand();
+                        }
                     }
                 }
                 else
                 {
                     foreach (string[] path in expanded)
+                    {
                         FindNode(path)?.Expand();
+                    }
+
                     if (selected is not null && FindNode(selected) is TreeNode previous)
+                    {
                         DatabaseTreeControl.SelectedNode = previous;
+                    }
                 }
             }
             finally
@@ -148,7 +160,10 @@ namespace NetDb.Management.Studio.Controls
             if (!firstLoad && FindAddedTable(knownTables) is TreeNode added)
             {
                 for (TreeNode? parent = added.Parent; parent is not null; parent = parent.Parent)
+                {
                     parent.Expand();
+                }
+
                 DatabaseTreeControl.SelectedNode = added;
                 added.EnsureVisible();
                 DatabaseTreeControl.Focus();
@@ -174,7 +189,9 @@ namespace NetDb.Management.Studio.Controls
         private void HandleDesignTableClick(object? sender, EventArgs e)
         {
             if (DatabaseTreeControl.SelectedNode?.Tag is System.Data.DataTable table)
+            {
                 DesignTableRequested?.Invoke(this, new Events.TableEventArgs(table));
+            }
         }
 
         private void HandleScriptTableRequested(object? sender, Events.TableEventArgs e) => ScriptTableRequested?.Invoke(this, e);
@@ -188,7 +205,9 @@ namespace NetDb.Management.Studio.Controls
         private void HandleNodeMouseDoubleClick(object? sender, TreeNodeMouseClickEventArgs e)
         {
             if (e.Button == MouseButtons.Left && e.Node.Tag is System.Data.DataTable)
+            {
                 SelectRowsRequested?.Invoke(this, EventArgs.Empty);
+            }
         }
 
         private void HandleSelectionChanged(object? sender, TreeViewEventArgs e) => SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -229,13 +248,17 @@ namespace NetDb.Management.Studio.Controls
             TreeNode copy = (TreeNode)node.Clone();
             copy.ContextMenuStrip = node.ContextMenuStrip;
             if (node.Text.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            {
                 return copy;
+            }
 
             copy.Nodes.Clear();
             foreach (TreeNode child in node.Nodes)
             {
                 if (FilterNode(child, search) is TreeNode match)
+                {
                     copy.Nodes.Add(match);
+                }
             }
             return copy.Nodes.Count > 0 ? copy : null;
         }
@@ -254,7 +277,10 @@ namespace NetDb.Management.Studio.Controls
         {
             var path = new List<string>();
             for (TreeNode? current = node; current is not null; current = current.Parent)
+            {
                 path.Add(current.Name);
+            }
+
             path.Reverse();
             return path.ToArray();
         }
@@ -262,9 +288,14 @@ namespace NetDb.Management.Studio.Controls
         private static void SaveExpanded(TreeNode node, List<string[]> paths)
         {
             if (node.IsExpanded)
+            {
                 paths.Add(GetPath(node));
+            }
+
             foreach (TreeNode child in node.Nodes)
+            {
                 SaveExpanded(child, paths);
+            }
         }
 
         private static HashSet<string> CollectTableNames(IEnumerable<TreeNode> nodes)
@@ -273,9 +304,13 @@ namespace NetDb.Management.Studio.Controls
             foreach (TreeNode node in nodes)
             {
                 if (node.Tag is System.Data.DataTable)
+                {
                     names.Add(node.Name);
+                }
                 else
+                {
                     names.UnionWith(CollectTableNames(node.Nodes.Cast<TreeNode>()));
+                }
             }
             return names;
         }
@@ -290,7 +325,9 @@ namespace NetDb.Management.Studio.Controls
                     if (node.Tag is System.Data.DataTable)
                     {
                         if (!knownTables.Contains(node.Name))
+                        {
                             added = node;
+                        }
                     }
                     else
                     {
@@ -311,7 +348,10 @@ namespace NetDb.Management.Studio.Controls
             {
                 node = nodes.Cast<TreeNode>().FirstOrDefault(candidate => candidate.Name == name);
                 if (node is null)
+                {
                     return null;
+                }
+
                 nodes = node.Nodes;
             }
             return node;

@@ -15,7 +15,7 @@ public class ChangeRowsTests
     /// </returns>
     private static Database Empty()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("CREATE TABLE t (id INT IDENTITY(1, 1) PRIMARY KEY, name VARCHAR(5) NOT NULL UNIQUE, qty INT DEFAULT 5)");
         return db;
     }
@@ -44,7 +44,11 @@ public class ChangeRowsTests
     public void Insert_ConvertsValuesToTheColumnTypes()
     {
         using Database db = Empty();
-        db.Execute("INSERT INTO t (name, qty) VALUES (@name, @qty), (42, '12'), ('x', NULL)", new { name = 'c', qty = 3L });
+        db.Execute("INSERT INTO t (name, qty) VALUES (@name, @qty), (42, '12'), ('x', NULL)", new
+        {
+            name = 'c',
+            qty = 3L
+        });
         Assert.Equal(["1 c 3", "2 42 12", "3 x "], Rows(db));
     }
 
@@ -99,7 +103,10 @@ public class ChangeRowsTests
         db.Execute("INSERT INTO t (name, qty) VALUES ('a', 1), ('b', 2), ('c', 3)");
         Assert.Equal(2, db.Execute("UPDATE t SET qty = qty * 10, name = name || qty WHERE qty < 3"));
         Assert.Equal(["1 a1 10", "2 b2 20", "3 c 3"], Rows(db));
-        Assert.Equal(1, db.Execute("UPDATE t AS x SET x.qty = DEFAULT WHERE x.name = @n", new { n = "C" }));
+        Assert.Equal(1, db.Execute("UPDATE t AS x SET x.qty = DEFAULT WHERE x.name = @n", new
+        {
+            n = "C"
+        }));
         Assert.Equal(["1 a1 10", "2 b2 20", "3 c 5"], Rows(db));
     }
 

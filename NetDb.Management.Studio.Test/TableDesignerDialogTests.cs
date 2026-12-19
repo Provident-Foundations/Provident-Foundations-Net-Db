@@ -15,7 +15,7 @@ public sealed class TableDesignerDialogTests
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
             try
             {
@@ -45,7 +45,7 @@ public sealed class TableDesignerDialogTests
 
     private static TableDesignerDialog Open(Database db, TableDesign design, Action? changed = null)
     {
-        var dialog = new TableDesignerDialog(db, design, changed ?? (() => { }))
+        TableDesignerDialog dialog = new TableDesignerDialog(db, design, changed ?? (() => { }))
         {
             StartPosition = FormStartPosition.Manual,
             Location = new Point(-12000, 100),
@@ -65,7 +65,7 @@ public sealed class TableDesignerDialogTests
         }
 
         Directory.CreateDirectory(folder);
-        using var bitmap = new Bitmap(dialog.ClientSize.Width, dialog.ClientSize.Height);
+        using Bitmap bitmap = new Bitmap(dialog.ClientSize.Width, dialog.ClientSize.Height);
         dialog.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
         bitmap.Save(Path.Combine(folder, name + ".png"));
     }
@@ -75,7 +75,7 @@ public sealed class TableDesignerDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var db = new Database();
+            using Database db = new Database();
             int refreshed = 0;
             using TableDesignerDialog dialog = Open(db, TableDesignLoader.CreateNew("Orders"), () => refreshed++);
             var grid = Field<DataGridView>(dialog, "_grid");
@@ -108,7 +108,7 @@ public sealed class TableDesignerDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var db = new Database();
+            using Database db = new Database();
             using TableDesignerDialog dialog = Open(db, TableDesignLoader.CreateNew("Orders"));
             Call(dialog, "AddColumnAtSelection");
             Application.DoEvents();
@@ -129,7 +129,7 @@ public sealed class TableDesignerDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var db = new Database();
+            using Database db = new Database();
             TableDesign design = TableDesignLoader.CreateNew("Orders");
             ColumnDesign total = design.AddColumn("Total");
             total.Type = TypeCatalog.Find("DECIMAL")!;
@@ -145,7 +145,7 @@ public sealed class TableDesignerDialogTests
                 Assert.Equal("Decimal  (Decimal number)", grid[2, 1].Value);
                 Assert.Equal("Int32  (Whole number)", grid[2, 0].Value);
                 Assert.Equal(".NET", Field<ToolStripDropDownButton>(dialog, "_namingButton").Text[^4..]);
-                var cell = (DataGridViewComboBoxCell)grid[2, 2];
+                DataGridViewComboBoxCell cell = (DataGridViewComboBoxCell)grid[2, 2];
                 Assert.Contains("String  (Text)", cell.Items.Cast<object>());
                 Snapshot(dialog, "dotnet-types");
 
@@ -167,7 +167,7 @@ public sealed class TableDesignerDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var db = new Database();
+            using Database db = new Database();
             db.Execute("CREATE TABLE Items (Id INT IDENTITY(1,1) PRIMARY KEY, Name VARCHAR(40) NOT NULL, Price DECIMAL)");
             db.Execute("INSERT INTO Items (Name, Price) VALUES ('Bolt', 2.5)");
             using TableDesignerDialog dialog = Open(db, TableDesignLoader.Load(db, "Items"));
@@ -193,7 +193,7 @@ public sealed class TableDesignerDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var db = new Database();
+            using Database db = new Database();
             using TableDesignerDialog dialog = Open(db, TableDesignLoader.CreateNew("Orders"));
             var name = Field<TextBox>(dialog, "_nameBox");
             var infoBar = Field<Label>(dialog, "_infoBar");
@@ -213,7 +213,7 @@ public sealed class TableDesignerDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var db = new Database();
+            using Database db = new Database();
             db.Execute("CREATE TABLE Customers (Id INT PRIMARY KEY, Name VARCHAR(40))");
             TableDesign design = TableDesignLoader.CreateNew("Orders");
             ColumnDesign customer = design.AddColumn("CustomerId");

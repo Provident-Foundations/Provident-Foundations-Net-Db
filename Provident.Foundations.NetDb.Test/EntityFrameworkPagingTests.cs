@@ -11,7 +11,7 @@ public sealed class EntityFrameworkPagingTests
 {
     private static PagingContext Numbers()
     {
-        var connection = new NetDbConnection("Data Source=:memory:");
+        NetDbConnection connection = new NetDbConnection("Data Source=:memory:");
         connection.Open();
         using (NetDbCommand create = connection.CreateCommand())
         {
@@ -70,7 +70,10 @@ public sealed class EntityFrameworkPagingTests
 
     private sealed class Item
     {
-        public int Id { get; set; }
+        public int Id
+        {
+            get; set;
+        }
 
         public string Name { get; set; } = "";
     }

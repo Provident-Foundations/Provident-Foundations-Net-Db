@@ -17,7 +17,10 @@ internal sealed record InsertStatement(int Line, string Table) : SqlStatement(Li
     /// <summary>
     /// The columns named, or null to fill every column, or every column but the identity.
     /// </summary>
-    public IReadOnlyList<string>? Columns { get; init; }
+    public IReadOnlyList<string>? Columns
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The rows of values, each value null for DEFAULT; empty when <see cref="Select"/> gives the rows.
@@ -27,12 +30,18 @@ internal sealed record InsertStatement(int Line, string Table) : SqlStatement(Li
     /// <summary>
     /// The query that gives the rows, or null.
     /// </summary>
-    public SelectStatement? Select { get; init; }
+    public SelectStatement? Select
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The OUTPUT or RETURNING list, or null.
     /// </summary>
-    public IReadOnlyList<SelectItem>? Output { get; init; }
+    public IReadOnlyList<SelectItem>? Output
+    {
+        get; init;
+    }
 
     /// <inheritdoc/>
     public override T Accept<T>(IStatementVisitor<T> visitor) => visitor.Visit(this);

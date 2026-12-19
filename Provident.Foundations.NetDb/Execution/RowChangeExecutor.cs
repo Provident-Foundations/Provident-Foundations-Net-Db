@@ -39,7 +39,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         List<CompiledColumn>? output = s.Output is null ? null : compiler.Compile(s.Output);
 
         // Each source row is a list of values to compute, null meaning the column's default.
-        var sources = new List<Evaluator?[]>();
+        List<Evaluator?[]> sources = new List<Evaluator?[]>();
         int width;
         if (s.Select is { } select)
         {
@@ -71,7 +71,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         }
 
         DataColumn? identity = all.FirstOrDefault(c => c.AutoIncrement);
-        var outputs = new List<object?[]>();
+        List<object?[]> outputs = new List<object?[]>();
         foreach (Evaluator?[] source in sources)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -113,7 +113,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
     {
         DataTable table = catalog.Get(s.Table);
         compiler.Scope = new ColumnScope(table, s.Alias, Pseudo: true);
-        var sets = new List<(DataColumn Column, Evaluator? Value)>();
+        List<(DataColumn Column, Evaluator? Value)> sets = new List<(DataColumn Column, Evaluator? Value)>();
         foreach (Assignment assignment in s.Sets)
         {
             DataColumn column = table.ColumnNamed(assignment.Column);
@@ -128,7 +128,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         Evaluator? where = compiler.CompileOptional(s.Where);
 
         List<DataRow> rows = RowFilter.Matching(table, where, cancellationToken);
-        var outputs = new List<object?[]>();
+        List<object?[]> outputs = new List<object?[]>();
         try
         {
             foreach (DataRow row in rows)
@@ -186,7 +186,7 @@ internal sealed class RowChangeExecutor(Catalog catalog, ExpressionCompiler comp
         Evaluator? where = compiler.CompileOptional(s.Where);
 
         int deleted = 0;
-        var outputs = new List<object?[]>();
+        List<object?[]> outputs = new List<object?[]>();
         try
         {
             foreach (DataRow row in RowFilter.Matching(table, where, cancellationToken))

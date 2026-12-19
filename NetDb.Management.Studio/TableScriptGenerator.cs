@@ -97,7 +97,7 @@ public static class TableScriptGenerator
     #region Private Methods / Functions
     private static string ColumnDefinition(DataColumn column)
     {
-        var text = new StringBuilder(Quote(column.ColumnName)).Append(' ').Append(TypeName(column));
+        StringBuilder text = new StringBuilder(Quote(column.ColumnName)).Append(' ').Append(TypeName(column));
         if (column.AutoIncrement)
         {
             text.Append(string.Create(CultureInfo.InvariantCulture, $" IDENTITY({column.AutoIncrementSeed}, {column.AutoIncrementStep})"));

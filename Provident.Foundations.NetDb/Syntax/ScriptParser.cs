@@ -49,8 +49,8 @@ internal static class ScriptParser
 
     internal static List<SqlStatement> Parse(string text, CancellationToken cancellationToken)
     {
-        var sql = new SqlTokenReader(text);
-        var script = new List<SqlStatement>();
+        SqlTokenReader sql = new SqlTokenReader(text);
+        List<SqlStatement> script = new List<SqlStatement>();
         while (!sql.AtEnd)
         {
             cancellationToken.ThrowIfCancellationRequested();

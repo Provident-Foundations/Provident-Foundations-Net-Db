@@ -15,7 +15,7 @@ public sealed class NetDbProviderFactory : DbProviderFactory
     /// The one factory.
     /// </summary>
     public static readonly NetDbProviderFactory Instance = new();
-    
+
     /// <summary>
     /// Makes the one factory.
     /// </summary>
@@ -26,7 +26,10 @@ public sealed class NetDbProviderFactory : DbProviderFactory
     /// <summary>
     /// Gets or sets the connection string.
     /// </summary>
-    public string? ConnectionString { get; set; }
+    public string? ConnectionString
+    {
+        get; set;
+    }
 
     /// <summary>
     /// True: <see cref="CreateDataAdapter"/> makes a <see cref="NetDbDataAdapter"/>.

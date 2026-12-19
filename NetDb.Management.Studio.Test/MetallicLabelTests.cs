@@ -20,11 +20,15 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using Font font = new Font("Arial", 20, FontStyle.Bold);
             using var label = new MetallicLabel
             {
-                Size = new Size(360, 180), Font = font, Text = "Text", BackColor = Color.Navy,
-                TextAlign = alignment, ShadowEnabled = false
+                Size = new Size(360, 180),
+                Font = font,
+                Text = "Text",
+                BackColor = Color.Navy,
+                TextAlign = alignment,
+                ShadowEnabled = false
             };
             using Bitmap bitmap = Render(label);
             Rectangle bounds = FindTextBounds(bitmap, Color.Navy);
@@ -39,11 +43,15 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using Font font = new Font("Arial", 20, FontStyle.Bold);
             using var label = new MetallicLabel
             {
-                Size = new Size(360, 180), Font = font, Text = "Text", BackColor = Color.Navy,
-                TextAlign = ContentAlignment.MiddleLeft, ShadowEnabled = false
+                Size = new Size(360, 180),
+                Font = font,
+                Text = "Text",
+                BackColor = Color.Navy,
+                TextAlign = ContentAlignment.MiddleLeft,
+                ShadowEnabled = false
             };
             _ = label.Handle;
             using Bitmap left = Render(label);
@@ -65,10 +73,13 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 20, FontStyle.Bold);
+            using Font font = new Font("Arial", 20, FontStyle.Bold);
             using var label = new MetallicLabel
             {
-                Size = new Size(360, 180), Font = font, Text = "Text", BackColor = Color.Navy,
+                Size = new Size(360, 180),
+                Font = font,
+                Text = "Text",
+                BackColor = Color.Navy,
                 ShadowEnabled = false
             };
             Assert.Equal(ContentAlignment.TopLeft, label.TextAlign);
@@ -90,11 +101,14 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 20, FontStyle.Bold);
-            using var label = new TestMetallicLabel
+            using Font font = new Font("Arial", 20, FontStyle.Bold);
+            using TestMetallicLabel label = new TestMetallicLabel
             {
-                Size = new Size(1500, 1400), Font = font, Text = "Text",
-                TextAlign = ContentAlignment.BottomRight, ShadowEnabled = false
+                Size = new Size(1500, 1400),
+                Font = font,
+                Text = "Text",
+                TextAlign = ContentAlignment.BottomRight,
+                ShadowEnabled = false
             };
             using Bitmap bitmap = RenderText(label, 96);
             Rectangle bounds = FindTextBounds(bitmap, Color.White);
@@ -109,7 +123,7 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 32, FontStyle.Bold);
+            using Font font = new Font("Arial", 32, FontStyle.Bold);
             using var label = new MetallicLabel
             {
                 Size = new Size(280, 100),
@@ -118,19 +132,34 @@ public sealed class MetallicLabelTests
                 BackColor = Color.Navy
             };
             using Bitmap silver = Render(label);
-            var colors = new HashSet<int>();
+            HashSet<int> colors = new HashSet<int>();
             for (int y = 0; y < silver.Height; y++)
+            {
                 for (int x = 0; x < silver.Width; x++)
+                {
                     if (silver.GetPixel(x, y).ToArgb() != Color.Navy.ToArgb())
+                    {
                         colors.Add(silver.GetPixel(x, y).ToArgb());
+                    }
+                }
+            }
+
             Assert.True(colors.Count > 20, "Expected antialiased metallic text with multiple tones.");
 
             label.ForeColor = Color.Gold;
             using Bitmap gold = Render(label);
             int changed = 0;
             for (int y = 0; y < gold.Height; y++)
+            {
                 for (int x = 0; x < gold.Width; x++)
-                    if (silver.GetPixel(x, y).ToArgb() != gold.GetPixel(x, y).ToArgb()) changed++;
+                {
+                    if (silver.GetPixel(x, y).ToArgb() != gold.GetPixel(x, y).ToArgb())
+                    {
+                        changed++;
+                    }
+                }
+            }
+
             Assert.True(changed > 100, "Changing the midtone should change the painted text.");
         });
     }
@@ -140,7 +169,7 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 32, FontStyle.Bold);
+            using Font font = new Font("Arial", 32, FontStyle.Bold);
             using var label = new MetallicLabel { Size = new Size(280, 100), Font = font, Text = "Metal", BackColor = Color.Navy };
             _ = label.Handle;
             int invalidations = 0;
@@ -175,7 +204,7 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 32, FontStyle.Bold);
+            using Font font = new Font("Arial", 32, FontStyle.Bold);
             using var label = new MetallicLabel { Size = new Size(280, 100), Font = font, Text = "Metal", BackColor = Color.White };
             using Bitmap sharp = Render(label);
             label.ShadowEnabled = false;
@@ -202,12 +231,17 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 42, FontStyle.Bold);
+            using Font font = new Font("Arial", 42, FontStyle.Bold);
             using var label = new MetallicLabel
             {
-                Size = new Size(420, 180), Font = font, Text = "M", BackColor = Color.White,
-                GradientStartColor = Color.White, GradientMidColor = Color.White,
-                GradientDarkColor = Color.White, GradientEndColor = Color.White
+                Size = new Size(420, 180),
+                Font = font,
+                Text = "M",
+                BackColor = Color.White,
+                GradientStartColor = Color.White,
+                GradientMidColor = Color.White,
+                GradientDarkColor = Color.White,
+                GradientEndColor = Color.White
             };
             label.ShadowEnabled = false;
             using Bitmap none = Render(label);
@@ -220,15 +254,29 @@ public sealed class MetallicLabelTests
             int softerCore = 0;
             int expanded = 0;
             for (int y = 0; y < none.Height; y++)
+            {
                 for (int x = 0; x < none.Width; x++)
                 {
                     Color original = none.GetPixel(x, y);
-                    if (original.R < 250 || original.G < 250 || original.B < 250) continue;
+                    if (original.R < 250 || original.G < 250 || original.B < 250)
+                    {
+                        continue;
+                    }
+
                     int hardDarkness = original.R - sharp.GetPixel(x, y).R;
                     int softDarkness = original.R - soft.GetPixel(x, y).R;
-                    if (hardDarkness >= 30 && softDarkness + 10 < hardDarkness) softerCore++;
-                    if (hardDarkness <= 1 && softDarkness >= 3) expanded++;
+                    if (hardDarkness >= 30 && softDarkness + 10 < hardDarkness)
+                    {
+                        softerCore++;
+                    }
+
+                    if (hardDarkness <= 1 && softDarkness >= 3)
+                    {
+                        expanded++;
+                    }
                 }
+            }
+
             Assert.True(softerCore > 20, $"The original shadow silhouette remains sharp: {softerCore} softened pixels.");
             Assert.True(expanded > 100, $"Expected the blur to spread outside the sharp shadow: {expanded} pixels.");
         });
@@ -243,12 +291,17 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 42, FontStyle.Bold);
-            using var label = new TestMetallicLabel
+            using Font font = new Font("Arial", 42, FontStyle.Bold);
+            using TestMetallicLabel label = new TestMetallicLabel
             {
                 Size = largeControl ? new Size(1500, 1400) : new Size(420, 180),
-                Font = font, Text = "M", TextAlign = ContentAlignment.MiddleCenter, GradientStartColor = Color.White,
-                GradientMidColor = Color.White, GradientDarkColor = Color.White, GradientEndColor = Color.White
+                Font = font,
+                Text = "M",
+                TextAlign = ContentAlignment.MiddleCenter,
+                GradientStartColor = Color.White,
+                GradientMidColor = Color.White,
+                GradientDarkColor = Color.White,
+                GradientEndColor = Color.White
             };
             label.ShadowEnabled = false;
             using Bitmap none = RenderText(label, dpi);
@@ -262,14 +315,24 @@ public sealed class MetallicLabelTests
             int centerX = label.Width / 2;
             int centerY = label.Height / 2;
             for (int y = Math.Max(0, centerY - 85); y < Math.Min(label.Height, centerY + 85); y++)
+            {
                 for (int x = Math.Max(0, centerX - 120); x < Math.Min(label.Width, centerX + 120); x++)
                 {
                     int original = none.GetPixel(x, y).R;
-                    if (original < 250) continue;
+                    if (original < 250)
+                    {
+                        continue;
+                    }
+
                     int smallDarkness = original - small.GetPixel(x, y).R;
                     int largeDarkness = original - large.GetPixel(x, y).R;
-                    if (smallDarkness <= 1 && largeDarkness >= 3) expanded++;
+                    if (smallDarkness <= 1 && largeDarkness >= 3)
+                    {
+                        expanded++;
+                    }
                 }
+            }
+
             Assert.True(expanded > 50, $"Expected wider shadow at {dpi} DPI (direct: {largeControl}): {expanded} pixels.");
         });
     }
@@ -279,21 +342,31 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 50, FontStyle.Bold);
-            using var wide = new TestMetallicLabel { Size = new Size(1200, 160), Font = font, Text = new string('M', 30), TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 14 };
-            using var narrow = new TestMetallicLabel { Size = new Size(600, 160), Font = font, Text = wide.Text, TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 14 };
+            using Font font = new Font("Arial", 50, FontStyle.Bold);
+            using TestMetallicLabel wide = new TestMetallicLabel { Size = new Size(1200, 160), Font = font, Text = new string('M', 30), TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 14 };
+            using TestMetallicLabel narrow = new TestMetallicLabel { Size = new Size(600, 160), Font = font, Text = wide.Text, TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 14 };
             using Bitmap tiled = RenderText(wide, 96);
             using Bitmap clipped = RenderText(narrow, 96);
             int differences = 0;
             int painted = 0;
             for (int y = 0; y < 160; y++)
+            {
                 for (int x = 502; x <= 522; x++)
                 {
                     Color first = tiled.GetPixel(x, y);
                     Color second = clipped.GetPixel(x - 300, y);
-                    if (first.ToArgb() != Color.White.ToArgb()) painted++;
-                    if (Math.Abs(first.R - second.R) > 2 || Math.Abs(first.G - second.G) > 2 || Math.Abs(first.B - second.B) > 2) differences++;
+                    if (first.ToArgb() != Color.White.ToArgb())
+                    {
+                        painted++;
+                    }
+
+                    if (Math.Abs(first.R - second.R) > 2 || Math.Abs(first.G - second.G) > 2 || Math.Abs(first.B - second.B) > 2)
+                    {
+                        differences++;
+                    }
                 }
+            }
+
             Assert.True(painted > 100, "Expected text and shadow around the tile boundary.");
             Assert.True(differences < 10, $"The tile boundary differs from the clipped reference at {differences} pixels.");
         });
@@ -304,20 +377,27 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var font = new Font("Arial", 32, FontStyle.Bold);
-            using var label = new TestMetallicLabel { Size = new Size(280, 100), Font = font, Text = "Metal", ShadowEnabled = false };
-            using var bitmap = new Bitmap(280, 100);
+            using Font font = new Font("Arial", 32, FontStyle.Bold);
+            using TestMetallicLabel label = new TestMetallicLabel { Size = new Size(280, 100), Font = font, Text = "Metal", ShadowEnabled = false };
+            using Bitmap bitmap = new Bitmap(280, 100);
             using Graphics graphics = Graphics.FromImage(bitmap);
-            using var args = new PaintEventArgs(graphics, label.ClientRectangle);
+            using PaintEventArgs args = new PaintEventArgs(graphics, label.ClientRectangle);
             label.PaintText(args);
-            var alphaValues = new HashSet<byte>();
+            HashSet<byte> alphaValues = new HashSet<byte>();
             int partial = 0;
             for (int y = 0; y < bitmap.Height; y++)
+            {
                 for (int x = 0; x < bitmap.Width; x++)
                 {
                     byte alpha = bitmap.GetPixel(x, y).A;
-                    if (alpha > 0 && alpha < 255) { partial++; alphaValues.Add(alpha); }
+                    if (alpha > 0 && alpha < 255)
+                    {
+                        partial++;
+                        alphaValues.Add(alpha);
+                    }
                 }
+            }
+
             Assert.True(partial > 100, "Expected antialiased edge pixels.");
             Assert.True(alphaValues.Count > 50, "Expected many distinct edge coverage levels.");
         });
@@ -328,16 +408,18 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var label = new TestMetallicLabel { ShadowSize = 20 };
+            using TestMetallicLabel label = new TestMetallicLabel { ShadowSize = 20 };
             foreach (string text in new[] { string.Empty, " ", "A" })
-            foreach (Size size in new[] { Size.Empty, new Size(1, 1), new Size(10, 4), new Size(100, 40) })
             {
-                label.Text = text;
-                label.Size = size;
-                using var bitmap = new Bitmap(100, 40);
-                using Graphics graphics = Graphics.FromImage(bitmap);
-                using var args = new PaintEventArgs(graphics, label.ClientRectangle);
-                label.PaintText(args);
+                foreach (Size size in new[] { Size.Empty, new Size(1, 1), new Size(10, 4), new Size(100, 40) })
+                {
+                    label.Text = text;
+                    label.Size = size;
+                    using Bitmap bitmap = new Bitmap(100, 40);
+                    using Graphics graphics = Graphics.FromImage(bitmap);
+                    using PaintEventArgs args = new PaintEventArgs(graphics, label.ClientRectangle);
+                    label.PaintText(args);
+                }
             }
         });
     }
@@ -347,21 +429,26 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var label = new TestMetallicLabel { Text = "Test", TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 4 };
+            using TestMetallicLabel label = new TestMetallicLabel { Text = "Test", TextAlign = ContentAlignment.MiddleCenter, ShadowSize = 4 };
             foreach (Size size in new[] { new Size(200, 80), new Size(1500, 1400) })
             {
                 label.Size = size;
-                using var bitmap = new Bitmap(size.Width, size.Height);
+                using Bitmap bitmap = new Bitmap(size.Width, size.Height);
                 bitmap.SetResolution(144, 144);
                 using Graphics graphics = Graphics.FromImage(bitmap);
                 graphics.SmoothingMode = SmoothingMode.None;
-                using var args = new PaintEventArgs(graphics, label.ClientRectangle);
+                using PaintEventArgs args = new PaintEventArgs(graphics, label.ClientRectangle);
                 label.PaintText(args);
                 Assert.Equal(SmoothingMode.None, graphics.SmoothingMode);
                 bool painted = false;
                 for (int y = size.Height / 2 - 30; y < size.Height / 2 + 30; y++)
+                {
                     for (int x = size.Width / 2 - 50; x < size.Width / 2 + 50; x++)
+                    {
                         painted |= bitmap.GetPixel(x, y).A != 0;
+                    }
+                }
+
                 Assert.True(painted, "Expected text to render at high DPI.");
             }
         });
@@ -372,7 +459,7 @@ public sealed class MetallicLabelTests
     {
         RunOnUiThread(() =>
         {
-            using var form = new Form
+            using Form form = new Form
             {
                 ClientSize = new Size(280, 100),
                 BackColor = Color.Navy,
@@ -380,7 +467,7 @@ public sealed class MetallicLabelTests
                 Location = new Point(-12000, 100),
                 ShowInTaskbar = false
             };
-            using var font = new Font("Arial", 32, FontStyle.Bold);
+            using Font font = new Font("Arial", 32, FontStyle.Bold);
             using var label = new MetallicLabel
             {
                 Size = form.ClientSize,
@@ -396,8 +483,16 @@ public sealed class MetallicLabelTests
             Assert.Equal(Color.Navy.ToArgb(), bitmap.GetPixel(2, 2).ToArgb());
             int changed = 0;
             for (int y = 0; y < bitmap.Height; y++)
+            {
                 for (int x = 0; x < bitmap.Width; x++)
-                    if (bitmap.GetPixel(x, y).ToArgb() != Color.Navy.ToArgb()) changed++;
+                {
+                    if (bitmap.GetPixel(x, y).ToArgb() != Color.Navy.ToArgb())
+                    {
+                        changed++;
+                    }
+                }
+            }
+
             Assert.True(changed > 100, "The label should paint text over the parent's background.");
         });
     }
@@ -412,7 +507,11 @@ public sealed class MetallicLabelTests
         {
             for (int x = 0; x < bitmap.Width; x++)
             {
-                if (bitmap.GetPixel(x, y).ToArgb() == background.ToArgb()) continue;
+                if (bitmap.GetPixel(x, y).ToArgb() == background.ToArgb())
+                {
+                    continue;
+                }
+
                 left = Math.Min(left, x);
                 top = Math.Min(top, y);
                 right = Math.Max(right, x);
@@ -424,18 +523,18 @@ public sealed class MetallicLabelTests
 
     private static Bitmap Render(Control control)
     {
-        var bitmap = new Bitmap(control.Width, control.Height);
+        Bitmap bitmap = new Bitmap(control.Width, control.Height);
         control.DrawToBitmap(bitmap, control.ClientRectangle);
         return bitmap;
     }
 
     private static Bitmap RenderText(TestMetallicLabel label, int dpi)
     {
-        var bitmap = new Bitmap(label.Width, label.Height);
+        Bitmap bitmap = new Bitmap(label.Width, label.Height);
         bitmap.SetResolution(dpi, dpi);
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.Clear(Color.White);
-        using var args = new PaintEventArgs(graphics, label.ClientRectangle);
+        using PaintEventArgs args = new PaintEventArgs(graphics, label.ClientRectangle);
         label.PaintText(args);
         return bitmap;
     }
@@ -444,23 +543,40 @@ public sealed class MetallicLabelTests
     {
         int count = 0;
         for (int y = 0; y < first.Height; y++)
+        {
             for (int x = 0; x < first.Width; x++)
-                if (first.GetPixel(x, y).ToArgb() != second.GetPixel(x, y).ToArgb()) count++;
+            {
+                if (first.GetPixel(x, y).ToArgb() != second.GetPixel(x, y).ToArgb())
+                {
+                    count++;
+                }
+            }
+        }
+
         return count;
     }
 
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
-            try { action(); }
+            try
+            {
+                action();
+            }
             catch (Exception ex) { error = ex; }
-        }) { IsBackground = true };
+        })
+        {
+            IsBackground = true
+        };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "The STA test thread did not complete.");
-        if (error is not null) ExceptionDispatchInfo.Capture(error).Throw();
+        if (error is not null)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 
     private sealed class TestMetallicLabel : MetallicLabel

@@ -161,7 +161,7 @@ internal static class ExpressionParser
                 throw sql.Error("Subqueries are not supported.");
             }
 
-            var items = new List<SqlExpression>();
+            List<SqlExpression> items = new List<SqlExpression>();
             do
             {
                 items.Add(Or(sql, aggregates));
@@ -197,7 +197,12 @@ internal static class ExpressionParser
         while (sql.Peek() is "+" or "-" or "||")
         {
             int line = sql.Line;
-            BinaryOperator op = sql.Next() switch { "+" => BinaryOperator.Add, "-" => BinaryOperator.Subtract, _ => BinaryOperator.Concatenate };
+            BinaryOperator op = sql.Next() switch
+            {
+                "+" => BinaryOperator.Add,
+                "-" => BinaryOperator.Subtract,
+                _ => BinaryOperator.Concatenate
+            };
             left = new BinaryExpression(line, op, left, Product(sql, aggregates));
         }
         return left;
@@ -217,7 +222,12 @@ internal static class ExpressionParser
         while (sql.Peek() is "*" or "/" or "%")
         {
             int line = sql.Line;
-            BinaryOperator op = sql.Next() switch { "*" => BinaryOperator.Multiply, "/" => BinaryOperator.Divide, _ => BinaryOperator.Modulo };
+            BinaryOperator op = sql.Next() switch
+            {
+                "*" => BinaryOperator.Multiply,
+                "/" => BinaryOperator.Divide,
+                _ => BinaryOperator.Modulo
+            };
             left = new BinaryExpression(line, op, left, Unary(sql, aggregates));
         }
         return left;
@@ -371,7 +381,7 @@ internal static class ExpressionParser
         int line = sql.Line;
         sql.Expect("CASE");
         SqlExpression? operand = sql.PeekIs("WHEN") ? null : Or(sql, aggregates);
-        var arms = new List<CaseArm>();
+        List<CaseArm> arms = new List<CaseArm>();
         while (sql.Accept("WHEN"))
         {
             SqlExpression when = Or(sql, aggregates);
@@ -459,7 +469,7 @@ internal static class ExpressionParser
             return new FunctionCall(line, name, [argument], distinct);
         }
 
-        var args = new List<SqlExpression>();
+        List<SqlExpression> args = new List<SqlExpression>();
         if (!sql.Accept(")"))
         {
             do

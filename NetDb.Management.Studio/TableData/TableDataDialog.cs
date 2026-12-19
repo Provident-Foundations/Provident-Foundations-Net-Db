@@ -1050,10 +1050,16 @@ internal sealed partial class TableDataDialog : Form
         public object?[]? Stored { get; set; } = stored;
 
         /// <summary>Gets or sets a value indicating whether the row has changes that are not saved.</summary>
-        public bool IsDirty { get; set; }
+        public bool IsDirty
+        {
+            get; set;
+        }
 
         /// <summary>Gets or sets why the table refused the row's changes.</summary>
-        public string? Error { get; set; }
+        public string? Error
+        {
+            get; set;
+        }
 
         /// <summary>Gets a value indicating whether the row has not been added to the table yet.</summary>
         public bool IsNew => Stored is null;

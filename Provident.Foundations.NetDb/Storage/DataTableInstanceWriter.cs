@@ -132,7 +132,7 @@ public sealed class DataTableInstanceWriter : IDisposable
     /// </exception>
     public void WriteAll(DataTableCollection tables, long sequence = 0)
     {
-        var position = new Dictionary<DataTable, int>(tables.Count);
+        Dictionary<DataTable, int> position = new Dictionary<DataTable, int>(tables.Count);
         for (int t = 0; t < tables.Count; t++)
         {
             if (!position.TryAdd(tables[t], t))
@@ -146,7 +146,7 @@ public sealed class DataTableInstanceWriter : IDisposable
             }
         }
 
-        var foreignKeys = new List<ForeignKeyConstraint>();
+        List<ForeignKeyConstraint> foreignKeys = new List<ForeignKeyConstraint>();
         foreach (DataTable table in tables)
         {
             foreach (Constraint constraint in table.Constraints)
@@ -255,7 +255,7 @@ public sealed class DataTableInstanceWriter : IDisposable
             }
         }
 
-        var properties = table.ExtendedProperties.Cast<DictionaryEntry>().Where(p => p is { Key: string, Value: string or string[] }).ToList();
+        List<DictionaryEntry> properties = table.ExtendedProperties.Cast<DictionaryEntry>().Where(p => p is { Key: string, Value: string or string[] }).ToList();
         writer.Write(properties.Count);
         foreach (DictionaryEntry property in properties)
         {
@@ -408,7 +408,7 @@ public sealed class DataTableInstanceWriter : IDisposable
         DataColumn[] childColumns = foreignKey.Columns;
         string sort = string.Join(",", foreignKey.RelatedColumns.Select(column =>
             "[" + column.ColumnName.Replace(@"\", @"\\").Replace("]", @"\]") + "]"));
-        using var parents = new DataView(foreignKey.RelatedTable, null, sort, DataViewRowState.CurrentRows);
+        using DataView parents = new DataView(foreignKey.RelatedTable, null, sort, DataViewRowState.CurrentRows);
         object[] key = new object[childColumns.Length];
         DataTable child = foreignKey.Table!;
         for (int r = 0; r < child.Rows.Count; r++)
@@ -462,23 +462,71 @@ public sealed class DataTableInstanceWriter : IDisposable
     {
         switch (code)
         {
-            case (int)TypeCode.Boolean: writer.Write(1); writer.Write((bool)value); break;
-            case (int)TypeCode.SByte: writer.Write(1); writer.Write((sbyte)value); break;
-            case (int)TypeCode.Byte: writer.Write(1); writer.Write((byte)value); break;
-            case (int)TypeCode.Int16: writer.Write(2); writer.Write((short)value); break;
-            case (int)TypeCode.UInt16: writer.Write(2); writer.Write((ushort)value); break;
+            case (int)TypeCode.Boolean:
+                writer.Write(1);
+                writer.Write((bool)value);
+                break;
+            case (int)TypeCode.SByte:
+                writer.Write(1);
+                writer.Write((sbyte)value);
+                break;
+            case (int)TypeCode.Byte:
+                writer.Write(1);
+                writer.Write((byte)value);
+                break;
+            case (int)TypeCode.Int16:
+                writer.Write(2);
+                writer.Write((short)value);
+                break;
+            case (int)TypeCode.UInt16:
+                writer.Write(2);
+                writer.Write((ushort)value);
+                break;
             // BinaryWriter.Write(char) would write UTF-8, whose length varies; store the code unit.
-            case (int)TypeCode.Char: writer.Write(2); writer.Write((ushort)(char)value); break;
-            case (int)TypeCode.Int32: writer.Write(4); writer.Write((int)value); break;
-            case (int)TypeCode.UInt32: writer.Write(4); writer.Write((uint)value); break;
-            case (int)TypeCode.Int64: writer.Write(8); writer.Write((long)value); break;
-            case (int)TypeCode.UInt64: writer.Write(8); writer.Write((ulong)value); break;
-            case (int)TypeCode.Single: writer.Write(4); writer.Write((float)value); break;
-            case (int)TypeCode.Double: writer.Write(8); writer.Write((double)value); break;
-            case (int)TypeCode.Decimal: writer.Write(16); writer.Write((decimal)value); break;
-            case (int)TypeCode.DateTime: writer.Write(8); writer.Write(((DateTime)value).ToBinary()); break;
-            case TimeTypeCode: writer.Write(4); writer.Write(((Time)value).TotalSeconds); break;
-            case DateOnlyTypeCode: writer.Write(4); writer.Write(((DateOnly)value).DayNumber); break;
+            case (int)TypeCode.Char:
+                writer.Write(2);
+                writer.Write((ushort)(char)value);
+                break;
+            case (int)TypeCode.Int32:
+                writer.Write(4);
+                writer.Write((int)value);
+                break;
+            case (int)TypeCode.UInt32:
+                writer.Write(4);
+                writer.Write((uint)value);
+                break;
+            case (int)TypeCode.Int64:
+                writer.Write(8);
+                writer.Write((long)value);
+                break;
+            case (int)TypeCode.UInt64:
+                writer.Write(8);
+                writer.Write((ulong)value);
+                break;
+            case (int)TypeCode.Single:
+                writer.Write(4);
+                writer.Write((float)value);
+                break;
+            case (int)TypeCode.Double:
+                writer.Write(8);
+                writer.Write((double)value);
+                break;
+            case (int)TypeCode.Decimal:
+                writer.Write(16);
+                writer.Write((decimal)value);
+                break;
+            case (int)TypeCode.DateTime:
+                writer.Write(8);
+                writer.Write(((DateTime)value).ToBinary());
+                break;
+            case TimeTypeCode:
+                writer.Write(4);
+                writer.Write(((Time)value).TotalSeconds);
+                break;
+            case DateOnlyTypeCode:
+                writer.Write(4);
+                writer.Write(((DateOnly)value).DayNumber);
+                break;
             case (int)TypeCode.String:
                 string text = (string)value;
                 int max = Encoding.UTF8.GetMaxByteCount(text.Length);

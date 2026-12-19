@@ -13,7 +13,7 @@ namespace NetDb.Management.Studio.Controls
         #endregion
 
         #region Constructor / Dispose Methods
-        
+
 
         public TextFindDialog()
         {
@@ -139,19 +139,30 @@ namespace NetDb.Management.Studio.Controls
         private void FindText(string searchText, bool matchCase, bool wordOnly, bool forward)
         {
             if (_textBoxReference is null || searchText.Length == 0)
+            {
                 return;
+            }
 
             RichTextBoxFinds options = RichTextBoxFinds.None;
             if (matchCase)
+            {
                 options |= RichTextBoxFinds.MatchCase;
+            }
+
             if (wordOnly)
+            {
                 options |= RichTextBoxFinds.WholeWord;
+            }
 
             int result = FindMatch(_textBoxReference, searchText, options, forward);
             if (result == -1)
+            {
                 ShowMessage("Find Text", "The search text could not be found.");
+            }
             else
+            {
                 _textBoxReference.ScrollToCaret();
+            }
         }
 
         private static int FindMatch(RichTextBox textBox, string searchText, RichTextBoxFinds options, bool forward)

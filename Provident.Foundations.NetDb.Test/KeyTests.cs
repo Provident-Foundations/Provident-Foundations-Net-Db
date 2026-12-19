@@ -15,7 +15,7 @@ public class KeyTests
     /// </returns>
     private static Database ParentAndChild()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("""
                    CREATE TABLE p (id INT PRIMARY KEY, code STRING);
                    CREATE TABLE c (id INT, pid INT);

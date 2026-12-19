@@ -69,9 +69,13 @@ internal sealed class DatabaseInstanceManager : DisposableObjectBase
         get
         {
             if (_database is not null)
+            {
                 return _database.FileName;
+            }
             else
+            {
                 return null;
+            }
         }
     }
 

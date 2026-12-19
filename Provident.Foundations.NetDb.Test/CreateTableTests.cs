@@ -10,7 +10,7 @@ public class CreateTableTests
     [Fact]
     public void Columns_GetTypesNullRulesDefaultsAndIdentity()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("""
                    CREATE TABLE dbo.t (
                        id    INT IDENTITY(10, 5) PRIMARY KEY,
@@ -48,13 +48,13 @@ public class CreateTableTests
     [Fact]
     public void TableLevelKeys_AreNamedAndComposite()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE p (a INT, b INT, CONSTRAINT pk PRIMARY KEY CLUSTERED (a, b), UNIQUE (b))");
 
         db.Read(() =>
         {
             DataTable p = db.Table("p");
-            var pk = (UniqueConstraint)p.Constraints["pk"]!;
+            UniqueConstraint pk = (UniqueConstraint)p.Constraints["pk"]!;
             Assert.True(pk.IsPrimaryKey);
             Assert.Equal(["a", "b"], pk.Columns.Select(c => c.ColumnName));
             Assert.False(((UniqueConstraint)p.Constraints["p_b_key"]!).IsPrimaryKey);
@@ -64,7 +64,7 @@ public class CreateTableTests
     [Fact]
     public void InlineReferences_MakeForeignKeysWithSqlDefaultRules()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("""
                    CREATE TABLE p (id INT PRIMARY KEY);
                    CREATE TABLE c (
@@ -76,10 +76,10 @@ public class CreateTableTests
         db.Read(() =>
         {
             DataTable c = db.Table("c");
-            var pid = (ForeignKeyConstraint)c.Constraints["c_pid_fkey"]!;
+            ForeignKeyConstraint pid = (ForeignKeyConstraint)c.Constraints["c_pid_fkey"]!;
             Assert.Equal(Rule.Cascade, pid.DeleteRule);
             Assert.Equal(Rule.None, pid.UpdateRule);
-            var qid = (ForeignKeyConstraint)c.Constraints["fk_q"]!;
+            ForeignKeyConstraint qid = (ForeignKeyConstraint)c.Constraints["fk_q"]!;
             Assert.Equal(Rule.None, qid.DeleteRule);
             Assert.Equal(Rule.SetNull, qid.UpdateRule);
         });
@@ -88,7 +88,7 @@ public class CreateTableTests
     [Fact]
     public void CommaBeforeAConstraint_ContinuesThePreviousColumn()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a SHORT, NOT NULL, b INT)");
 
         db.Read(() =>
@@ -102,7 +102,7 @@ public class CreateTableTests
     [Fact]
     public void StorageOptions_AreIgnored()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("""
                    CREATE TABLE a (x INT) TABLESPACE ts_data;
                    CREATE TABLE b (x INT) ON [PRIMARY] WITH (DATA_COMPRESSION = PAGE)
@@ -115,7 +115,7 @@ public class CreateTableTests
     [Fact]
     public void QuotedNamesAndComments_AreRead()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("""
                    CREATE TABLE [my schema].[my table] (
                        "select" INT, -- a reserved word, quoted
@@ -130,7 +130,7 @@ public class CreateTableTests
     [Fact]
     public void MissingComma_NamesTheColumnAndLine()
     {
-        using var db = new Database();
+        using Database db = new Database();
         var e = Assert.Throws<FormatException>(() => db.Execute("""
                                                                 CREATE TABLE t (
                                                                     a INT
@@ -145,7 +145,7 @@ public class CreateTableTests
     [Fact]
     public void ExistingTable_FailsIgnoringCase_UnlessIfNotExists()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT)");
 
         var e = Assert.Throws<InvalidOperationException>(() => db.Execute("\nCREATE TABLE T (b INT)"));
@@ -158,7 +158,7 @@ public class CreateTableTests
     [Fact]
     public void UnsupportedTypeAndFunctionDefault_AreSyntaxErrors()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Contains("Unsupported column type 'GEOGRAPHY'", Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE t (a GEOGRAPHY)")).Message);
         Assert.Contains("now() are not supported", Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE t (a DATETIME DEFAULT now())")).Message);
         Assert.Contains("abc is not a valid Int32", Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE t (a INT DEFAULT abc)")).Message);
@@ -167,7 +167,7 @@ public class CreateTableTests
     [Fact]
     public void SignedNumbers_InDefaultsAndIdentities_StillParse()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (id INT IDENTITY(10, -1), a INT DEFAULT -1, b DECIMAL(5, 2) DEFAULT (-1.5), c FLOAT DEFAULT 1e-3, d INT DEFAULT +2)");
         db.Execute("INSERT INTO t DEFAULT VALUES; INSERT INTO t DEFAULT VALUES");
         Assert.Equal([10, -1, -1.5m, 0.001f, 2], db.Query("SELECT * FROM t ORDER BY id DESC").Rows[0].ItemArray);

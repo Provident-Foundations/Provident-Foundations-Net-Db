@@ -48,7 +48,10 @@ internal sealed class FileDatabaseStore : IDatabaseStore
     }
 
     /// <inheritdoc/>
-    public string FileName { get; }
+    public string FileName
+    {
+        get;
+    }
 
     /// <inheritdoc/>
     public bool SyncToDisk

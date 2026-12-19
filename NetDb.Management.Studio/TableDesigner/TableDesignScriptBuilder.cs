@@ -294,7 +294,7 @@ public static class TableDesignScriptBuilder
 
     private static string ColumnSql(ColumnDesign column)
     {
-        var text = new StringBuilder(SqlText.Quote(column.Name)).Append(' ').Append(column.TypeText());
+        StringBuilder text = new StringBuilder(SqlText.Quote(column.Name)).Append(' ').Append(column.TypeText());
         if (column.Identity)
         {
             text.Append(System.Globalization.CultureInfo.InvariantCulture, $" IDENTITY({column.Seed}, {column.Step})");

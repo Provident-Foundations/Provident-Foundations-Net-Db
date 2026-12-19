@@ -221,7 +221,7 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
 
         string name = c.ColumnName, temporaryName = name + "\u0001retype";
         int ordinal = c.Ordinal;
-        var replacement = new DataColumn(temporaryName, type)
+        DataColumn replacement = new DataColumn(temporaryName, type)
         {
             AutoIncrement = c.AutoIncrement,
             AutoIncrementSeed = c.AutoIncrementSeed,
@@ -314,7 +314,7 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
             throw new InvalidOperationException($"Column '{nullable.ColumnName}' of table '{t.TableName}' holds nulls.");
         }
 
-        var constraint = new UniqueConstraint(t.NewKeyName(name, t.TableName + "_pkey"), key, isPrimaryKey: true);
+        UniqueConstraint constraint = new UniqueConstraint(t.NewKeyName(name, t.TableName + "_pkey"), key, isPrimaryKey: true);
         // A primary key makes its columns NOT NULL; undoing it must make them nullable again if they were.
         bool[] allowNull = key.Select(c => c.AllowDBNull).ToArray();
         tracker.Do(() => { }, () =>
@@ -338,7 +338,7 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
             throw new InvalidOperationException($"Columns ({key.Names()}) of table '{t.TableName}' already form key '{existing.ConstraintName}'.");
         }
 
-        var constraint = new UniqueConstraint(t.NewKeyName(name, $"{t.TableName}_{string.Join('_', key.Select(c => c.ColumnName))}_key"), key);
+        UniqueConstraint constraint = new UniqueConstraint(t.NewKeyName(name, $"{t.TableName}_{string.Join('_', key.Select(c => c.ColumnName))}_key"), key);
         AddConstraint(t, constraint);
         return constraint;
     }
@@ -374,7 +374,7 @@ internal sealed class SchemaEditor(Catalog catalog, ChangeTracker tracker) : IDa
 
         string fkName = child.NewKeyName(name, $"{child.TableName}_{string.Join('_', childKey.Select(c => c.ColumnName))}_fkey");
         // .NET's default delete and update rules are Cascade; SQL's default is NO ACTION, so both are always set.
-        var constraint = new ForeignKeyConstraint(fkName, parentKey, childKey)
+        ForeignKeyConstraint constraint = new ForeignKeyConstraint(fkName, parentKey, childKey)
         {
             DeleteRule = deleteRule,
             UpdateRule = updateRule,

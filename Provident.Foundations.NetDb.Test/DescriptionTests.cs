@@ -21,7 +21,7 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void CommentOn_SavesAndRemovesDescriptions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT, b INT)");
 
         db.Execute("COMMENT ON TABLE t IS 'It''s a table'; COMMENT ON COLUMN t.a IS 'First'");
@@ -40,7 +40,7 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void Description_OfMissingColumn_Fails()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT)");
 
         Assert.Throws<InvalidOperationException>(() => db.GetDescription("t", "b"));
@@ -50,7 +50,7 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void RenamingAColumn_MovesItsDescription_AndDroppingRemovesIt()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT, b INT); COMMENT ON COLUMN t.a IS 'A'; COMMENT ON COLUMN t.b IS 'B'");
 
         db.RenameColumn("t", "a", "z");
@@ -64,7 +64,7 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void FailedScript_UndoesDescriptions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT); COMMENT ON COLUMN t.a IS 'old'");
 
         Assert.Throws<InvalidOperationException>(() => db.Execute("COMMENT ON COLUMN t.a IS 'new'; DROP TABLE nope"));
@@ -75,13 +75,13 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void Descriptions_SurviveReopening_AndACrash()
     {
-        var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         db.Execute("CREATE TABLE t (a INT, b INT); COMMENT ON TABLE t IS 'Table'; COMMENT ON COLUMN t.a IS 'Column a'");
         db.Checkpoint();
         db.Execute("COMMENT ON COLUMN t.b IS 'Column b'");
         db.Abandon();
 
-        using var loaded = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database loaded = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal("Table", loaded.GetDescription("t"));
         Assert.Equal("Column a", loaded.GetDescription("t", "a"));
         Assert.Equal("Column b", loaded.GetDescription("t", "b"));
@@ -90,12 +90,12 @@ public sealed class DescriptionTests : IDisposable
     [Fact]
     public void Descriptions_SurviveACleanClose()
     {
-        using (var db = new Database(path) { CheckpointInterval = TimeSpan.Zero })
+        using (Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero })
         {
             db.Execute("CREATE TABLE t (a INT); COMMENT ON TABLE t IS 'Table'; COMMENT ON COLUMN t.a IS 'Column a'");
         }
 
-        using var loaded = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database loaded = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal("Table", loaded.GetDescription("t"));
         Assert.Equal("Column a", loaded.GetDescription("t", "a"));
     }

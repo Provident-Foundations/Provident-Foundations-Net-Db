@@ -15,22 +15,34 @@ internal sealed record UpdateStatement(int Line, string Table) : SqlStatement(Li
     /// <summary>
     /// The table's alias, or null.
     /// </summary>
-    public string? Alias { get; init; }
+    public string? Alias
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The assignments, in order.
     /// </summary>
-    public required IReadOnlyList<Assignment> Sets { get; init; }
+    public required IReadOnlyList<Assignment> Sets
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The OUTPUT or RETURNING list, or null.
     /// </summary>
-    public IReadOnlyList<SelectItem>? Output { get; init; }
+    public IReadOnlyList<SelectItem>? Output
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The condition rows must meet, or null for every row.
     /// </summary>
-    public SqlExpression? Where { get; init; }
+    public SqlExpression? Where
+    {
+        get; init;
+    }
 
     /// <inheritdoc/>
     public override T Accept<T>(IStatementVisitor<T> visitor) => visitor.Visit(this);

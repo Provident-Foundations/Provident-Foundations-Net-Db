@@ -16,7 +16,7 @@ public class WriteTests
     /// </returns>
     private static Database Table()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("CREATE TABLE t (a INT PRIMARY KEY, b STRING)");
         db.Write(() =>
         {
@@ -137,7 +137,7 @@ public class WriteTests
     [Fact]
     public void Failure_RejectsRowsThatBreakAKeyTheWriteAdded()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT)");
         db.Write(() =>
         {

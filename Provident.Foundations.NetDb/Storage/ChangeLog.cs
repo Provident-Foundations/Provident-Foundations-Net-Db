@@ -60,7 +60,10 @@ internal sealed class ChangeLog : IDisposable
     /// <summary>
     /// The sequence of the last record written or replayed.
     /// </summary>
-    public long Sequence { get; private set; }
+    public long Sequence
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// The log's length in bytes.
@@ -70,7 +73,10 @@ internal sealed class ChangeLog : IDisposable
     /// <summary>
     /// The number of incomplete trailing bytes removed during recovery.
     /// </summary>
-    public long DiscardedTailBytes { get; private set; }
+    public long DiscardedTailBytes
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// Gets or sets whether to request a disk flush for each record before the write is accepted.
@@ -122,7 +128,7 @@ internal sealed class ChangeLog : IDisposable
                     throw new InvalidDataException($"Change-log record {sequence} follows record {Sequence}; some are missing.");
                 }
 
-                using var reader = new DataTableInstanceReader(new MemoryStream(payload));
+                using DataTableInstanceReader reader = new DataTableInstanceReader(new MemoryStream(payload));
                 reader.ApplyChanges(set);
                 Sequence = sequence;
             }
@@ -146,8 +152,8 @@ internal sealed class ChangeLog : IDisposable
     /// </exception>
     public void Append(IReadOnlyCollection<DataRow> rows)
     {
-        var buffer = new MemoryStream();
-        using (var writer = new DataTableInstanceWriter(buffer, leaveOpen: true))
+        MemoryStream buffer = new MemoryStream();
+        using (DataTableInstanceWriter writer = new DataTableInstanceWriter(buffer, leaveOpen: true))
         {
             writer.WriteChanges(Sequence + 1, rows);
         }

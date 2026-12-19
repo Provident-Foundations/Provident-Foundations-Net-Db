@@ -26,7 +26,11 @@ public class GlassPanel : Panel
         get => _gradientStart;
         set
         {
-            if (_gradientStart == value) return;
+            if (_gradientStart == value)
+            {
+                return;
+            }
+
             _gradientStart = value;
             Invalidate();
         }
@@ -40,7 +44,11 @@ public class GlassPanel : Panel
         get => _gradientEnd;
         set
         {
-            if (_gradientEnd == value) return;
+            if (_gradientEnd == value)
+            {
+                return;
+            }
+
             _gradientEnd = value;
             Invalidate();
         }
@@ -54,7 +62,11 @@ public class GlassPanel : Panel
         get => _glassHighlightColor;
         set
         {
-            if (_glassHighlightColor == value) return;
+            if (_glassHighlightColor == value)
+            {
+                return;
+            }
+
             _glassHighlightColor = value;
             Invalidate();
         }
@@ -69,7 +81,11 @@ public class GlassPanel : Panel
         set
         {
             int strength = Math.Clamp(value, 0, 255);
-            if (_glassHighlightStrength == strength) return;
+            if (_glassHighlightStrength == strength)
+            {
+                return;
+            }
+
             _glassHighlightStrength = strength;
             Invalidate();
         }
@@ -80,7 +96,9 @@ public class GlassPanel : Panel
     {
         Rectangle bounds = ClientRectangle;
         if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
             return;
+        }
 
         if (_gradientStart.A < 255 || _gradientEnd.A < 255)
         {
@@ -101,7 +119,9 @@ public class GlassPanel : Panel
 
         int strength = _glassHighlightStrength;
         if (strength == 0)
+        {
             return;
+        }
 
         int glossHeight = Math.Max(1, (int)(bounds.Height * 0.52));
         var glossBounds = new Rectangle(bounds.X, bounds.Y, bounds.Width, glossHeight);
@@ -135,7 +155,10 @@ public class GlassPanel : Panel
             using var sideRim = new Pen(Color.FromArgb(strength / 3, _glassHighlightColor));
             e.Graphics.DrawLine(sideRim, bounds.Left, bounds.Top + 1, bounds.Left, bottom);
             if (bounds.Width > 1)
+            {
                 e.Graphics.DrawLine(sideRim, right, bounds.Top + 1, right, bottom);
+            }
+
             using var bottomRim = new Pen(Color.FromArgb(strength * 2 / 3, _glassHighlightColor));
             e.Graphics.DrawLine(bottomRim, bounds.Left, bottom, right, bottom);
         }

@@ -19,7 +19,7 @@ internal static class SnapshotFile
     /// </exception>
     public static (DataSet Set, long Sequence) Read(string path)
     {
-        using var reader = new DataTableInstanceReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16));
+        using DataTableInstanceReader reader = new DataTableInstanceReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16));
         List<DataTable> tables;
         try
         {
@@ -47,9 +47,9 @@ internal static class SnapshotFile
         string temp = path + ".tmp";
         try
         {
-            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+            using (FileStream stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
             {
-                using (var writer = new DataTableInstanceWriter(stream, leaveOpen: true))
+                using (DataTableInstanceWriter writer = new DataTableInstanceWriter(stream, leaveOpen: true))
                 {
                     writer.WriteAll(tables, sequence);
                 }

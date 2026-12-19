@@ -18,10 +18,16 @@ internal sealed class ScriptContext(IReadOnlyDictionary<string, object?> paramet
     /// The row's values before the UPDATE or DELETE now running changes it, which DELETED.column
     /// reads; null at other times.
     /// </summary>
-    public object?[]? Before { get; set; }
+    public object?[]? Before
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The identity of the row most recently inserted by this script, or null; SCOPE_IDENTITY() reads it.
     /// </summary>
-    public object? LastIdentity { get; set; }
+    public object? LastIdentity
+    {
+        get; set;
+    }
 }

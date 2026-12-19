@@ -16,7 +16,7 @@ public class JoinTests
     /// </returns>
     private static Database Shop()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("""
                    CREATE TABLE people (id INT PRIMARY KEY, name VARCHAR(20) NOT NULL);
                    INSERT INTO people (id, name) VALUES (1, 'Ann'), (2, 'Bob'), (3, 'Cy');

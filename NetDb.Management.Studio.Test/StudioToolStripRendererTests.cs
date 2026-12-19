@@ -16,7 +16,7 @@ public sealed class StudioToolStripRendererTests
     [Fact]
     public void Gradient_UsesSystemPaletteAndPreservesTextContrast()
     {
-        using var bitmap = new Bitmap(24, 40);
+        using Bitmap bitmap = new Bitmap(24, 40);
         using Graphics graphics = Graphics.FromImage(bitmap);
         StudioToolStripRenderer.PaintGradient(graphics, new Rectangle(0, 0, 24, 40),
             Color.FromArgb(240, 240, 240), Color.White, Color.FromArgb(0, 90, 180), Color.Black);
@@ -30,7 +30,7 @@ public sealed class StudioToolStripRendererTests
     [Fact]
     public void Gradient_FallsBackWhenTintWouldReduceTextContrast()
     {
-        using var bitmap = new Bitmap(4, 8);
+        using Bitmap bitmap = new Bitmap(4, 8);
         using Graphics graphics = Graphics.FromImage(bitmap);
         Color control = Color.White;
         StudioToolStripRenderer.PaintGradient(graphics, new Rectangle(0, 0, 4, 8),
@@ -45,18 +45,18 @@ public sealed class StudioToolStripRendererTests
     {
         RunOnUiThread(() =>
         {
-            using var main = new MainDialog();
-            using var db = new Database();
+            using MainDialog main = new MainDialog();
+            using Database db = new Database();
             db.Execute("CREATE TABLE T (Id INT PRIMARY KEY)");
-            using var query = new QueryDocumentDialog();
-            using var data = new TableDataDialog(db, "T", false, 200);
-            using var designer = new TableDesignerDialog(db, TableDesignLoader.Load(db, "T"), () => { });
+            using QueryDocumentDialog query = new QueryDocumentDialog();
+            using TableDataDialog data = new TableDataDialog(db, "T", false, 200);
+            using TableDesignerDialog designer = new TableDesignerDialog(db, TableDesignLoader.Load(db, "T"), () => { });
             Assert.Same(StudioToolStripRenderer.Instance, Field<ToolStrip>(main, "MainMenu").Renderer);
             Assert.Same(StudioToolStripRenderer.Instance, Field<ToolStrip>(main, "MainToolbar").Renderer);
             Assert.Same(StudioToolStripRenderer.Instance, Field<ToolStrip>(query, "QueryEditorMenu").Renderer);
             Assert.Same(StudioToolStripRenderer.Instance, Field<ToolStrip>(data, "_toolbar").Renderer);
             Assert.Same(StudioToolStripRenderer.Instance, Field<ToolStrip>(designer, "_toolbar").Renderer);
-            using var bitmap = new Bitmap(200, 30);
+            using Bitmap bitmap = new Bitmap(200, 30);
             using Graphics graphics = Graphics.FromImage(bitmap);
             var strip = Field<ToolStrip>(main, "MainToolbar");
             strip.Size = new Size(200, 30);
@@ -87,14 +87,20 @@ public sealed class StudioToolStripRendererTests
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
-            try { action(); }
+            try
+            {
+                action();
+            }
             catch (Exception ex) { error = ex; }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
-        if (error is not null) ExceptionDispatchInfo.Capture(error).Throw();
+        if (error is not null)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 }

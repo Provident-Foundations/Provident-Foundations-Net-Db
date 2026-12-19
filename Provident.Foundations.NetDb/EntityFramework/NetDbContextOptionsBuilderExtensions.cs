@@ -29,10 +29,10 @@ public static class NetDbContextOptionsBuilderExtensions
         ArgumentNullException.ThrowIfNull(optionsBuilder);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-        var parsed = new NetDbConnectionStringBuilder(connectionString);
+        NetDbConnectionStringBuilder parsed = new NetDbConnectionStringBuilder(connectionString);
         ArgumentException.ThrowIfNullOrWhiteSpace(parsed.DataSource, nameof(connectionString));
 
-        var extension = optionsBuilder.Options.FindExtension<NetDbOptionsExtension>() 
+        var extension = optionsBuilder.Options.FindExtension<NetDbOptionsExtension>()
             ?? new NetDbOptionsExtension();
 
         ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(
@@ -60,7 +60,7 @@ public static class NetDbContextOptionsBuilderExtensions
         ArgumentNullException.ThrowIfNull(optionsBuilder);
         ArgumentNullException.ThrowIfNull(connection);
 
-        var extension = optionsBuilder.Options.FindExtension<NetDbOptionsExtension>() 
+        var extension = optionsBuilder.Options.FindExtension<NetDbOptionsExtension>()
             ?? new NetDbOptionsExtension();
 
         ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(

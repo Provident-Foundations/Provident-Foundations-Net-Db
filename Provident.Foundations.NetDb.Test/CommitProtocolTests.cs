@@ -17,7 +17,7 @@ public sealed class CommitProtocolTests : IDisposable
     [Fact]
     public void AcceptFailure_ReportsCommittedAndReopeningRecoversWrite()
     {
-        var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         db.Execute("CREATE TABLE t (id INT)");
         db.Read(() => db.Table("t").RowChanging += FailOnAccept);
 
@@ -28,7 +28,7 @@ public sealed class CommitProtocolTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES (2)"));
         db.Dispose();
 
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(1, reopened.Scalar("SELECT COUNT(*) FROM t"));
         Assert.Equal(1, reopened.Scalar("SELECT id FROM t"));
     }
@@ -36,11 +36,11 @@ public sealed class CommitProtocolTests : IDisposable
     [Fact]
     public void FailedSnapshotReplacement_RollsBackSchemaAndKeepsPreviousSnapshot()
     {
-        var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         try
         {
             db.Execute("CREATE TABLE t (id INT); INSERT INTO t VALUES (1)");
-            using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using FileStream locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             Assert.Throws<UnauthorizedAccessException>(() => db.Execute("ALTER TABLE t ADD value INT"));
             db.Read(() => Assert.False(db.Table("t").Columns.Contains("value")));
         }
@@ -49,7 +49,7 @@ public sealed class CommitProtocolTests : IDisposable
             db.Abandon();
         }
 
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(1, reopened.Scalar("SELECT id FROM t"));
         reopened.Read(() => Assert.False(reopened.Table("t").Columns.Contains("value")));
     }
@@ -57,12 +57,12 @@ public sealed class CommitProtocolTests : IDisposable
     [Fact]
     public void FailedAutomaticCheckpoint_IsVisibleAndWriteRemainsCommitted()
     {
-        var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         try
         {
             db.Execute("CREATE TABLE t (id INT)");
             db.CheckpointLogSize = 0;
-            using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (FileStream locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 db.Execute("INSERT INTO t VALUES (1)");
                 Assert.IsType<UnauthorizedAccessException>(db.LastCheckpointException);
@@ -76,32 +76,32 @@ public sealed class CommitProtocolTests : IDisposable
             db.Abandon();
         }
 
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(2, reopened.Scalar("SELECT COUNT(*) FROM t"));
     }
 
     [Fact]
     public void FailedFinalCheckpoint_ThrowsAndStillReleasesTheLog()
     {
-        var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         db.Execute("CREATE TABLE t (id INT)");
         db.Execute("INSERT INTO t VALUES (1)");
 
-        using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileStream locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             Assert.Throws<UnauthorizedAccessException>(() => db.Dispose());
             Assert.IsType<UnauthorizedAccessException>(db.LastCheckpointException);
         }
 
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(1, reopened.Scalar("SELECT id FROM t"));
     }
 
     [Fact]
     public void FailedLogReset_ReportsAutomaticCheckpointAndRequiresReopen()
     {
-        var stream = new FaultingFileStream(path + ".log");
-        var db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
+        FaultingFileStream stream = new FaultingFileStream(path + ".log");
+        Database db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
         db.Execute("CREATE TABLE t (id INT)");
         db.CheckpointLogSize = 0;
         stream.FailNextSetLengthAfterTruncation = true;
@@ -111,7 +111,7 @@ public sealed class CommitProtocolTests : IDisposable
         Assert.IsType<StorageStateException>(db.LastCheckpointException);
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES (2)"));
         db.Dispose();
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(1, reopened.Scalar("SELECT COUNT(*) FROM t"));
         Assert.Equal(1, reopened.Scalar("SELECT id FROM t"));
     }
@@ -119,8 +119,8 @@ public sealed class CommitProtocolTests : IDisposable
     [Fact]
     public void FailedAppendWithSuccessfulCleanup_RollsBackAndAllowsAnotherWrite()
     {
-        var stream = new FaultingFileStream(path + ".log");
-        var db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
+        FaultingFileStream stream = new FaultingFileStream(path + ".log");
+        Database db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
         db.Execute("CREATE TABLE t (id INT)");
         stream.FailPayloadWrite = true;
 
@@ -129,7 +129,7 @@ public sealed class CommitProtocolTests : IDisposable
         db.Execute("INSERT INTO t VALUES (2)");
         db.Abandon();
 
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(2, reopened.Scalar("SELECT id FROM t"));
         Assert.Equal(1, reopened.Scalar("SELECT COUNT(*) FROM t"));
     }
@@ -137,8 +137,8 @@ public sealed class CommitProtocolTests : IDisposable
     [Fact]
     public void FailedAppendCleanup_ReportsUnknownAndDoesNotOverwritePossibleCommit()
     {
-        var stream = new FaultingFileStream(path + ".log");
-        var db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
+        FaultingFileStream stream = new FaultingFileStream(path + ".log");
+        Database db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
         db.Execute("CREATE TABLE t (id INT)");
         stream.FailPayloadWrite = true;
         stream.FailSetLength = true;
@@ -148,7 +148,7 @@ public sealed class CommitProtocolTests : IDisposable
         Assert.Equal(DatabaseCommitOutcome.Unknown, error.Outcome);
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES (2)"));
         db.Dispose();
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(1, reopened.Scalar("SELECT COUNT(*) FROM t"));
         Assert.Equal(1, reopened.Scalar("SELECT id FROM t"));
     }
@@ -156,8 +156,8 @@ public sealed class CommitProtocolTests : IDisposable
     [Fact]
     public void FailedAppendCleanupAndRollback_StillReportsUnknownOutcome()
     {
-        var stream = new FaultingFileStream(path + ".log");
-        var db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
+        FaultingFileStream stream = new FaultingFileStream(path + ".log");
+        Database db = new Database(new FileDatabaseStore(path, new ChangeLog(stream)));
         db.Execute("CREATE TABLE t (id INT)");
         db.Read(() => db.Table("t").RowChanging += FailOnRollback);
         stream.FailPayloadWrite = true;
@@ -169,7 +169,7 @@ public sealed class CommitProtocolTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => db.Scalar("SELECT COUNT(*) FROM t"));
         db.Dispose();
 
-        using var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+        using Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero };
         Assert.Equal(1, reopened.Scalar("SELECT id FROM t"));
     }
 
@@ -193,9 +193,18 @@ public sealed class CommitProtocolTests : IDisposable
         : FileStream(fileName, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)
     {
         private int writes;
-        public bool FailPayloadWrite { get; set; }
-        public bool FailSetLength { get; set; }
-        public bool FailNextSetLengthAfterTruncation { get; set; }
+        public bool FailPayloadWrite
+        {
+            get; set;
+        }
+        public bool FailSetLength
+        {
+            get; set;
+        }
+        public bool FailNextSetLengthAfterTruncation
+        {
+            get; set;
+        }
 
         public override void Write(ReadOnlySpan<byte> buffer)
         {

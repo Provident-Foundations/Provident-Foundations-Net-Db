@@ -30,7 +30,7 @@ internal static class ParameterValues
                 .Where(property => property.GetIndexParameters().Length == 0)
                 .Select(property => (property.Name, property.GetValue(parameters))),
         };
-        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, object?> values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach ((string name, object? value) in pairs)
         {
             values[name.TrimStart('@', ':', '$')] = value switch

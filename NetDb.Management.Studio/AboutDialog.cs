@@ -78,7 +78,7 @@ public partial class AboutDialog : ProvidentDialogBase
         var ctlFramework = Assembly.GetAssembly(typeof(ProvidentControlBase));
         var netDb = Assembly.GetAssembly(typeof(Database));
         var framework = Assembly.GetAssembly(typeof(object));
-        
+
         about.Components.Add(new ComponentInfo { Name = current.GetName().Name, Version = current.GetName().Version.ToString() });
         about.Components.Add(new ComponentInfo { Name = netDb.GetName().Name, Version = netDb.GetName().Version.ToString() });
         about.Components.Add(new ComponentInfo { Name = pfFramework.GetName().Name, Version = pfFramework.GetName().Version.ToString() });
@@ -172,7 +172,9 @@ public partial class AboutDialog : ProvidentDialogBase
     private void HandleMouseDownOnHeader(object? sender, MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left)
+        {
             return;
+        }
 
         ReleaseCapture();
 
@@ -206,7 +208,9 @@ public partial class AboutDialog : ProvidentDialogBase
         foreach (DataGridViewRow row in ComponentsGrid.Rows)
         {
             if (row.IsNewRow)
+            {
                 continue;
+            }
 
             var name = row.Cells[0].Value?.ToString();
             var version = row.Cells[1].Value?.ToString();

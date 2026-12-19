@@ -67,7 +67,7 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     /// </exception>
     public List<CompiledColumn> Compile(IEnumerable<SelectItem> items)
     {
-        var compiled = new List<CompiledColumn>();
+        List<CompiledColumn> compiled = new List<CompiledColumn>();
         foreach (SelectItem item in items)
         {
             if (item.Value is ColumnReference { IsStar: true } star)
@@ -257,7 +257,7 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     private Evaluator Reference(DataColumn column, bool before)
     {
         if (!before)
-        {                                     
+        {
             return g => g.Length == 0 ? null : SqlValues.Value(g[0][column]);
         }
 

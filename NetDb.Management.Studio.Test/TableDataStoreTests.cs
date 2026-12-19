@@ -7,7 +7,7 @@ public sealed class TableDataStoreTests
 {
     private static Database Sample()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("CREATE TABLE People (Id INT IDENTITY(1,1) PRIMARY KEY, Name VARCHAR(40) NOT NULL, Age INT NULL, Country VARCHAR(20) NOT NULL DEFAULT 'Canada', Active BIT NOT NULL DEFAULT 1)");
         db.Execute("INSERT INTO People (Name, Age) VALUES ('Ada', 36), ('Grace', NULL), ('Linus', 54)");
         return db;
@@ -17,7 +17,7 @@ public sealed class TableDataStoreTests
     public void Columns_DescribeTheTable()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "people");
+        TableDataStore store = new TableDataStore(db, "people");
 
         Assert.Equal("People", store.TableName);
         Assert.True(store.HasKey);
@@ -36,7 +36,7 @@ public sealed class TableDataStoreTests
     public void Load_ReturnsRowsInKeyOrder_WithNullsAsNull()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
 
         TableDataPage page = store.Load(0);
 
@@ -52,7 +52,7 @@ public sealed class TableDataStoreTests
     public void Load_WithALimit_ReportsThatTheTableHasMore()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
 
         TableDataPage page = store.Load(2);
 
@@ -66,7 +66,7 @@ public sealed class TableDataStoreTests
     public void Insert_FillsIdentityAndDefaults()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
 
         object?[] stored = store.Insert([null, "Alan", 41, null, null]);
 
@@ -82,7 +82,7 @@ public sealed class TableDataStoreTests
     public void Insert_AnExplicitNull_IsStoredAsNull()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
 
         object?[] stored = store.Insert([null, "Alan", null, "Peru", false]);
 
@@ -96,7 +96,7 @@ public sealed class TableDataStoreTests
     {
         using Database db = Sample();
         db.Execute("CREATE TABLE Flags (Id INT PRIMARY KEY, Label VARCHAR(10) NULL, Done BIT NOT NULL)");
-        var store = new TableDataStore(db, "Flags");
+        TableDataStore store = new TableDataStore(db, "Flags");
 
         object?[] stored = store.Insert([1, "x", null]);
 
@@ -107,7 +107,7 @@ public sealed class TableDataStoreTests
     public void Insert_ThatBreaksARule_ThrowsAndAddsNothing()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
 
         Assert.ThrowsAny<Exception>(() => store.Insert([null, null, 1, null, null]));
 
@@ -118,7 +118,7 @@ public sealed class TableDataStoreTests
     public void Update_ChangesOnlyTheEditedColumns()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         object?[] ada = store.Load(0).Rows[0];
 
         object?[] stored = store.Update(ada, [ada[0], "Ada Lovelace", ada[2], ada[3], ada[4]]);
@@ -132,7 +132,7 @@ public sealed class TableDataStoreTests
     public void Update_CanSetAValueToNull_AndBack()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         object?[] ada = store.Load(0).Rows[0];
 
         object?[] cleared = store.Update(ada, [ada[0], ada[1], null, ada[3], ada[4]]);
@@ -146,7 +146,7 @@ public sealed class TableDataStoreTests
     public void Update_WithNothingChanged_DoesNotTouchTheTable()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         object?[] ada = store.Load(0).Rows[0];
 
         object?[] stored = store.Update(ada, (object?[])ada.Clone());
@@ -158,7 +158,7 @@ public sealed class TableDataStoreTests
     public void Update_OfARowThatWasDeleted_Throws()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         object?[] ada = store.Load(0).Rows[0];
         db.Execute("DELETE FROM People WHERE Id = 1");
 
@@ -171,7 +171,7 @@ public sealed class TableDataStoreTests
     public void Update_ThatBreaksARule_ThrowsAndKeepsTheRow()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         object?[] ada = store.Load(0).Rows[0];
 
         Assert.ThrowsAny<Exception>(() => store.Update(ada, [ada[0], null, ada[2], ada[3], ada[4]]));
@@ -183,7 +183,7 @@ public sealed class TableDataStoreTests
     public void Delete_RemovesTheRows_InOneStep()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         IReadOnlyList<object?[]> rows = store.Load(0).Rows;
 
         int deleted = store.Delete([rows[0], rows[2]]);
@@ -196,7 +196,7 @@ public sealed class TableDataStoreTests
     public void Delete_OfNothing_DoesNothing()
     {
         using Database db = Sample();
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
 
         Assert.Equal(0, store.Delete([]));
     }
@@ -207,7 +207,7 @@ public sealed class TableDataStoreTests
         using Database db = Sample();
         db.Execute("CREATE TABLE Orders (Id INT PRIMARY KEY, PersonId INT NOT NULL REFERENCES People (Id))");
         db.Execute("INSERT INTO Orders VALUES (1, 1)");
-        var store = new TableDataStore(db, "People");
+        TableDataStore store = new TableDataStore(db, "People");
         IReadOnlyList<object?[]> rows = store.Load(0).Rows;
 
         Assert.ThrowsAny<Exception>(() => store.Delete([rows[1], rows[0]]));
@@ -218,10 +218,10 @@ public sealed class TableDataStoreTests
     [Fact]
     public void TableWithoutAKey_CanEditARowThatIsUnique()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE Notes (Title VARCHAR(20), Body VARCHAR(50) NULL)");
         db.Execute("INSERT INTO Notes VALUES ('a', NULL), ('b', 'text')");
-        var store = new TableDataStore(db, "Notes");
+        TableDataStore store = new TableDataStore(db, "Notes");
         IReadOnlyList<object?[]> rows = store.Load(0).Rows;
 
         Assert.False(store.HasKey);
@@ -235,10 +235,10 @@ public sealed class TableDataStoreTests
     [Fact]
     public void TableWithoutAKey_RefusesToChangeOneOfTwoIdenticalRows()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE Notes (Title VARCHAR(20), Body VARCHAR(50) NULL)");
         db.Execute("INSERT INTO Notes VALUES ('same', NULL), ('same', NULL)");
-        var store = new TableDataStore(db, "Notes");
+        TableDataStore store = new TableDataStore(db, "Notes");
         object?[] first = store.Load(0).Rows[0];
 
         var update = Assert.Throws<InvalidOperationException>(() => store.Update(first, ["changed", null]));
@@ -252,11 +252,11 @@ public sealed class TableDataStoreTests
     [Fact]
     public void ManyTypes_RoundTripThroughInsertAndUpdate()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE Kinds (Id INT PRIMARY KEY, Price DECIMAL, Ratio DOUBLE PRECISION, Born DATE, At DATETIME, Local TIME, Ref UNIQUEIDENTIFIER, Flag BIT)");
-        var store = new TableDataStore(db, "Kinds");
-        var guid = Guid.NewGuid();
-        var stamp = new DateTime(2026, 5, 17, 13, 45, 12, DateTimeKind.Unspecified);
+        TableDataStore store = new TableDataStore(db, "Kinds");
+        Guid guid = Guid.NewGuid();
+        DateTime stamp = new DateTime(2026, 5, 17, 13, 45, 12, DateTimeKind.Unspecified);
 
         object?[] stored = store.Insert([1, 12.50m, 0.25, new DateOnly(2001, 2, 3), stamp, new Provident.Foundations.Common.Time(7, 30, 0), guid, true]);
         object?[] changed = store.Update(stored, [1, 99.99m, 0.5, new DateOnly(2002, 3, 4), stamp.AddHours(1), stored[5], guid, false]);

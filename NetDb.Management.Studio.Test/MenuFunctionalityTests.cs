@@ -15,9 +15,12 @@ public sealed class MenuFunctionalityTests
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
-            try { action(); }
+            try
+            {
+                action();
+            }
             catch (Exception ex) { error = ex; }
         });
         thread.SetApartmentState(ApartmentState.STA);
@@ -40,8 +43,8 @@ public sealed class MenuFunctionalityTests
     {
         RunOnUiThread(() =>
         {
-            using var editor = new RichTextBox { Text = "cat Cat cats cat" };
-            using var dialog = new TextReplaceDialog(editor);
+            using RichTextBox editor = new RichTextBox { Text = "cat Cat cats cat" };
+            using TextReplaceDialog dialog = new TextReplaceDialog(editor);
             Field<TextBox>(dialog, "_findText").Text = "cat";
             Field<TextBox>(dialog, "_replaceText").Text = "catcat";
             Field<CheckBox>(dialog, "_matchCase").Checked = true;
@@ -59,8 +62,8 @@ public sealed class MenuFunctionalityTests
     {
         RunOnUiThread(() =>
         {
-            using var editor = new RichTextBox { Text = "one two ONE" };
-            using var dialog = new TextReplaceDialog(editor);
+            using RichTextBox editor = new RichTextBox { Text = "one two ONE" };
+            using TextReplaceDialog dialog = new TextReplaceDialog(editor);
             Field<TextBox>(dialog, "_findText").Text = "one";
             Field<TextBox>(dialog, "_replaceText").Text = "x";
             editor.Select(editor.TextLength, 0);
@@ -81,8 +84,8 @@ public sealed class MenuFunctionalityTests
     {
         RunOnUiThread(() =>
         {
-            using var editor = new RichTextBox { Text = "cats cat" };
-            using var dialog = new TextReplaceDialog(editor);
+            using RichTextBox editor = new RichTextBox { Text = "cats cat" };
+            using TextReplaceDialog dialog = new TextReplaceDialog(editor);
             Field<TextBox>(dialog, "_findText").Text = "cat";
             Field<TextBox>(dialog, "_replaceText").Text = "dog";
             Field<CheckBox>(dialog, "_wholeWord").Checked = true;
@@ -97,8 +100,8 @@ public sealed class MenuFunctionalityTests
     {
         RunOnUiThread(() =>
         {
-            using var editor = new RichTextBox { Text = "aaaa" };
-            using var dialog = new TextReplaceDialog(editor);
+            using RichTextBox editor = new RichTextBox { Text = "aaaa" };
+            using TextReplaceDialog dialog = new TextReplaceDialog(editor);
             Field<TextBox>(dialog, "_findText").Text = "aa";
             Call(dialog, "ReplaceAll");
             Assert.Empty(editor.Text);
@@ -117,7 +120,7 @@ public sealed class MenuFunctionalityTests
             try
             {
                 QueryDocumentDialog.SaveTemplate(path, "CREATE TABLE [T] ([Id] INT);");
-                using var query = new QueryDocumentDialog(1, "before REPLACE after", null);
+                using QueryDocumentDialog query = new QueryDocumentDialog(1, "before REPLACE after", null);
                 query.Show();
                 Application.DoEvents();
                 SqlSyntaxEditor editor = Field<SqlSyntaxEditor>(query, "QueryEditor");
@@ -142,7 +145,7 @@ public sealed class MenuFunctionalityTests
     {
         RunOnUiThread(() =>
         {
-            using var main = new MainDialog { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+            using MainDialog main = new MainDialog { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
             var manager = Field<DatabaseInstanceManager>(main, "_dbManager");
             typeof(DatabaseInstanceManager).GetField("_database", Private)!.SetValue(manager, new Database());
             main.Show();
@@ -150,7 +153,7 @@ public sealed class MenuFunctionalityTests
             queries.NewQuery();
             Application.DoEvents();
             QueryDocumentDialog query = Assert.IsType<QueryDocumentDialog>(queries.ActiveQuery);
-            var table = new DataTable();
+            DataTable table = new DataTable();
             table.Columns.Add("Value", typeof(int));
             table.Rows.Add(1);
             query.ShowResult(new QueryResult([table], -1));
@@ -169,9 +172,9 @@ public sealed class MenuFunctionalityTests
     {
         RunOnUiThread(() =>
         {
-            using var main = new MainDialog { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+            using MainDialog main = new MainDialog { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
             var manager = Field<DatabaseInstanceManager>(main, "_dbManager");
-            var db = new Database();
+            Database db = new Database();
             db.Execute("CREATE TABLE People (Id INT PRIMARY KEY, Name VARCHAR(40)); CREATE INDEX ix_people_name ON People (Name); COMMENT ON TABLE People IS 'people';");
             typeof(DatabaseInstanceManager).GetField("_database", Private)!.SetValue(manager, db);
             main.Show();
@@ -188,7 +191,7 @@ public sealed class MenuFunctionalityTests
             Assert.Contains("CREATE TABLE [People]", inserted);
             Assert.Contains("CREATE INDEX [ix_people_name]", inserted);
             Assert.Contains("COMMENT ON TABLE", inserted);
-            using var copy = new Database();
+            using Database copy = new Database();
             copy.Execute(inserted);
             Assert.Equal("people", copy.GetDescription("People"));
 
@@ -208,7 +211,10 @@ public sealed class MenuFunctionalityTests
                 return node;
             }
             TreeNode? found = FindTableNode(node.Nodes, name);
-            if (found is not null) return found;
+            if (found is not null)
+            {
+                return found;
+            }
         }
         return null;
     }

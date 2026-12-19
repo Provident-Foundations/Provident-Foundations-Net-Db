@@ -33,7 +33,7 @@ public class SyntaxTests
     [Fact]
     public void Aggregates_AreFoundAnywhereInTheTree()
     {
-        var select = (SelectStatement)ScriptParser.Parse("SELECT 1 + CASE WHEN SUM(a) > 0 THEN 1 END FROM t")[0];
+        SelectStatement select = (SelectStatement)ScriptParser.Parse("SELECT 1 + CASE WHEN SUM(a) > 0 THEN 1 END FROM t")[0];
 
         Assert.True(select.Items[0].Value.HasAggregate);
         Assert.True(select.IsGrouped);
@@ -42,7 +42,7 @@ public class SyntaxTests
     [Fact]
     public void CreateTable_HoldsColumnsAndKeysInOrder()
     {
-        var create = (CreateTableStatement)ScriptParser.Parse("""
+        CreateTableStatement create = (CreateTableStatement)ScriptParser.Parse("""
             CREATE TABLE IF NOT EXISTS t (
                 id INT IDENTITY(10, 5) PRIMARY KEY,
                 name VARCHAR(20) NOT NULL DEFAULT ('x'::text),
@@ -57,14 +57,14 @@ public class SyntaxTests
             create.Columns[0]);
         Assert.Equal((20, false, "'x'"), (create.Columns[1].Type.MaxLength, create.Columns[1].AllowNull, create.Columns[1].Default));
         Assert.Equal([typeof(PrimaryKeyDefinition), typeof(ForeignKeyDefinition), typeof(UniqueKeyDefinition)], create.Keys.Select(k => k.GetType()));
-        var fk = (ForeignKeyDefinition)create.Keys[1];
+        ForeignKeyDefinition fk = (ForeignKeyDefinition)create.Keys[1];
         Assert.Equal(("fk", "t", Rule.Cascade), (fk.Name, fk.Parent, fk.OnDelete));
     }
 
     [Fact]
     public void AlterTable_ReadsEachActionIntoItsOwnNode()
     {
-        var alter = (AlterTableStatement)ScriptParser.Parse(
+        AlterTableStatement alter = (AlterTableStatement)ScriptParser.Parse(
             "ALTER TABLE t ADD a INT, b INT, ALTER COLUMN a SET NOT NULL, ALTER COLUMN b DROP DEFAULT, RENAME TO u")[0];
 
         Assert.Equal([typeof(AddColumnAction), typeof(AddColumnAction), typeof(SetNullabilityAction), typeof(SetDefaultAction), typeof(RenameTableAction)],
@@ -91,7 +91,7 @@ public class SyntaxTests
     [Fact]
     public void ASyntaxErrorAnywhere_StopsTheScriptBeforeItRuns()
     {
-        using var db = new Database();
+        using Database db = new Database();
 
         // The DROP would fail, but the whole script is parsed first, so the syntax error is what is reported.
         var e = Assert.Throws<FormatException>(() => db.Execute("DROP TABLE missing;\nSELECT 1 +"));

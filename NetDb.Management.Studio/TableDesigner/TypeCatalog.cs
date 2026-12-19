@@ -70,7 +70,10 @@ public static class TypeCatalog
     /// <summary>
     /// Gets the types, in the order the type list shows them.
     /// </summary>
-    public static IReadOnlyList<SqlTypeInfo> All { get; } =
+    public static IReadOnlyList<SqlTypeInfo> All
+    {
+        get;
+    } =
     [
         new("VARCHAR", "Text", typeof(string), HasLength: true, IsInteger: false),
         new("INT", "Whole number", typeof(int), HasLength: false, IsInteger: true),

@@ -58,7 +58,10 @@ public sealed class NetDbParameter : DbParameter
     public override ParameterDirection Direction { get; set; } = ParameterDirection.Input;
 
     /// <inheritdoc/>
-    public override bool IsNullable { get; set; }
+    public override bool IsNullable
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The name, with or without its @, : or $; names ignore case.
@@ -73,7 +76,10 @@ public sealed class NetDbParameter : DbParameter
     /// <summary>
     /// The largest size of the value, kept for callers; NetDb does not cut values to it.
     /// </summary>
-    public override int Size { get; set; }
+    public override int Size
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The column of a <see cref="DataTable"/> a data adapter takes the value from.
@@ -86,12 +92,18 @@ public sealed class NetDbParameter : DbParameter
     }
 
     /// <inheritdoc/>
-    public override bool SourceColumnNullMapping { get; set; }
+    public override bool SourceColumnNullMapping
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The value; null or <see cref="DBNull"/> for NULL.
     /// </summary>
-    public override object? Value { get; set; }
+    public override object? Value
+    {
+        get; set;
+    }
 
     /// <summary>
     /// Forgets a <see cref="DbType"/> that was set, so it is inferred from the value again.

@@ -31,8 +31,8 @@ internal static class Aggregates
 
         return g =>
         {
-            var one = new DataRow[1];
-            var values = new List<object>(g.Length);
+            DataRow[] one = new DataRow[1];
+            List<object> values = new List<object>(g.Length);
             foreach (DataRow row in g)
             {
                 one[0] = row;

@@ -86,7 +86,10 @@ public sealed class NetDbCommand : DbCommand
     /// <summary>
     /// The connection the command runs on.
     /// </summary>
-    public new NetDbConnection? Connection { get; set; }
+    public new NetDbConnection? Connection
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The command's parameters.
@@ -94,7 +97,10 @@ public sealed class NetDbCommand : DbCommand
     public new NetDbParameterCollection Parameters { get; } = new();
 
     /// <inheritdoc/>
-    public override bool DesignTimeVisible { get; set; }
+    public override bool DesignTimeVisible
+    {
+        get; set;
+    }
 
     /// <inheritdoc/>
     public override UpdateRowSource UpdatedRowSource { get; set; } = UpdateRowSource.None;
@@ -354,7 +360,7 @@ public sealed class NetDbCommand : DbCommand
     private ExecutionCancellation StartExecution(CancellationToken externalToken)
     {
         int timeoutSeconds = CommandTimeout;
-        var execution = new ExecutionCancellation(externalToken, timeoutSeconds);
+        ExecutionCancellation execution = new ExecutionCancellation(externalToken, timeoutSeconds);
         lock (executionGate)
         {
             if (activeExecution is not null)
@@ -394,9 +400,15 @@ public sealed class NetDbCommand : DbCommand
     private sealed class ExecutionCancellation : IDisposable
     {
         private readonly CancellationTokenSource? timeout;
-        public CancellationTokenSource TokenSource { get; }
+        public CancellationTokenSource TokenSource
+        {
+            get;
+        }
         public CancellationToken Token => TokenSource.Token;
-        public int TimeoutSeconds { get; }
+        public int TimeoutSeconds
+        {
+            get;
+        }
         public bool TimedOut => timeout?.IsCancellationRequested == true;
 
         public ExecutionCancellation(CancellationToken externalToken, int timeoutSeconds)
@@ -454,7 +466,7 @@ public sealed class NetDbCommand : DbCommand
     /// </exception>
     private Dictionary<string, object?> Values()
     {
-        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, object?> values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         foreach (NetDbParameter parameter in Parameters)
         {
             if (parameter.Direction != ParameterDirection.Input)

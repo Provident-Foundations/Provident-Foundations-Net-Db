@@ -13,16 +13,16 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var button = new TestGlassButton { ShadowSize = 0, PressDepth = 0 };
+            using TestGlassButton button = new TestGlassButton { ShadowSize = 0, PressDepth = 0 };
             foreach (Size size in new[] { new Size(1, 1), new Size(2, 2), new Size(2, 8), new Size(8, 2), new Size(40, 20) })
             {
                 button.Size = size;
-                using var bitmap = new Bitmap(size.Width, size.Height);
+                using Bitmap bitmap = new Bitmap(size.Width, size.Height);
                 using Graphics graphics = Graphics.FromImage(bitmap);
                 graphics.SmoothingMode = SmoothingMode.None;
                 graphics.PixelOffsetMode = PixelOffsetMode.None;
                 graphics.CompositingQuality = CompositingQuality.Default;
-                using var args = new PaintEventArgs(graphics, button.ClientRectangle);
+                using PaintEventArgs args = new PaintEventArgs(graphics, button.ClientRectangle);
 
                 button.PaintFace(args);
 
@@ -52,7 +52,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var parent = new Form
+            using Form parent = new Form
             {
                 BackColor = Color.Blue,
                 ClientSize = new Size(100, 40),
@@ -74,7 +74,7 @@ public sealed class GlassControlsTests
             parent.Controls.Add(button);
             parent.Show();
             Application.DoEvents();
-            using var bitmap = new Bitmap(button.Width, button.Height);
+            using Bitmap bitmap = new Bitmap(button.Width, button.Height);
             button.DrawToBitmap(bitmap, button.ClientRectangle);
             Color pixel = bitmap.GetPixel(50, 20);
 
@@ -90,7 +90,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var panel = new TestGlassPanel { Size = new Size(40, 100), GlassHighlightStrength = 0 };
+            using TestGlassPanel panel = new TestGlassPanel { Size = new Size(40, 100), GlassHighlightStrength = 0 };
             _ = panel.Handle;
             using Bitmap before = PaintBackground(panel);
             int invalidations = 0;
@@ -113,7 +113,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var panel = new TestGlassPanel
+            using TestGlassPanel panel = new TestGlassPanel
             {
                 Size = new Size(40, 100),
                 BackColor = Color.Blue,
@@ -137,7 +137,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var panel = new TestGlassPanel
+            using TestGlassPanel panel = new TestGlassPanel
             {
                 Size = new Size(935, 115),
                 GradientStart = Color.FromArgb(23, 58, 96),
@@ -167,7 +167,10 @@ public sealed class GlassControlsTests
             }
 
             string? snapshot = Environment.GetEnvironmentVariable("NETDB_GLASS_PANEL_SNAPSHOT");
-            if (!string.IsNullOrEmpty(snapshot)) glass.Save(snapshot);
+            if (!string.IsNullOrEmpty(snapshot))
+            {
+                glass.Save(snapshot);
+            }
         });
     }
 
@@ -176,7 +179,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var panel = new TestGlassPanel { Size = new Size(100, 100) };
+            using TestGlassPanel panel = new TestGlassPanel { Size = new Size(100, 100) };
             _ = panel.Handle;
             using Bitmap white = PaintBackground(panel);
             int invalidations = 0;
@@ -199,7 +202,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var dialog = new AboutDialog
+            using AboutDialog dialog = new AboutDialog
             {
                 StartPosition = FormStartPosition.Manual,
                 Location = new Point(-12000, 100),
@@ -210,9 +213,9 @@ public sealed class GlassControlsTests
             GlassPanel header = Assert.IsType<GlassPanel>(Assert.Single(dialog.Controls.Find("HeaderPanel", true)));
             Label label = Assert.IsType<Label>(Assert.Single(header.Controls.Find("ApplicationNameLabel", false)));
             Assert.Equal(Color.Transparent, label.BackColor);
-            using var actual = new Bitmap(header.ClientSize.Width, header.ClientSize.Height);
+            using Bitmap actual = new Bitmap(header.ClientSize.Width, header.ClientSize.Height);
             header.DrawToBitmap(actual, header.ClientRectangle);
-            using var background = new TestGlassPanel
+            using TestGlassPanel background = new TestGlassPanel
             {
                 Size = header.ClientSize,
                 GradientStart = header.GradientStart,
@@ -225,7 +228,10 @@ public sealed class GlassControlsTests
             Assert.Equal(expected.GetPixel(sample.X, sample.Y).ToArgb(), actual.GetPixel(sample.X, sample.Y).ToArgb());
 
             string? snapshot = Environment.GetEnvironmentVariable("NETDB_ABOUT_HEADER_SNAPSHOT");
-            if (!string.IsNullOrEmpty(snapshot)) actual.Save(snapshot);
+            if (!string.IsNullOrEmpty(snapshot))
+            {
+                actual.Save(snapshot);
+            }
         });
     }
 
@@ -234,7 +240,7 @@ public sealed class GlassControlsTests
     {
         RunOnUiThread(() =>
         {
-            using var panel = new TestGlassPanel();
+            using TestGlassPanel panel = new TestGlassPanel();
             foreach (Size size in new[] { new Size(1, 1), new Size(2, 2), new Size(30, 20) })
             {
                 panel.Size = size;
@@ -252,7 +258,7 @@ public sealed class GlassControlsTests
     {
         Bitmap bitmap = new(panel.ClientSize.Width, panel.ClientSize.Height);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        using var args = new PaintEventArgs(graphics, panel.ClientRectangle);
+        using PaintEventArgs args = new PaintEventArgs(graphics, panel.ClientRectangle);
         panel.PaintBackground(args);
         return bitmap;
     }
@@ -260,15 +266,21 @@ public sealed class GlassControlsTests
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
-            try { action(); }
+            try
+            {
+                action();
+            }
             catch (Exception ex) { error = ex; }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(10)), "The STA test thread did not complete.");
-        if (error is not null) ExceptionDispatchInfo.Capture(error).Throw();
+        if (error is not null)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 
     private sealed class TestGlassButton : GlassButton

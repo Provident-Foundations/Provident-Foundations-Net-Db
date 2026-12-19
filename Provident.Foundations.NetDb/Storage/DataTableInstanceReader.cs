@@ -33,7 +33,10 @@ public sealed class DataTableInstanceReader : IDisposable
     /// <summary>
     /// The sequence of the last change-log record that the file read by <see cref="ReadAll"/> includes; 0 when none.
     /// </summary>
-    public long Sequence { get; private set; }
+    public long Sequence
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// Reads a whole file written by <see cref="DataTableInstanceWriter.WriteAll"/>, or by version 1.
@@ -65,8 +68,8 @@ public sealed class DataTableInstanceReader : IDisposable
         Sequence = version >= 2 ? reader.ReadInt64() : 0;
 
         int count = ReadCount("table");
-        var tables = new List<DataTable>();
-        var set = new DataSet();
+        List<DataTable> tables = new List<DataTable>();
+        DataSet set = new DataSet();
         for (int t = 0; t < count; t++)
         {
             DataTable table = Read();
@@ -108,13 +111,13 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </returns>
     public DataTable Read()
     {
-        var table = new DataTable(reader.ReadString());
+        DataTable table = new DataTable(reader.ReadString());
         table.CaseSensitive = reader.ReadBoolean();
         table.Namespace = reader.ReadString();
         table.Prefix = reader.ReadString();
 
         int columnCount = ReadCount("column");
-        var codes = new List<int>();
+        List<int> codes = new List<int>();
         for (int c = 0; c < columnCount; c++)
         {
             bool allowDBNull = reader.ReadBoolean();
@@ -153,7 +156,7 @@ public sealed class DataTableInstanceReader : IDisposable
         }
 
         int uniqueCount = ReadCount("unique constraint");
-        var uniques = new List<(string Name, bool IsPrimaryKey, DataColumn[] Columns)>();
+        List<(string Name, bool IsPrimaryKey, DataColumn[] Columns)> uniques = new List<(string Name, bool IsPrimaryKey, DataColumn[] Columns)>();
         for (int u = 0; u < uniqueCount; u++)
         {
             uniques.Add((reader.ReadString(), reader.ReadBoolean(), ReadColumns(table)));
@@ -218,7 +221,7 @@ public sealed class DataTableInstanceReader : IDisposable
     {
         long sequence = reader.ReadInt64();
         int count = ReadCount("change");
-        var changes = new List<(byte Kind, DataTable Table, object[]? Original, object[]? Current)>(count);
+        List<(byte Kind, DataTable Table, object[]? Original, object[]? Current)> changes = new List<(byte Kind, DataTable Table, object[]? Original, object[]? Current)>(count);
         for (int k = 0; k < count; k++)
         {
             byte kind = reader.ReadByte();
@@ -234,9 +237,9 @@ public sealed class DataTableInstanceReader : IDisposable
             changes.Add((kind, table, original, current));
         }
 
-        var claimed = new HashSet<DataRow>();
+        HashSet<DataRow> claimed = new HashSet<DataRow>();
         List<DataRow?> targets = changes.Select(change => change.Original is null ? null : Locate(change.Table, change.Original, claimed)).ToList();
-        var touched = new List<DataRow>(count);
+        List<DataRow> touched = new List<DataRow>(count);
         for (int k = 0; k < count; k++)
         {
             // A cascading foreign key may already have deleted or changed the row; deleting it again is skipped.
@@ -499,7 +502,7 @@ public sealed class DataTableInstanceReader : IDisposable
             throw new InvalidDataException($"A key on table '{table.TableName}' has {count} columns.");
         }
 
-        var columns = new DataColumn[count];
+        DataColumn[] columns = new DataColumn[count];
         for (int k = 0; k < count; k++)
         {
             int ordinal = reader.ReadInt32();
@@ -542,7 +545,7 @@ public sealed class DataTableInstanceReader : IDisposable
     /// </exception>
     private T ReadEnum<T>() where T : struct, Enum
     {
-        var value = (T)Enum.ToObject(typeof(T), reader.ReadByte());
+        T value = (T)Enum.ToObject(typeof(T), reader.ReadByte());
         return Enum.IsDefined(value) ? value : throw new InvalidDataException($"{value} is not a valid {typeof(T).Name}.");
     }
 

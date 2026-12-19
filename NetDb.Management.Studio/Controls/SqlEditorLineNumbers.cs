@@ -57,9 +57,17 @@ internal sealed class SqlEditorLineNumbers : Control
         for (int line = firstLine; line < lineCount; line++)
         {
             int character = _editor.GetFirstCharIndexFromLine(line);
-            if (character < 0) break;
+            if (character < 0)
+            {
+                break;
+            }
+
             int y = _editor.GetPositionFromCharIndex(character).Y;
-            if (y >= Height) break;
+            if (y >= Height)
+            {
+                break;
+            }
+
             int height = TextRenderer.MeasureText("0", font).Height;
             Rectangle bounds = new Rectangle(0, y, Width - 3, height);
             if (line == currentLine)

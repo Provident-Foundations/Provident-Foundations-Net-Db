@@ -17,7 +17,7 @@ public class SqlReferenceExamplesTests
     /// </returns>
     private static Database Store()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("""
                    CREATE TABLE customers (
                        id INT IDENTITY(1,1) PRIMARY KEY,
@@ -63,8 +63,15 @@ public class SqlReferenceExamplesTests
     public void Parameters_AnonymousObjectAndScalar()
     {
         using Database db = Store();
-        Assert.Equal(1, db.Execute("UPDATE customers SET city = @city WHERE id = @id", new { city = "Hull", id = 2 }));
-        Assert.Equal("Hull", db.Scalar("SELECT city FROM customers WHERE id = @id", new { id = 2 }));
+        Assert.Equal(1, db.Execute("UPDATE customers SET city = @city WHERE id = @id", new
+        {
+            city = "Hull",
+            id = 2
+        }));
+        Assert.Equal("Hull", db.Scalar("SELECT city FROM customers WHERE id = @id", new
+        {
+            id = 2
+        }));
     }
 
     [Fact]
@@ -84,7 +91,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Defaults_LiteralAndUnspecifiedColumns()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE tasks (id INT PRIMARY KEY, status VARCHAR(10) NOT NULL DEFAULT 'open', priority INT DEFAULT 3); INSERT INTO tasks (id) VALUES (1)");
         Assert.Equal([[1, "open", 3]], Rows(db.Query("SELECT id, status, priority FROM tasks")));
     }
@@ -92,7 +99,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void CheckConstraints_AreNotEnforced()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE readings (n INT CHECK (n > 0)); INSERT INTO readings (n) VALUES (-1)");
         Assert.Equal(-1, db.Scalar("SELECT n FROM readings"));
     }
@@ -264,14 +271,14 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Expressions_LikeWithEscape()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.True(Convert.ToBoolean(db.Scalar("SELECT 'discount 50%' LIKE '%50!%' ESCAPE '!'")));
     }
 
     [Fact]
     public void Expressions_CastAndDoubleColon()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(42, Convert.ToInt32(db.Scalar("SELECT CAST('42' AS INT)")));
         Assert.Equal(42, Convert.ToInt32(db.Scalar("SELECT '42'::INT")));
         Assert.Equal(7, Convert.ToInt32(db.Scalar("SELECT CONVERT(INT, '7')")));
@@ -280,21 +287,21 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Dates_CastAndYear()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(2024, Convert.ToInt32(db.Scalar("SELECT YEAR(CAST('2024-03-15' AS DATE))")));
     }
 
     [Fact]
     public void Times_CompareEqual()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.True(Convert.ToBoolean(db.Scalar("SELECT CAST('13:45' AS TIME) = CAST('13:45:00' AS TIME)")));
     }
 
     [Fact]
     public void Functions_StringFunctions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(["ABC", "data", "data", "a+b+c", 2, 3],
             db.Query("SELECT UPPER('abc'), SUBSTRING('database', 1, 4), LEFT('database', 4), REPLACE('a-b-c', '-', '+'), CHARINDEX('b', 'abc'), LEN('abc   ')").Rows[0].ItemArray);
     }
@@ -302,7 +309,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Functions_CoalesceConcatNullif()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(["x", "ab", null, "ab"],
             db.Query("SELECT COALESCE(NULL, 'x'), CONCAT('a', NULL, 'b'), NULLIF('a', 'a'), 'a' || 'b'").Rows[0].ItemArray.Select(v => v is DBNull ? null : v).ToArray());
     }
@@ -318,7 +325,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Script_SetIsIgnoredAndGoSeparates()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(1, db.Scalar("SET NOCOUNT ON; SELECT 1"));
         Assert.Equal(2, db.Scalar("SELECT 1 GO SELECT 2"));
     }
@@ -340,14 +347,14 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Unsupported_UnionIsRejected()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Throws<FormatException>(() => db.Query("SELECT 1 UNION SELECT 2"));
     }
 
     [Fact]
     public void ConnectionString_ModeAndDataSource()
     {
-        var shared = new NetDbConnectionStringBuilder("Data Source=scratch;Mode=Memory");
+        NetDbConnectionStringBuilder shared = new NetDbConnectionStringBuilder("Data Source=scratch;Mode=Memory");
         Assert.Equal(NetDbOpenMode.Memory, shared.Mode);
         Assert.Equal("scratch", shared.DataSource);
         Assert.Equal(NetDbOpenMode.ReadWriteCreate, new NetDbConnectionStringBuilder("Filename=orders.netdb").Mode);
@@ -388,7 +395,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Unsupported_TimeZoneTypeAndFunctionDefaultAreRejected()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE zones (at TIME WITH TIME ZONE)"));
         Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE stamps (at DATETIME DEFAULT now())"));
     }
@@ -396,7 +403,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Types_EachSqlNameMapsToItsDotNetType()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE kinds (a BIGINT, b INTEGER, c SMALLINT, d TINYINT, e BOOLEAN, f NUMERIC, g REAL, h DOUBLE PRECISION, i VARCHAR(10), j NVARCHAR(MAX), k TIMESTAMP, l DATE, m TIME, n UNIQUEIDENTIFIER)");
         Type[] expected =
         [
@@ -410,7 +417,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Types_DateAndTimeConversions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(new DateOnly(2024, 3, 15), db.Scalar("SELECT CAST(CAST('2024-03-15 13:45:00' AS DATETIME) AS DATE)"));
         Assert.Equal(new DateTime(2024, 3, 15), db.Scalar("SELECT CAST(CAST('2024-03-15' AS DATE) AS DATETIME)"));
         Assert.Equal(new DateOnly(2024, 3, 16), db.Scalar("SELECT CAST('2024-03-15' AS DATE) + 1"));
@@ -419,14 +426,14 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Types_TimeRejectsFractionalSeconds()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.ThrowsAny<Exception>(() => db.Scalar("SELECT CAST('13:45:00.5' AS TIME)"));
     }
 
     [Fact]
     public void Types_DatePartsFromDate()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(3, Convert.ToInt32(db.Scalar("SELECT MONTH(CAST('2024-03-15' AS DATE))")));
         Assert.Equal(15, Convert.ToInt32(db.Scalar("SELECT DAY(CAST('2024-03-15' AS DATE))")));
     }
@@ -434,7 +441,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Conversions_BadValueRaisesError()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.ThrowsAny<Exception>(() => db.Scalar("SELECT CAST('abc' AS INT)"));
     }
 
@@ -443,14 +450,20 @@ public class SqlReferenceExamplesTests
     {
         using Database db = Store();
         Assert.Equal("Bob", db.Scalar("SELECT name FROM customers WHERE id = @id", new Dictionary<string, object?> { ["id"] = 2 }));
-        Assert.Equal("Bob", db.Scalar("SELECT name FROM customers WHERE id = :id", new { id = 2 }));
-        Assert.Equal("Bob", db.Scalar("SELECT name FROM customers WHERE id = $id", new { id = 2 }));
+        Assert.Equal("Bob", db.Scalar("SELECT name FROM customers WHERE id = :id", new
+        {
+            id = 2
+        }));
+        Assert.Equal("Bob", db.Scalar("SELECT name FROM customers WHERE id = $id", new
+        {
+            id = 2
+        }));
     }
 
     [Fact]
     public void Identity_AcceptsExplicitValue()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE IF NOT EXISTS seq (id INT IDENTITY(10, 5) PRIMARY KEY, note VARCHAR(10) NULL); INSERT INTO seq (note) VALUES ('a'); INSERT INTO seq (id, note) VALUES (99, 'b')");
         Assert.Equal([[10, "a"], [99, "b"]], Rows(db.Query("SELECT id, note FROM seq ORDER BY id")));
     }
@@ -528,7 +541,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Expressions_PrecedenceAndModulus()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(7, Convert.ToInt32(db.Scalar("SELECT 1 + 2 * 3")));
         Assert.Equal(1, Convert.ToInt32(db.Scalar("SELECT 7 % 3")));
         Assert.True(Convert.ToBoolean(db.Scalar("SELECT NOT 1 = 2")));
@@ -565,7 +578,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Functions_NumericFunctions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(3, Convert.ToInt32(db.Scalar("SELECT ABS(-3)")));
         Assert.Equal(2.57m, Convert.ToDecimal(db.Scalar("SELECT ROUND(2.567, 2)")));
         Assert.Equal(2, Convert.ToInt32(db.Scalar("SELECT FLOOR(2.9)")));
@@ -575,7 +588,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Functions_CaseTrimAndRight()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(["abc", "ab", "base", "xy"],
             db.Query("SELECT LOWER('ABC'), RTRIM('ab  '), RIGHT('database', 4), TRIM('  xy  ')").Rows[0].ItemArray);
     }
@@ -703,7 +716,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Types_TimeZeroPrecisionIsAccepted()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE clock (at_time TIME(0) NULL)");
         db.Execute("INSERT INTO clock (at_time) VALUES ('09:05')");
         Assert.Equal(new Provident.Foundations.Common.Time(9, 5, 0), db.Scalar("SELECT at_time FROM clock"));
@@ -728,14 +741,14 @@ public class SqlReferenceExamplesTests
         string copy = Path.Combine(folder, "copy.netdb");
         try
         {
-            using (var db = new Database(source))
+            using (Database db = new Database(source))
             {
                 db.Execute("CREATE TABLE customers (id INT PRIMARY KEY, name VARCHAR(50)); INSERT INTO customers (id, name) VALUES (1, 'Ann')");
                 db.Checkpoint();
                 db.Backup(copy);
             }
 
-            using var reopened = new Database(copy);
+            using Database reopened = new Database(copy);
             Assert.Equal("Ann", reopened.Scalar("SELECT name FROM customers WHERE id = 1"));
         }
         finally
@@ -772,7 +785,7 @@ public class SqlReferenceExamplesTests
     [Fact]
     public void Identifiers_QuotedNamesMayUseKeywords()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE [order] ([select] INT PRIMARY KEY, \"from\" VARCHAR(10) NULL); INSERT INTO [order] ([select], \"from\") VALUES (1, 'x')");
         Assert.Equal([[1, "x"]], Rows(db.Query("SELECT [select], \"from\" FROM [order]")));
     }
@@ -820,12 +833,12 @@ public class SqlReferenceExamplesTests
         string file = Path.Combine(folder, "durable.netdb");
         try
         {
-            using (var db = new Database(file))
+            using (Database db = new Database(file))
             {
                 db.Execute("CREATE TABLE notes (id INT PRIMARY KEY, memo VARCHAR(20)); INSERT INTO notes (id, memo) VALUES (1, 'kept')");
             }
 
-            using var reopened = new Database(file);
+            using Database reopened = new Database(file);
             Assert.Equal("kept", reopened.Scalar("SELECT memo FROM notes WHERE id = 1"));
         }
         finally

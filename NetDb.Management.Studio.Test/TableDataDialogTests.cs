@@ -15,7 +15,7 @@ public sealed class TableDataDialogTests
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
             try
             {
@@ -40,7 +40,7 @@ public sealed class TableDataDialogTests
 
     private static Database Sample()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("CREATE TABLE People (Id INT IDENTITY(1,1) PRIMARY KEY, Name VARCHAR(10) NOT NULL, Age INT NULL, Country VARCHAR(20) NOT NULL DEFAULT 'Canada', Active BIT NOT NULL DEFAULT 1)");
         db.Execute("INSERT INTO People (Name, Age) VALUES ('Ada', 36), ('Grace', NULL), ('Linus', 54)");
         return db;
@@ -48,7 +48,7 @@ public sealed class TableDataDialogTests
 
     private static TableDataDialog Open(Database db, bool editing, int limit = 1000)
     {
-        var dialog = new TableDataDialog(db, "People", editing, limit)
+        TableDataDialog dialog = new TableDataDialog(db, "People", editing, limit)
         {
             StartPosition = FormStartPosition.Manual,
             Location = new Point(-12000, 100),
@@ -68,7 +68,7 @@ public sealed class TableDataDialogTests
         }
 
         Directory.CreateDirectory(folder);
-        using var bitmap = new Bitmap(dialog.ClientSize.Width, dialog.ClientSize.Height);
+        using Bitmap bitmap = new Bitmap(dialog.ClientSize.Width, dialog.ClientSize.Height);
         dialog.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
         bitmap.Save(Path.Combine(folder, name + ".png"));
     }
@@ -268,7 +268,7 @@ public sealed class TableDataDialogTests
             using TableDataDialog dialog = Open(db, false);
             var grid = Field<DataGridView>(dialog, "_grid");
             MethodInfo click = typeof(TableDataDialog).GetMethod("HandleColumnHeaderClick", Private)!;
-            var args = new DataGridViewCellMouseEventArgs(1, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+            DataGridViewCellMouseEventArgs args = new DataGridViewCellMouseEventArgs(1, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
 
             click.Invoke(dialog, [grid, args]);
             Assert.Equal("Ada", grid[1, 0].Value);

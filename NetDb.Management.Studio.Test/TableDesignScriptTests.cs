@@ -18,7 +18,7 @@ public sealed class TableDesignScriptTests
 
     private static Dictionary<string, IReadOnlyList<string>> Others(Database db, TableDesign design)
     {
-        var result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, IReadOnlyList<string>> result = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (string name in db.TableNames)
         {
             if (!name.Equals(design.Original?.Name ?? design.Name, StringComparison.OrdinalIgnoreCase))
@@ -47,7 +47,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void NewTable_RoundTrips()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign saved = NewPeople(db);
 
         Assert.Equal(["Id", "Name", "Age"], saved.Columns.Select(c => c.Name));
@@ -64,11 +64,11 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void GeneratedScript_CarriesDescriptions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         NewPeople(db);
 
         string script = TableScriptGenerator.Generate(db, "People");
-        using var copy = new Database();
+        using Database copy = new Database();
         copy.Execute(script);
 
         Assert.Equal("People table", copy.GetDescription("People"));
@@ -88,7 +88,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void UnchangedSavedTable_HasNoScript()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign saved = NewPeople(db);
 
         Assert.Empty(TableDesignScriptBuilder.Statements(saved));
@@ -99,7 +99,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_RenameDropAddRetype()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         design.RenameColumn(design.FindColumn("Name")!, "FullName");
         design.RemoveColumn(design.FindColumn("Age")!);
@@ -118,7 +118,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_NullabilityAndDefaults()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         design.FindColumn("Name")!.AllowNull = true;
         design.FindColumn("Age")!.AllowNull = false;
@@ -140,7 +140,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_RenameSwap_UsesTemporaryNames()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         ColumnDesign a = design.AddColumn("A");
         ColumnDesign b = design.AddColumn("B");
@@ -156,7 +156,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_RenameTable()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         design.Name = "Persons";
 
@@ -170,7 +170,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_IndexesPrimaryKeyAndDescriptions()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         design.Indexes.Add(new IndexDesign { Name = "IX_Name", Columns = { "Name" } });
         design.Indexes.Add(new IndexDesign { Name = "UQ_Age", IsUnique = true, Columns = { "Age" } });
@@ -197,7 +197,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_ForeignKey_AddAndDrop()
     {
-        using var db = new Database();
+        using Database db = new Database();
         NewPeople(db);
         TableDesign orders = TableDesignLoader.CreateNew("Orders");
         ColumnDesign person = orders.AddColumn("PersonId");
@@ -224,7 +224,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_RetypeKeyedColumn_RebuildsIndex()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         design.Indexes.Add(new IndexDesign { Name = "IX_Age", Columns = { "Age" } });
         TableDesign saved = Save(db, design);
@@ -240,7 +240,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Edit_DataIsKept()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         db.Execute("INSERT INTO People (Name, Age) VALUES ('Ann', 30)");
         design.RenameColumn(design.FindColumn("Name")!, "FullName");
@@ -271,7 +271,7 @@ public sealed class TableDesignScriptTests
     [Fact]
     public void Apply_FailureLeavesTableUnchanged()
     {
-        using var db = new Database();
+        using Database db = new Database();
         TableDesign design = NewPeople(db);
         design.FindColumn("Age")!.Description = "Years";
         design.Indexes.Add(new IndexDesign { Name = "IX_Missing", Columns = { "Nope" } });

@@ -81,16 +81,24 @@ internal class Program
         } while (!canExit);
 
         if (exampleDb is not null)
+        {
             await exampleDb.DisposeAsync();
+        }
 
         if (customDb is not null)
+        {
             await customDb.DisposeAsync();
+        }
 
         if (exampleConn is not null)
+        {
             await exampleConn.DisposeAsync();
+        }
 
         if (customConn is not null)
+        {
             await customConn.DisposeAsync();
+        }
 
         GC.Collect();
 

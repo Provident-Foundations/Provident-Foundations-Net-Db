@@ -52,7 +52,10 @@ public partial class MainDialog
         try
         {
             list.Add(path);
-            if (canSave) list.Save();
+            if (canSave)
+            {
+                list.Save();
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -87,14 +90,21 @@ public partial class MainDialog
 
     private bool RecentFileIsAvailable(string path, RecentFileList list, bool canSave)
     {
-        if (File.Exists(path)) return true;
+        if (File.Exists(path))
+        {
+            return true;
+        }
+
         if (MessageBox.Show(this, $"The file does not exist or cannot be accessed:\n\n{path}\n\nRemove it from the recent list?",
             Resources.ApplicationTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
         {
             list.Remove(path);
             try
             {
-                if (canSave) list.Save();
+                if (canSave)
+                {
+                    list.Save();
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
@@ -108,7 +118,11 @@ public partial class MainDialog
     private async void HandleRecentDatabaseClicked(object? sender, EventArgs e)
     {
         if (sender is not ToolStripMenuItem { Tag: string path } ||
-            !RecentFileIsAvailable(path, _recentDatabases, _canSaveRecentDatabases)) return;
+            !RecentFileIsAvailable(path, _recentDatabases, _canSaveRecentDatabases))
+        {
+            return;
+        }
+
         if (!CheckIfQueriesExecuting())
         {
             ShowError(Resources.ApplicationTitle, Resources.ErrorWaitForQueriesToFinish);
@@ -130,7 +144,11 @@ public partial class MainDialog
     private void HandleRecentSqlClicked(object? sender, EventArgs e)
     {
         if (sender is not ToolStripMenuItem { Tag: string path } ||
-            !RecentFileIsAvailable(path, _recentSql, _canSaveRecentSql)) return;
+            !RecentFileIsAvailable(path, _recentSql, _canSaveRecentSql))
+        {
+            return;
+        }
+
         SetPreLoadState();
         try
         {

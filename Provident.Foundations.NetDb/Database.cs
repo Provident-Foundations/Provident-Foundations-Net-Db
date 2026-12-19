@@ -94,7 +94,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         try
         {
             catalog = new Catalog(store.Load());
-            var tracker = new ChangeTracker(gate);
+            ChangeTracker tracker = new ChangeTracker(gate);
             foreach (DataTable table in catalog.Tables)
             {
                 tracker.Watch(table);

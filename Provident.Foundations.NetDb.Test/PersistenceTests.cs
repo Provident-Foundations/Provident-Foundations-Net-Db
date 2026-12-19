@@ -69,7 +69,7 @@ public sealed class PersistenceTests : IDisposable
             db.Checkpoint();
         }
 
-        using (var file = new FileStream(path, FileMode.Open, FileAccess.Write))
+        using (FileStream file = new FileStream(path, FileMode.Open, FileAccess.Write))
         {
             file.SetLength(file.Length / 2);
         }
@@ -154,7 +154,7 @@ public sealed class PersistenceTests : IDisposable
 
         // A crash while appending the next record leaves part of it.
         long whole = new FileInfo(path + ".log").Length;
-        using (var log = new FileStream(path + ".log", FileMode.Append))
+        using (FileStream log = new FileStream(path + ".log", FileMode.Append))
         {
             log.Write([40, 0, 0, 0, 1, 2, 3, 4, 5, 6]);
         }
@@ -181,7 +181,7 @@ public sealed class PersistenceTests : IDisposable
         db.Execute("INSERT INTO t VALUES (2)");
         db.Abandon();
 
-        using (var log = new FileStream(path + ".log", FileMode.Open, FileAccess.ReadWrite))
+        using (FileStream log = new FileStream(path + ".log", FileMode.Open, FileAccess.ReadWrite))
         {
             log.Position = log.Length - 1;
             int lastByte = log.ReadByte();
@@ -256,14 +256,18 @@ public sealed class PersistenceTests : IDisposable
         db.Execute("CREATE TABLE t (w INT, k INT, PRIMARY KEY (w, k))");
         db.CheckpointLogSize = 4096;
         db.CheckpointInterval = TimeSpan.FromMilliseconds(5);
-        using var done = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource done = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         Task[] writing = Enumerable.Range(0, 8).Select(w => Task.Run(() =>
         {
             for (int k = 0; k < 100; k++)
             {
                 done.Token.ThrowIfCancellationRequested();
-                db.Execute("INSERT INTO t VALUES (@w, @k); UPDATE t SET k = k + 1000 WHERE w = @w AND k = @k - 1", new { w, k });
+                db.Execute("INSERT INTO t VALUES (@w, @k); UPDATE t SET k = k + 1000 WHERE w = @w AND k = @k - 1", new
+                {
+                    w,
+                    k
+                });
             }
         }, TestContext.Current.CancellationToken)).ToArray();
         Task reading = Task.Run(() =>
@@ -341,7 +345,7 @@ public sealed class PersistenceTests : IDisposable
     [Fact]
     public void Backup_SavesACopyThatOpens()
     {
-        using (var memory = new Database())
+        using (Database memory = new Database())
         {
             memory.Execute("CREATE TABLE t (a INT DEFAULT 4); INSERT INTO t DEFAULT VALUES");
             Assert.Throws<InvalidOperationException>(memory.Checkpoint);
@@ -368,7 +372,7 @@ public sealed class PersistenceTests : IDisposable
     [Fact]
     public void Clear_DropsEveryTableAsOneWrite()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE p (id INT PRIMARY KEY); CREATE TABLE c (pid INT REFERENCES p)");
         Assert.Throws<TimeoutException>(() => db.Write(() =>
         {

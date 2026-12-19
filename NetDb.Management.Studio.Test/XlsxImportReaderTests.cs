@@ -34,7 +34,7 @@ public sealed class XlsxImportReaderTests
         }
         private static void Add(ZipArchive zip, string name, string text)
         {
-            using var writer = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false));
+            using StreamWriter writer = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false));
             writer.Write(text);
         }
         public void Dispose() => File.Delete(Path);
@@ -43,7 +43,7 @@ public sealed class XlsxImportReaderTests
     [Fact]
     public void ReadsRelationshipsNamesSparseCellsAndCachedValues()
     {
-        using var file = new WorkbookFile();
+        using WorkbookFile file = new WorkbookFile();
         var sheets = XlsxImportReader.GetSheets(file.Path);
         Assert.Equal(new[] { "Names & More", "Second" }, sheets.Select(s => s.Name));
         Assert.Equal("xl/worksheets/data.xml", sheets[0].PartPath);
@@ -59,10 +59,10 @@ public sealed class XlsxImportReaderTests
     [Fact]
     public void RejectsUnknownDescriptorAndHonorsCancellation()
     {
-        using var file = new WorkbookFile();
+        using WorkbookFile file = new WorkbookFile();
         var sheet = XlsxImportReader.GetSheets(file.Path)[0];
         Assert.Throws<InvalidDataException>(() => XlsxImportReader.ReadRows(file.Path, sheet with { PartPath = "elsewhere" }, CancellationToken.None).ToArray());
-        using var cts = new CancellationTokenSource();
+        using CancellationTokenSource cts = new CancellationTokenSource();
         using var rows = XlsxImportReader.ReadRows(file.Path, sheet, cts.Token).GetEnumerator();
         Assert.True(rows.MoveNext());
         cts.Cancel();
@@ -72,7 +72,7 @@ public sealed class XlsxImportReaderTests
     [Fact]
     public void FormulaWithoutCachedValueIsEmpty()
     {
-        using var file = new WorkbookFile(sheet: $"<worksheet xmlns=\"{Main}\"><sheetData><row><c t=\"b\"><f>TRUE()</f></c></row></sheetData></worksheet>");
+        using WorkbookFile file = new WorkbookFile(sheet: $"<worksheet xmlns=\"{Main}\"><sheetData><row><c t=\"b\"><f>TRUE()</f></c></row></sheetData></worksheet>");
         var sheet = XlsxImportReader.GetSheets(file.Path)[0];
         Assert.Equal(new[] { "" }, XlsxImportReader.ReadRows(file.Path, sheet, CancellationToken.None).Single());
     }
@@ -83,16 +83,16 @@ public sealed class XlsxImportReaderTests
     [InlineData("http://example.test/x.xml")]
     public void RejectsUnsafeRelationshipTargets(string target)
     {
-        using var file = new WorkbookFile(target: target);
+        using WorkbookFile file = new WorkbookFile(target: target);
         Assert.Throws<InvalidDataException>(() => XlsxImportReader.GetSheets(file.Path));
     }
 
     [Fact]
     public void RejectsUnsupportedWorkbookAndMalformedXml()
     {
-        using var unsupported = new WorkbookFile(contentType: "application/vnd.ms-excel.sheet.macroEnabled.main+xml");
+        using WorkbookFile unsupported = new WorkbookFile(contentType: "application/vnd.ms-excel.sheet.macroEnabled.main+xml");
         Assert.Throws<InvalidDataException>(() => XlsxImportReader.GetSheets(unsupported.Path));
-        using var malformed = new WorkbookFile(sheet: "<worksheet>");
+        using WorkbookFile malformed = new WorkbookFile(sheet: "<worksheet>");
         var sheet = XlsxImportReader.GetSheets(malformed.Path)[0];
         Assert.Throws<InvalidDataException>(() => XlsxImportReader.ReadRows(malformed.Path, sheet, CancellationToken.None).ToArray());
     }
@@ -104,7 +104,7 @@ public sealed class XlsxImportReaderTests
     [InlineData("<c r='A1' t='unknown'><v>1</v></c>")]
     public void RejectsInvalidCells(string cell)
     {
-        using var file = new WorkbookFile(sheet: $"<worksheet xmlns=\"{Main}\"><sheetData><row r=\"1\">{cell}</row></sheetData></worksheet>");
+        using WorkbookFile file = new WorkbookFile(sheet: $"<worksheet xmlns=\"{Main}\"><sheetData><row r=\"1\">{cell}</row></sheetData></worksheet>");
         var sheet = XlsxImportReader.GetSheets(file.Path)[0];
         Assert.Throws<InvalidDataException>(() => XlsxImportReader.ReadRows(file.Path, sheet, CancellationToken.None).ToArray());
     }
@@ -112,7 +112,7 @@ public sealed class XlsxImportReaderTests
     [Fact]
     public void RejectsDtdAndNonZipInput()
     {
-        using var file = new WorkbookFile(shared: $"<!DOCTYPE sst [<!ENTITY x 'bad'>]><sst xmlns=\"{Main}\"><si><t>&x;</t></si></sst>");
+        using WorkbookFile file = new WorkbookFile(shared: $"<!DOCTYPE sst [<!ENTITY x 'bad'>]><sst xmlns=\"{Main}\"><si><t>&x;</t></si></sst>");
         var sheet = XlsxImportReader.GetSheets(file.Path)[0];
         Assert.Throws<InvalidDataException>(() => XlsxImportReader.ReadRows(file.Path, sheet, CancellationToken.None).ToArray());
         string path = System.IO.Path.Combine(Environment.CurrentDirectory, $"xlsx-test-{Guid.NewGuid():N}.xlsx");

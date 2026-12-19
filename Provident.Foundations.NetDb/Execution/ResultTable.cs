@@ -25,7 +25,7 @@ internal static class ResultTable
     /// </returns>
     public static DataTable Build(string name, IReadOnlyList<CompiledColumn> columns, List<object?[]> rows)
     {
-        var result = new DataTable(name) { Locale = CultureInfo.InvariantCulture };
+        DataTable result = new DataTable(name) { Locale = CultureInfo.InvariantCulture };
         for (int k = 0; k < columns.Count; k++)
         {
             int i = k;

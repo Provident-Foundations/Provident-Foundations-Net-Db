@@ -159,7 +159,7 @@ internal sealed class SqlTokenReader
     /// </exception>
     public List<string> ReadNameParts()
     {
-        var parts = new List<string>();
+        List<string> parts = new List<string>();
         do
         {
             string token = Peek();
@@ -207,7 +207,7 @@ internal sealed class SqlTokenReader
     /// </exception>
     public List<string> ReadArgs()
     {
-        var args = new List<string>();
+        List<string> args = new List<string>();
         if (!Accept("("))
         {
             return args;
@@ -240,7 +240,12 @@ internal sealed class SqlTokenReader
         Expect("(");
         for (int depth = 1; depth > 0;)
         {
-            depth += Next() switch { "(" => 1, ")" => -1, _ => 0 };
+            depth += Next() switch
+            {
+                "(" => 1,
+                ")" => -1,
+                _ => 0
+            };
         }
     }
 
@@ -256,7 +261,7 @@ internal sealed class SqlTokenReader
     public string[] ReadNameList()
     {
         Expect("(");
-        var names = new List<string>();
+        List<string> names = new List<string>();
         do
         {
             names.Add(ReadName());

@@ -15,7 +15,7 @@ public class IndexTests
     /// </returns>
     private static Database Table()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("CREATE TABLE t (a INT, b STRING)");
         db.Write(() =>
         {

@@ -146,15 +146,21 @@ namespace NetDb.Management.Studio.Controls
             get
             {
                 if (SelectedNode == null)
+                {
                     return string.Empty;
+                }
                 else
                 {
                     string nodeText = SelectedNode.Text;
                     object? item = SelectedNode.Tag;
                     if (item is not null && nodeText == "Databases")
+                    {
                         return "master";
+                    }
                     else if (item is Database)
+                    {
                         return _database.FileName;
+                    }
                     else
                     {
                         TreeNode? ptr = SelectedNode;
@@ -164,9 +170,13 @@ namespace NetDb.Management.Studio.Controls
                         } while (ptr != null && !(ptr.Tag is Database));
 
                         if (ptr != null && ptr.Tag != null)
+                        {
                             return ((Database)ptr.Tag).FileName!;
+                        }
                         else
+                        {
                             return "master";
+                        }
                     }
                 }
             }

@@ -11,7 +11,7 @@ public sealed class EntityFrameworkTests
     [Fact]
     public void UseNetDb_ConfiguresTypedOptionsWithoutMutatingPriorOptions()
     {
-        var builder = new DbContextOptionsBuilder<TestContext>();
+        DbContextOptionsBuilder<TestContext> builder = new DbContextOptionsBuilder<TestContext>();
         Assert.Same(builder, builder.UseNetDb("Data Source=first.netdb"));
         var original = builder.Options;
         builder.UseNetDb("Data Source=second.netdb");
@@ -23,8 +23,8 @@ public sealed class EntityFrameworkTests
     [Fact]
     public void UseNetDb_ReplacesConnectionAndPreservesOwnership()
     {
-        using var connection = new NetDbConnection("Data Source=:memory:");
-        var builder = new DbContextOptionsBuilder();
+        using NetDbConnection connection = new NetDbConnection("Data Source=:memory:");
+        DbContextOptionsBuilder builder = new DbContextOptionsBuilder();
         builder.UseNetDb("Data Source=first.netdb").UseNetDb(connection, contextOwnsConnection: true);
         var options = builder.Options.FindExtension<NetDbOptionsExtension>()!;
         Assert.Same(connection, options.Connection);
@@ -64,7 +64,7 @@ public sealed class EntityFrameworkTests
     [Fact]
     public void Context_RejectsIncompleteProviderWithInternalServiceProvider()
     {
-        var collection = new ServiceCollection();
+        ServiceCollection collection = new ServiceCollection();
         new EntityFrameworkServicesBuilder(collection).TryAddCoreServices();
         using var services = collection.BuildServiceProvider();
         var options = new DbContextOptionsBuilder<TestContext>()

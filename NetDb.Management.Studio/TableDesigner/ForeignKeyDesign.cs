@@ -11,7 +11,10 @@ public sealed class ForeignKeyDesign
     /// <summary>
     /// Gets or sets the key's name in the saved table; null for a key that has not been saved.
     /// </summary>
-    public string? OriginalName { get; set; }
+    public string? OriginalName
+    {
+        get; set;
+    }
 
     /// <summary>
     /// Gets or sets the key's name.

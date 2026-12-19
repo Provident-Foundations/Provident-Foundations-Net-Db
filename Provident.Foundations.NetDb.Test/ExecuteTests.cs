@@ -10,7 +10,7 @@ public class ExecuteTests
     [Fact]
     public void FailingStatement_LeavesTheDatabaseUntouched()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT)");
         DataTable before = db.Read(() => db.Table("t"));
         db.Write(() => db.Table("t").Rows.Add(1));
@@ -35,7 +35,7 @@ public class ExecuteTests
     [Fact]
     public void Separators_AreOptional()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("""
                    CREATE TABLE a (x INT)
                    GO
@@ -51,7 +51,7 @@ public class ExecuteTests
     [Fact]
     public void Comment_OnMissingColumn_Fails()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT)");
 
         Assert.Contains("Column 'b' does not exist", Assert.Throws<InvalidOperationException>(() => db.Execute("COMMENT ON COLUMN t.b IS 'x'")).Message);
@@ -60,7 +60,7 @@ public class ExecuteTests
     [Fact]
     public void UnsupportedOrStrayText_IsASyntaxError()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal("Line 1: Unsupported statement starting with 'MERGE'.", Assert.Throws<FormatException>(() => db.Execute("MERGE INTO t")).Message);
         Assert.Equal("Line 2: Unsupported statement starting with 'a'.",
             Assert.Throws<FormatException>(() => db.Execute("CREATE TABLE t (x INT);\n a")).Message);

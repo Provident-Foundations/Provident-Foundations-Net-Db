@@ -44,7 +44,10 @@ public static class SqlSyntax
             SqlSyntaxKind kind;
             if (char.IsWhiteSpace(c))
             {
-                do { i++; } while (i < sql.Length && char.IsWhiteSpace(sql[i]));
+                do
+                {
+                    i++;
+                } while (i < sql.Length && char.IsWhiteSpace(sql[i]));
                 kind = SqlSyntaxKind.Whitespace;
             }
             else if (c == '-' && At(sql, i + 1, '-'))
@@ -56,7 +59,11 @@ public static class SqlSyntax
             else if (c == '/' && At(sql, i + 1, '*'))
             {
                 int end = sql.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                if (end < 0 && strict) throw new FormatException($"Line {line}: Unterminated /* comment.");
+                if (end < 0 && strict)
+                {
+                    throw new FormatException($"Line {line}: Unterminated /* comment.");
+                }
+
                 i = end < 0 ? sql.Length : end + 2;
                 kind = SqlSyntaxKind.Comment;
             }
@@ -67,12 +74,24 @@ public static class SqlSyntax
                 i++;
                 while (i < sql.Length)
                 {
-                    if (sql[i++] != close) continue;
-                    if (At(sql, i, close)) { i++; continue; }
+                    if (sql[i++] != close)
+                    {
+                        continue;
+                    }
+
+                    if (At(sql, i, close))
+                    {
+                        i++;
+                        continue;
+                    }
                     closed = true;
                     break;
                 }
-                if (!closed && strict) throw new FormatException($"Line {line}: Unterminated {c}{close}.");
+                if (!closed && strict)
+                {
+                    throw new FormatException($"Line {line}: Unterminated {c}{close}.");
+                }
+
                 kind = c == '\'' ? SqlSyntaxKind.String : SqlSyntaxKind.Identifier;
             }
             else if (c is '(' or ')' or ',' or ';')
@@ -94,10 +113,18 @@ public static class SqlSyntax
             {
                 while (i < sql.Length && !char.IsWhiteSpace(sql[i]) && sql[i] is not ('(' or ')' or ',' or ';' or '[' or '"' or '\'')
                        && !(sql[i] == ':' && At(sql, i + 1, ':'))
-                       && !(IsOperator(sql[i]) && !(sql[i] is '+' or '-' && sql[i - 1] is 'e' or 'E' && (char.IsAsciiDigit(sql[start]) || sql[start] == '.')))) i++;
+                       && !(IsOperator(sql[i]) && !(sql[i] is '+' or '-' && sql[i - 1] is 'e' or 'E' && (char.IsAsciiDigit(sql[start]) || sql[start] == '.'))))
+                {
+                    i++;
+                }
+
                 string word = sql[start..i];
                 int next = i;
-                while (next < sql.Length && char.IsWhiteSpace(sql[next])) next++;
+                while (next < sql.Length && char.IsWhiteSpace(sql[next]))
+                {
+                    next++;
+                }
+
                 kind = word.Length > 1 && word[0] is '@' or ':' or '$' ? SqlSyntaxKind.Parameter
                     : double.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? SqlSyntaxKind.Number
                     : HighlightKeywords.Contains(word) ? SqlSyntaxKind.Keyword

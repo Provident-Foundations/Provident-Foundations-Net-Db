@@ -85,7 +85,7 @@ internal static class ExampleDbManager
     private static bool ProcessSelection(char userSelection)
     {
         bool exit = false;
-        switch(userSelection)
+        switch (userSelection)
         {
             case '1':
                 break;

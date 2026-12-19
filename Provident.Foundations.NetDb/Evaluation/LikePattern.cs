@@ -18,7 +18,7 @@ internal static class LikePattern
     /// </returns>
     public static Regex ToRegex(string pattern, string? escape)
     {
-        var re = new StringBuilder(@"\A");
+        StringBuilder re = new StringBuilder(@"\A");
         for (int i = 0; i < pattern.Length; i++)
         {
             char c = pattern[i];

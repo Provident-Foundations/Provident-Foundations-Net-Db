@@ -15,7 +15,7 @@ public class AlterTableTests
     /// </returns>
     private static Database TableWithRows()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("CREATE TABLE t (a INT, b STRING DEFAULT '7', c INT)");
         db.Write(() =>
         {

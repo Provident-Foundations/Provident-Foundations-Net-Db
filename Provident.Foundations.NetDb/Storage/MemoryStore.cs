@@ -15,7 +15,9 @@ internal sealed class MemoryStore : IDatabaseStore
     public bool SyncToDisk
     {
         get => false;
-        set { }
+        set
+        {
+        }
     }
 
     /// <inheritdoc/>

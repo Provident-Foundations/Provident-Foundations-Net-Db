@@ -35,9 +35,13 @@ public sealed class NetDbRelationalDatabaseCreator : RelationalDatabaseCreator
     {
         NetDbConnection connection = (NetDbConnection)Dependencies.Connection.DbConnection;
         if (connection is null || connection.InnerDatabase is null)
+        {
             return false;
+        }
         else
+        {
             return connection.InnerDatabase.TableNames.Count > 0;
+        }
     }
 
 
@@ -84,6 +88,6 @@ public sealed class NetDbRelationalDatabaseCreator : RelationalDatabaseCreator
     /// <inheritdoc />
     public override void CreateTables()
     {
-        
+
     }
 }

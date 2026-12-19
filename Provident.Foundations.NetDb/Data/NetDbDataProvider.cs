@@ -5,7 +5,7 @@ using System.Data;
 
 namespace Provident.Foundations.NetDb.Data
 {
-    #pragma warning disable S6966 // Await-able method should be used
+#pragma warning disable S6966 // Await-able method should be used
 
     /// <summary>
     /// Implements data access operations for NetDB databases.
@@ -803,9 +803,11 @@ namespace Provident.Foundations.NetDb.Data
                 try
                 {
                     if (cancellationToken is null)
+                    {
                         cancellationToken = CancellationToken.None;
+                    }
 
-                    NetDbDataReader reader = await command.ExecuteReaderAsync(CommandBehavior.Default,cancellationToken.Value).ConfigureAwait(false);
+                    NetDbDataReader reader = await command.ExecuteReaderAsync(CommandBehavior.Default, cancellationToken.Value).ConfigureAwait(false);
                     result = new OperationResult<NetDbDataReader>(reader);
                 }
                 catch (Exception ex)
@@ -1428,7 +1430,7 @@ namespace Provident.Foundations.NetDb.Data
         /// An <see cref="IOperationResult{T}"/> of <see cref="NetDbDataReader"/> containing the result of the operation.
         /// If successful, the result returns a the <see cref="NetDbDataReader"/> resulting from the query.
         /// </returns>
-        public async Task<IOperationResult<NetDbDataReader>> GetDataReaderAsync(string sqlCommand, CancellationToken token) 
+        public async Task<IOperationResult<NetDbDataReader>> GetDataReaderAsync(string sqlCommand, CancellationToken token)
         {
             OperationResult<NetDbDataReader> result = new OperationResult<NetDbDataReader>(false);
 
@@ -2311,7 +2313,7 @@ namespace Provident.Foundations.NetDb.Data
                 return null;
             }
 
-            var command = new NetDbCommand(sqlQuery);
+            NetDbCommand command = new NetDbCommand(sqlQuery);
             command.Prepare();
             return [command];
         }

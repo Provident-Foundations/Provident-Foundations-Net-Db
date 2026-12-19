@@ -16,7 +16,7 @@ public class SelectTests
     /// </returns>
     private static Database People()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("""
                    CREATE TABLE people (id INT IDENTITY(1, 1) PRIMARY KEY, name VARCHAR(20) NOT NULL, age INT NULL, city VARCHAR(20));
                    INSERT INTO people (name, age, city) VALUES ('Ann', 30, 'Leeds'), ('bob', 25, 'York'), ('Cy', NULL, 'Leeds'), ('Di', 41, NULL)
@@ -139,7 +139,10 @@ public class SelectTests
     {
         using Database db = People();
         Assert.Equal(["Ann", "bob"], Column(db, "SELECT TOP 2 name FROM people ORDER BY id"));
-        Assert.Equal(["Ann"], Column(db, "SELECT TOP (@n) name FROM people ORDER BY id", new { n = 1 }));
+        Assert.Equal(["Ann"], Column(db, "SELECT TOP (@n) name FROM people ORDER BY id", new
+        {
+            n = 1
+        }));
         Assert.Equal(["bob", "Cy"], Column(db, "SELECT name FROM people ORDER BY id LIMIT 2 OFFSET 1"));
         Assert.Equal(["Cy", "Di"], Column(db, "SELECT name FROM people ORDER BY id OFFSET 2 ROWS FETCH NEXT 5 ROWS ONLY"));
     }
@@ -148,17 +151,23 @@ public class SelectTests
     public void Parameters_ComeFromObjectsOrDictionaries()
     {
         using Database db = People();
-        Assert.Equal(["Ann", "Di"], Column(db, "SELECT name FROM people WHERE age >= @min", new { min = 30 }));
+        Assert.Equal(["Ann", "Di"], Column(db, "SELECT name FROM people WHERE age >= @min", new
+        {
+            min = 30
+        }));
         Assert.Equal(["Cy"], Column(db, "SELECT name FROM people WHERE city = :city AND age IS NULL",
             new Dictionary<string, object?> { ["@CITY"] = "leeds" }));
-        Assert.Empty(Column(db, "SELECT name FROM people WHERE age = @age", new { age = (int?)null }));
+        Assert.Empty(Column(db, "SELECT name FROM people WHERE age = @age", new
+        {
+            age = (int?)null
+        }));
         Assert.Contains("Parameter @nope has no value", Assert.Throws<InvalidOperationException>(() => db.Query("SELECT @nope")).Message);
     }
 
     [Fact]
     public void WithoutFrom_ComputesOneRow()
     {
-        using var db = new Database();
+        using Database db = new Database();
         DataTable result = db.Query("SELECT 1 + 2 * 3 AS n, 'a' || 'b', NULL");
         Assert.Equal([7, "ab", DBNull.Value], result.Rows[0].ItemArray);
         Assert.Equal(typeof(object), result.Columns[2].DataType);

@@ -10,7 +10,9 @@ internal static class IoProvider
     public static void PromptUserInLine(string message)
     {
         if (!message.EndsWith(' '))
+        {
             message += ' ';
+        }
 
         Console.WriteLine();
         Console.Write(message);
@@ -25,7 +27,9 @@ internal static class IoProvider
         {
             fileName = Console.ReadLine();
             if (string.IsNullOrEmpty(fileName))
+            {
                 complete = true;
+            }
             else if (checkIfExists)
             {
                 if (!File.Exists(fileName))

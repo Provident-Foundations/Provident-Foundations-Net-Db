@@ -15,7 +15,7 @@ public class FetchTests
     /// </returns>
     private static Database Numbers()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("""
                    CREATE TABLE numbers (n INT PRIMARY KEY);
                    INSERT INTO numbers (n) VALUES (1), (2), (3), (4), (5)
@@ -89,9 +89,16 @@ public class FetchTests
     {
         using Database db = Numbers();
 
-        Assert.Equal([1, 2, 3], db.Query("SELECT n FROM numbers ORDER BY n FETCH FIRST @p ROWS ONLY", new { p = 3 })
+        Assert.Equal([1, 2, 3], db.Query("SELECT n FROM numbers ORDER BY n FETCH FIRST @p ROWS ONLY", new
+        {
+            p = 3
+        })
             .Rows.Cast<DataRow>().Select(r => r[0]));
-        Assert.Equal([3, 4], db.Query("SELECT n FROM numbers ORDER BY n OFFSET @a ROWS FETCH NEXT @b ROWS ONLY", new { a = 2, b = 2 })
+        Assert.Equal([3, 4], db.Query("SELECT n FROM numbers ORDER BY n OFFSET @a ROWS FETCH NEXT @b ROWS ONLY", new
+        {
+            a = 2,
+            b = 2
+        })
             .Rows.Cast<DataRow>().Select(r => r[0]));
     }
 

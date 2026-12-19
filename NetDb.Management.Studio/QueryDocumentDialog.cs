@@ -116,7 +116,10 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
     /// <value>
     /// <b>true</b> if the output contains an error; otherwise, <b>false</b>.
     /// </value>
-    public bool HasError { get; private set; }
+    public bool HasError
+    {
+        get; private set;
+    }
 
     /// <summary>
     /// Gets whether the document has unsaved changes.
@@ -356,9 +359,14 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             _executing = value;
             QueryEditor.ReadOnly = value;
             if (value)
+            {
                 SetPreLoadState();
+            }
             else
+            {
                 SetPostLoadState();
+            }
+
             SetDisplayState();
         });
     }
@@ -841,12 +849,12 @@ internal sealed partial class QueryDocumentDialog : ProvidentDialogBase
             Filter = "SQL files (*.sql)|*.sql|Text Files (*.txt)|*.txt|All files (*.*)|*.*",
             DefaultExt = "sql",
             AddExtension = true,
-            CheckFileExists=true,
-            CheckPathExists=true,
-            AutoUpgradeEnabled=true,
-            AddToRecent=true,
-            Multiselect=false,
-            SupportMultiDottedExtensions=true,
+            CheckFileExists = true,
+            CheckPathExists = true,
+            AutoUpgradeEnabled = true,
+            AddToRecent = true,
+            Multiselect = false,
+            SupportMultiDottedExtensions = true,
             FileName = _fileName is null ? string.Empty : Path.GetFileName(_fileName)
         };
 

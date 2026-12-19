@@ -57,7 +57,7 @@ internal sealed record ColumnScope(DataTable? Table, string? Alias = null, bool 
             ?? throw new InvalidOperationException($"Column '{reference.Name}' cannot be used here: there is no table to take it from.");
         bool before = Check(reference.Qualifier);
         List<ScopeSource> named = Candidates(reference.Qualifier);
-        var found = new List<(ScopeSource Part, DataColumn Column)>();
+        List<(ScopeSource Part, DataColumn Column)> found = new List<(ScopeSource Part, DataColumn Column)>();
         foreach (ScopeSource part in named)
         {
             if (part.Source.Columns[reference.Name] is { } column)
@@ -91,7 +91,7 @@ internal sealed record ColumnScope(DataTable? Table, string? Alias = null, bool 
     {
         DataTable table = Table ?? throw new FormatException($"Line {star.Line}: * needs a FROM clause.");
         bool before = Check(star.Qualifier);
-        var columns = new List<(string Name, DataColumn Column)>();
+        List<(string Name, DataColumn Column)> columns = new List<(string Name, DataColumn Column)>();
         foreach (ScopeSource part in Candidates(star.Qualifier))
         {
             foreach (DataColumn column in part.Source.Columns)

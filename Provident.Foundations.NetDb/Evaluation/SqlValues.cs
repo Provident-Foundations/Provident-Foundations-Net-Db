@@ -39,7 +39,7 @@ internal static class SqlValues
         (x, y) => x!.Length == y!.Length && x.Zip(y).All(pair => Equal(pair.First, pair.Second)),
         key =>
         {
-            var hash = new HashCode();
+            HashCode hash = new HashCode();
             foreach (object? value in key)
             {
                 hash.Add(Hash(value));

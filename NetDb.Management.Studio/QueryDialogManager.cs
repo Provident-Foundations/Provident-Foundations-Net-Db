@@ -47,7 +47,10 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     #endregion
 
     #region Public Properties
-    public bool IsExecuting { get; private set; }
+    public bool IsExecuting
+    {
+        get; private set;
+    }
     public QueryDocumentDialog? ActiveQuery => _owner.ActiveMdiChild as QueryDocumentDialog;
     public bool HasDocuments => _owner.MdiChildren.Length > 0;
     public bool HasUnsavedQueries => _owner.MdiChildren.OfType<QueryDocumentDialog>().Any(query => query.IsDirty);
@@ -75,12 +78,18 @@ internal sealed class QueryDialogManager : DisposableObjectBase
     {
         using OpenFileDialog dialog = new OpenFileDialog { Filter = "SQL files (*.sql)|*.sql|All files (*.*)|*.*" };
         if (dialog.ShowDialog(_owner) == DialogResult.OK)
+        {
             OpenSqlFile(dialog.FileName);
+        }
     }
 
     public void OpenSqlFile(string path)
     {
-        if (_getDatabase() is null || IsExecuting) return;
+        if (_getDatabase() is null || IsExecuting)
+        {
+            return;
+        }
+
         try
         {
             string sql = File.ReadAllText(path);

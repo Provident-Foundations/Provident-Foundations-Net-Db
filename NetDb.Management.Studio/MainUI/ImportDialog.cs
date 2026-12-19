@@ -59,8 +59,15 @@ public partial class ImportDialog : ProvidentDialogBase
         _accessOption.CheckedChanged += SourceChanged;
         _sheetBox.SelectedIndexChanged += SheetChanged;
         if (_database is not null)
+        {
             _tableList.Items.AddRange(_database.TableNames.Cast<object>().ToArray());
-        if (_tableList.Items.Count > 0) _tableList.SelectedIndex = 0;
+        }
+
+        if (_tableList.Items.Count > 0)
+        {
+            _tableList.SelectedIndex = 0;
+        }
+
         UpdateDestination();
         ShowStep(0);
     }
@@ -117,7 +124,10 @@ public partial class ImportDialog : ProvidentDialogBase
             _earlyOptions = false;
             ShowStep(0);
         }
-        else ShowStep(Math.Max(0, _step - 1));
+        else
+        {
+            ShowStep(Math.Max(0, _step - 1));
+        }
     }
 
     private void SourceOptionsClicked(object? sender, EventArgs e)
@@ -130,7 +140,11 @@ public partial class ImportDialog : ProvidentDialogBase
 
     private async void NextClicked(object? sender, EventArgs e)
     {
-        if (_busy || _cannotRetry) return;
+        if (_busy || _cannotRetry)
+        {
+            return;
+        }
+
         if (_step == 0)
         {
             if ((_data is not null && !_optionsChanged) || await LoadSourceAsync())
@@ -141,7 +155,10 @@ public partial class ImportDialog : ProvidentDialogBase
         }
         else if (_step == 1)
         {
-            if (TryGetMappings(out _, out _, allowEmpty: true)) ShowStep(2);
+            if (TryGetMappings(out _, out _, allowEmpty: true))
+            {
+                ShowStep(2);
+            }
         }
         else if (_step == 2)
         {
@@ -156,7 +173,11 @@ public partial class ImportDialog : ProvidentDialogBase
                 }
                 return;
             }
-            if (!TryGetMappings(out string table, out var mappings)) { ShowStep(1); return; }
+            if (!TryGetMappings(out string table, out List<ImportMapping>? mappings))
+            {
+                ShowStep(1);
+                return;
+            }
             _reviewText.Text = $"Source: {_pathBox.Text}\n" +
                 (_sheetBox.SelectedItem is XlsxSheet ? $"Worksheet: {_sheetBox.Text}\n" : string.Empty) +
                 $"Destination: {table}\nMode: {_destinationMode.Text}\nRows: {_data!.Rows.Length:N0}\n" +
@@ -187,7 +208,11 @@ public partial class ImportDialog : ProvidentDialogBase
 
     private void SourceChanged(object? sender, EventArgs e)
     {
-        if (_updating) return;
+        if (_updating)
+        {
+            return;
+        }
+
         _data = null;
         _previewGrid.Columns.Clear();
         _sourceError.Text = string.Empty;
@@ -199,14 +224,20 @@ public partial class ImportDialog : ProvidentDialogBase
 
     private async void SheetChanged(object? sender, EventArgs e)
     {
-        if (!_updating && !_busy && _step == 0 && _sheetBox.SelectedItem is XlsxSheet) await LoadSourceAsync();
+        if (!_updating && !_busy && _step == 0 && _sheetBox.SelectedItem is XlsxSheet)
+        {
+            await LoadSourceAsync();
+        }
     }
 
     private void OptionsChanged(object? sender, EventArgs e) => _optionsChanged = true;
     private void DestinationChanged(object? sender, EventArgs e)
     {
         UpdateDestination();
-        if (_data is not null) BuildMappings();
+        if (_data is not null)
+        {
+            BuildMappings();
+        }
     }
 
     private void UpdateDestination()
@@ -218,7 +249,11 @@ public partial class ImportDialog : ProvidentDialogBase
 
     private void ShowStep(int step)
     {
-        if (_pageHost.ContainsFocus) _nextButton.Focus();
+        if (_pageHost.ContainsFocus)
+        {
+            _nextButton.Focus();
+        }
+
         _step = step;
         _sourcePage.Visible = step == 0;
         _mappingPage.Visible = step == 1;
@@ -227,7 +262,7 @@ public partial class ImportDialog : ProvidentDialogBase
         _backButton.Enabled = step > 0 && !_busy && !_cannotRetry;
         _nextButton.Enabled = !_busy && !_cannotRetry;
         _nextButton.Text = step == 3 ? "Import" : "Next >";
-        var labels = new[] { _stepSource, _stepMapping, _stepOptions, _stepReview };
+        Label[] labels = new[] { _stepSource, _stepMapping, _stepOptions, _stepReview };
         for (int i = 0; i < labels.Length; i++)
         {
             labels[i].ForeColor = i == step ? Color.White : Color.LightSteelBlue;
@@ -256,17 +291,29 @@ public partial class ImportDialog : ProvidentDialogBase
 
     private async Task<bool> LoadSourceAsync()
     {
-        if (_busy) return false;
+        if (_busy)
+        {
+            return false;
+        }
+
         string path = _pathBox.Text.Trim();
         Label error = _step == 2 ? _optionsError : _sourceError;
-        if (path.Length == 0) { error.Text = "Choose a file to import."; return false; }
+        if (path.Length == 0)
+        {
+            error.Text = "Choose a file to import.";
+            return false;
+        }
         string extension = Path.GetExtension(path).ToLowerInvariant();
         if (_accessOption.Checked || extension is ".mdb" or ".accdb")
         {
             error.Text = "Access import requires a provider and is not supported.";
             return false;
         }
-        if (extension == ".xls") { error.Text = "Legacy .xls files are not supported; save the workbook as .xlsx."; return false; }
+        if (extension == ".xls")
+        {
+            error.Text = "Legacy .xls files are not supported; save the workbook as .xlsx.";
+            return false;
+        }
         bool excel = extension == ".xlsx";
         if ((_excelOption.Checked && !excel) || (_csvOption.Checked && excel))
         {
@@ -279,7 +326,13 @@ public partial class ImportDialog : ProvidentDialogBase
             return false;
         }
         bool headers = _headerCheck.Checked;
-        char? delimiter = _delimiterBox.SelectedIndex switch { 1 => ',', 2 => '\t', 3 => ';', _ => null };
+        char? delimiter = _delimiterBox.SelectedIndex switch
+        {
+            1 => ',',
+            2 => '\t',
+            3 => ';',
+            _ => null
+        };
         XlsxSheet? selected = _sheetBox.SelectedItem as XlsxSheet;
         _sourceError.Text = string.Empty;
         _optionsError.Text = string.Empty;
@@ -291,8 +344,12 @@ public partial class ImportDialog : ProvidentDialogBase
         {
             if (excel && selected is null)
             {
-                var sheets = await Task.Run(() => XlsxImportReader.GetSheets(path), operation.Token);
-                if (sheets.Count == 0) throw new FormatException("The workbook has no worksheets.");
+                IReadOnlyList<XlsxSheet> sheets = await Task.Run(() => XlsxImportReader.GetSheets(path), operation.Token);
+                if (sheets.Count == 0)
+                {
+                    throw new FormatException("The workbook has no worksheets.");
+                }
+
                 _updating = true;
                 _sheetBox.Items.Clear();
                 _sheetBox.DisplayMember = nameof(XlsxSheet.Name);
@@ -306,8 +363,16 @@ public partial class ImportDialog : ProvidentDialogBase
             _data = data;
             _optionsChanged = false;
             _previewGrid.Columns.Clear();
-            foreach (string name in data.Headers) _previewGrid.Columns.Add(name, name);
-            foreach (string[] row in data.Rows.Take(5)) _previewGrid.Rows.Add(row.Cast<object>().ToArray());
+            foreach (string name in data.Headers)
+            {
+                _previewGrid.Columns.Add(name, name);
+            }
+
+            foreach (string[] row in data.Rows.Take(5))
+            {
+                _previewGrid.Rows.Add(row.Cast<object>().ToArray());
+            }
+
             _statusLabel.Text = $"{data.Rows.Length:N0} rows ready to import.";
             return true;
         }
@@ -337,9 +402,16 @@ public partial class ImportDialog : ProvidentDialogBase
         {
             token.ThrowIfCancellationRequested();
             width = Math.Max(width, row.Length);
-            foreach (string value in row) characters += value.Length;
+            foreach (string value in row)
+            {
+                characters += value.Length;
+            }
+
             if (width > maxColumns || (long)width * (rows.Count + 1) > maxCells || characters > maxCharacters)
+            {
                 throw new FormatException("The source exceeds the import limit of 1,024 fields, 2,000,000 cells, or 32,000,000 characters.");
+            }
+
             rows.Add(row);
         }
 
@@ -348,12 +420,28 @@ public partial class ImportDialog : ProvidentDialogBase
             using var source = new DelimitedSource(path, headers, token, delimiter);
             string[] names = source.Headers.ToArray();
             AddRow(names);
-            while (source.ReadRow() is { } row) AddRow(row);
+            while (source.ReadRow() is { } row)
+            {
+                AddRow(row);
+            }
+
             return new ImportData(names, rows.Skip(1).ToArray());
         }
-        foreach (string[] row in XlsxImportReader.ReadRows(path, sheet!, token)) AddRow(row);
-        if (rows.Count == 0) throw new FormatException("The worksheet is empty.");
-        if (width == 0) throw new FormatException("The worksheet has no fields.");
+        foreach (string[] row in XlsxImportReader.ReadRows(path, sheet!, token))
+        {
+            AddRow(row);
+        }
+
+        if (rows.Count == 0)
+        {
+            throw new FormatException("The worksheet is empty.");
+        }
+
+        if (width == 0)
+        {
+            throw new FormatException("The worksheet has no fields.");
+        }
+
         string[] namesFromWorkbook = headers ? rows[0].Concat(Enumerable.Repeat(string.Empty, width - rows[0].Length)).ToArray()
             : Enumerable.Range(1, width).Select(i => "Column" + i).ToArray();
         DelimitedSource.ValidateHeaders(namesFromWorkbook);
@@ -364,7 +452,11 @@ public partial class ImportDialog : ProvidentDialogBase
 
     private void BuildMappings()
     {
-        if (_data is null) return;
+        if (_data is null)
+        {
+            return;
+        }
+
         _mappingGrid.Rows.Clear();
         HashSet<string>? existing = null;
         if (_destinationMode.SelectedIndex == 1 && _database is not null && _tableList.SelectedItem is string table)
@@ -382,7 +474,10 @@ public partial class ImportDialog : ProvidentDialogBase
             }
         }
         foreach (string header in _data.Headers)
+        {
             _mappingGrid.Rows.Add(header, existing is null || existing.Contains(header) ? header : string.Empty);
+        }
+
         _mappingError.Text = string.Empty;
     }
 
@@ -391,24 +486,48 @@ public partial class ImportDialog : ProvidentDialogBase
         table = _destinationMode.SelectedIndex == 1 ? _tableList.SelectedItem as string ?? string.Empty : _tableName.Text.Trim();
         mappings = [];
         _mappingGrid.EndEdit();
-        if (string.IsNullOrWhiteSpace(table)) { _mappingError.Text = "Choose or enter a destination table."; return false; }
+        if (string.IsNullOrWhiteSpace(table))
+        {
+            _mappingError.Text = "Choose or enter a destination table.";
+            return false;
+        }
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < _mappingGrid.Rows.Count; i++)
         {
             string name = Convert.ToString(_mappingGrid.Rows[i].Cells[1].Value)?.Trim() ?? string.Empty;
-            if (name.Length == 0) continue;
-            if (!names.Add(name)) { _mappingError.Text = "Destination fields must be unique."; return false; }
+            if (name.Length == 0)
+            {
+                continue;
+            }
+
+            if (!names.Add(name))
+            {
+                _mappingError.Text = "Destination fields must be unique.";
+                return false;
+            }
             mappings.Add(new ImportMapping(i, name));
         }
-        if (mappings.Count == 0 && !allowEmpty) { _mappingError.Text = "Map at least one field."; return false; }
+        if (mappings.Count == 0 && !allowEmpty)
+        {
+            _mappingError.Text = "Map at least one field.";
+            return false;
+        }
         _mappingError.Text = string.Empty;
         return true;
     }
 
     private async Task ImportAsync()
     {
-        if (_database is null || _data is null) { _reviewError.Text = "An open database and source are required."; return; }
-        if (!TryGetMappings(out string table, out var mappings)) { ShowStep(1); return; }
+        if (_database is null || _data is null)
+        {
+            _reviewError.Text = "An open database and source are required.";
+            return;
+        }
+        if (!TryGetMappings(out string table, out List<ImportMapping>? mappings))
+        {
+            ShowStep(1);
+            return;
+        }
         ImportData data = _data;
         using var operation = new CancellationTokenSource();
         _operation = operation;
@@ -425,7 +544,10 @@ public partial class ImportDialog : ProvidentDialogBase
                 await DelimitedImportService.CreateAsync(_database, data.Headers, rows, table, columns, mappings, operation.Token);
             }
             else
+            {
                 await DelimitedImportService.AppendAsync(_database, data.Headers, rows, table, mappings, operation.Token);
+            }
+
             _operation = null;
             _busy = false;
             DialogResult = DialogResult.OK;
@@ -449,7 +571,10 @@ public partial class ImportDialog : ProvidentDialogBase
         finally
         {
             _operation = null;
-            if (!IsDisposed) SetBusy(false);
+            if (!IsDisposed)
+            {
+                SetBusy(false);
+            }
         }
     }
 }

@@ -17,8 +17,8 @@ public sealed class ImportDialogTests
         {
             RunOnUiThread(() =>
             {
-                using var database = new Database();
-                using var dialog = new ImportDialog(database)
+                using Database database = new Database();
+                using ImportDialog dialog = new ImportDialog(database)
                 {
                     StartPosition = FormStartPosition.Manual,
                     Location = new Point(-12000, 100),
@@ -60,9 +60,9 @@ public sealed class ImportDialogTests
         {
             RunOnUiThread(() =>
             {
-                using var database = new Database();
+                using Database database = new Database();
                 database.Execute("CREATE TABLE People (Name VARCHAR(40) NOT NULL, Age INT NOT NULL)");
-                using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
                 dialog.Show();
                 Field<TextBox>(dialog, "_pathBox").Text = path;
                 Button next = Field<Button>(dialog, "_nextButton");
@@ -94,8 +94,8 @@ public sealed class ImportDialogTests
         {
             RunOnUiThread(() =>
             {
-                using var database = new Database();
-                using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                using Database database = new Database();
+                using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
                 dialog.Show();
                 Field<TextBox>(dialog, "_pathBox").Text = path;
                 Button next = Field<Button>(dialog, "_nextButton");
@@ -104,8 +104,8 @@ public sealed class ImportDialogTests
                 Field<TextBox>(dialog, "_tableName").Text = "CancelledImport";
                 next.PerformClick();
                 next.PerformClick();
-                using var acquired = new ManualResetEventSlim();
-                using var release = new ManualResetEventSlim();
+                using ManualResetEventSlim acquired = new ManualResetEventSlim();
+                using ManualResetEventSlim release = new ManualResetEventSlim();
                 Task blocker = Task.Run(() => database.Write(() => { acquired.Set(); release.Wait(); }));
                 try
                 {
@@ -138,8 +138,8 @@ public sealed class ImportDialogTests
         {
             RunOnUiThread(() =>
             {
-                using var database = new Database();
-                using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                using Database database = new Database();
+                using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
                 dialog.Show();
                 Field<TextBox>(dialog, "_pathBox").Text = path;
                 Button next = Field<Button>(dialog, "_nextButton");
@@ -172,17 +172,21 @@ public sealed class ImportDialogTests
         {
             RunOnUiThread(() =>
             {
-                using var database = new Database();
-                using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
-                using var timer = new System.Windows.Forms.Timer { Interval = 20 };
-                var elapsed = Stopwatch.StartNew();
+                using Database database = new Database();
+                using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                using System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 20 };
+                Stopwatch elapsed = Stopwatch.StartNew();
                 Exception? failure = null;
                 int step = 0;
                 timer.Tick += (_, _) =>
                 {
                     try
                     {
-                        if (elapsed.Elapsed > TimeSpan.FromSeconds(10)) throw new TimeoutException($"Modal import stalled at step {step}.");
+                        if (elapsed.Elapsed > TimeSpan.FromSeconds(10))
+                        {
+                            throw new TimeoutException($"Modal import stalled at step {step}.");
+                        }
+
                         Button next = Field<Button>(dialog, "_nextButton");
                         if (step == 0)
                         {
@@ -214,7 +218,9 @@ public sealed class ImportDialogTests
                             next.PerformClick();
                         }
                         else if (step == 5 && !string.IsNullOrEmpty(Field<Label>(dialog, "_reviewError").Text))
+                        {
                             throw new InvalidOperationException(Field<Label>(dialog, "_reviewError").Text);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -227,7 +233,11 @@ public sealed class ImportDialogTests
                 timer.Start();
                 DialogResult result = dialog.ShowDialog();
                 timer.Stop();
-                if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+                if (failure is not null)
+                {
+                    ExceptionDispatchInfo.Capture(failure).Throw();
+                }
+
                 Assert.Equal(DialogResult.OK, result);
                 Assert.Equal(2L, Convert.ToInt64(database.Scalar("SELECT COUNT(*) FROM ModalImport")));
             });
@@ -238,11 +248,11 @@ public sealed class ImportDialogTests
     [Fact]
     public void WizardPreviewsAndImportsWorkbook()
     {
-        using var file = new XlsxImportReaderTests.WorkbookFile(sheet: "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Name</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>Ada</t></is></c></row></sheetData></worksheet>");
+        using XlsxImportReaderTests.WorkbookFile file = new XlsxImportReaderTests.WorkbookFile(sheet: "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Name</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>Ada</t></is></c></row></sheetData></worksheet>");
         RunOnUiThread(() =>
         {
-            using var database = new Database();
-            using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+            using Database database = new Database();
+            using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
             dialog.Show();
             Field<TextBox>(dialog, "_pathBox").Text = file.Path;
             Field<Button>(dialog, "_previewButton").PerformClick();
@@ -268,8 +278,8 @@ public sealed class ImportDialogTests
         {
             RunOnUiThread(() =>
             {
-                using var database = new Database();
-                using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+                using Database database = new Database();
+                using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
                 dialog.Show();
                 Field<TextBox>(dialog, "_pathBox").Text = path;
                 Field<Button>(dialog, "_nextButton").PerformClick();
@@ -287,8 +297,8 @@ public sealed class ImportDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var database = new Database();
-            using var dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
+            using Database database = new Database();
+            using ImportDialog dialog = new ImportDialog(database) { StartPosition = FormStartPosition.Manual, Location = new Point(-12000, 100), ShowInTaskbar = false };
             dialog.Show();
             Field<RadioButton>(dialog, "_accessOption").Checked = true;
             Field<TextBox>(dialog, "_pathBox").Text = "example.accdb";
@@ -304,8 +314,8 @@ public sealed class ImportDialogTests
     {
         RunOnUiThread(() =>
         {
-            using var database = new Database();
-            using var dialog = new ImportDialog(database)
+            using Database database = new Database();
+            using ImportDialog dialog = new ImportDialog(database)
             {
                 StartPosition = FormStartPosition.Manual,
                 Location = new Point(-12000, 100),
@@ -327,7 +337,7 @@ public sealed class ImportDialogTests
     private static void PumpUntil(Func<bool> condition, string message)
     {
         SynchronizationContext? context = SynchronizationContext.Current;
-        var timer = Stopwatch.StartNew();
+        Stopwatch timer = Stopwatch.StartNew();
         while (!condition() && timer.Elapsed < TimeSpan.FromSeconds(10))
         {
             Application.DoEvents();
@@ -341,16 +351,25 @@ public sealed class ImportDialogTests
     private static void RunOnUiThread(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        Thread thread = new Thread(() =>
         {
-            using var context = new WindowsFormsSynchronizationContext();
+            using WindowsFormsSynchronizationContext context = new WindowsFormsSynchronizationContext();
             SynchronizationContext.SetSynchronizationContext(context);
-            try { action(); }
+            try
+            {
+                action();
+            }
             catch (Exception ex) { error = ex; }
-        }) { IsBackground = true };
+        })
+        {
+            IsBackground = true
+        };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(40)), "The STA test thread did not complete.");
-        if (error is not null) ExceptionDispatchInfo.Capture(error).Throw();
+        if (error is not null)
+        {
+            ExceptionDispatchInfo.Capture(error).Throw();
+        }
     }
 }

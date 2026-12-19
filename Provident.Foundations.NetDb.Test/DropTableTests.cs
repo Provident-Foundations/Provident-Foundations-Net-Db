@@ -13,7 +13,7 @@ public class DropTableTests
     /// </returns>
     private static Database ParentAndChild()
     {
-        var db = new Database();
+        Database db = new Database();
         db.Execute("""
                    CREATE TABLE p (id INT PRIMARY KEY);
                    CREATE TABLE c (pid INT CONSTRAINT fk REFERENCES p);

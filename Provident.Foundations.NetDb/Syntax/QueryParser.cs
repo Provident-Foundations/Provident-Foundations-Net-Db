@@ -50,7 +50,7 @@ internal static class QueryParser
         }
 
         string? table = null, alias = null;
-        var joins = new List<JoinClause>();
+        List<JoinClause> joins = new List<JoinClause>();
         if (sql.Accept("FROM"))
         {
             table = sql.ReadName();
@@ -67,7 +67,7 @@ internal static class QueryParser
         }
 
         SqlExpression? where = sql.Accept("WHERE") ? ExpressionParser.Parse(sql) : null;
-        var groupBy = new List<SqlExpression>();
+        List<SqlExpression> groupBy = new List<SqlExpression>();
         if (sql.Accept("GROUP", "BY"))
         {
             do
@@ -78,7 +78,7 @@ internal static class QueryParser
         }
 
         SqlExpression? having = sql.Accept("HAVING") ? ExpressionParser.Parse(sql, aggregates: true) : null;
-        var order = new List<OrderItem>();
+        List<OrderItem> order = new List<OrderItem>();
         if (sql.Accept("ORDER", "BY"))
         {
             do
@@ -215,7 +215,7 @@ internal static class QueryParser
         string[]? columns = sql.PeekIs("(") && !sql.PeekIs("SELECT", 1) ? sql.ReadNameList() : null;
         List<SelectItem>? output = sql.Accept("OUTPUT") ? ParseList(sql) : null;
 
-        var rows = new List<IReadOnlyList<SqlExpression?>>();
+        List<IReadOnlyList<SqlExpression?>> rows = new List<IReadOnlyList<SqlExpression?>>();
         SelectStatement? select = null;
         if (sql.Accept("DEFAULT", "VALUES"))
         {
@@ -226,7 +226,7 @@ internal static class QueryParser
             do
             {
                 sql.Expect("(");
-                var values = new List<SqlExpression?>();
+                List<SqlExpression?> values = new List<SqlExpression?>();
                 do
                 {
                     values.Add(sql.Accept("DEFAULT") ? null : ExpressionParser.Parse(sql));
@@ -267,7 +267,7 @@ internal static class QueryParser
         string table = sql.ReadName();
         string? alias = sql.ReadAlias();
         sql.Expect("SET");
-        var sets = new List<Assignment>();
+        List<Assignment> sets = new List<Assignment>();
         do
         {
             string column = sql.ReadName();
@@ -334,7 +334,7 @@ internal static class QueryParser
     /// </exception>
     private static List<SelectItem> ParseList(SqlTokenReader sql)
     {
-        var items = new List<SelectItem>();
+        List<SelectItem> items = new List<SelectItem>();
         do
         {
             int line = sql.Line;

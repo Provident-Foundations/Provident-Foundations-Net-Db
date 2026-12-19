@@ -38,10 +38,23 @@ public partial class SqlSyntaxEditor : SyntaxEditor
         if (e.Control && !e.Alt)
         {
             float zoom = ZoomFactor;
-            if (e.KeyCode is Keys.Add or Keys.Oemplus) zoom += 0.1f;
-            else if (!e.Shift && e.KeyCode is Keys.Subtract or Keys.OemMinus) zoom -= 0.1f;
-            else if (!e.Shift && e.KeyCode is Keys.D0 or Keys.NumPad0) zoom = 1f;
-            else { base.OnKeyDown(e); return; }
+            if (e.KeyCode is Keys.Add or Keys.Oemplus)
+            {
+                zoom += 0.1f;
+            }
+            else if (!e.Shift && e.KeyCode is Keys.Subtract or Keys.OemMinus)
+            {
+                zoom -= 0.1f;
+            }
+            else if (!e.Shift && e.KeyCode is Keys.D0 or Keys.NumPad0)
+            {
+                zoom = 1f;
+            }
+            else
+            {
+                base.OnKeyDown(e);
+                return;
+            }
             ZoomFactor = Math.Clamp(zoom, 0.5f, 3f);
             ZoomChanged?.Invoke(this, EventArgs.Empty);
             e.Handled = true;
@@ -56,7 +69,9 @@ public partial class SqlSyntaxEditor : SyntaxEditor
         float zoom = ZoomFactor;
         base.OnMouseWheel(e);
         if (ZoomFactor != zoom)
+        {
             ZoomChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <inheritdoc/>
@@ -84,7 +99,11 @@ public partial class SqlSyntaxEditor : SyntaxEditor
     /// <inheritdoc/>
     protected override void OnTextChanged(EventArgs e)
     {
-        if (_coloring) return;
+        if (_coloring)
+        {
+            return;
+        }
+
         base.OnTextChanged(e);
         if (_highlightTimer is not null && LicenseManager.UsageMode != LicenseUsageMode.Designtime)
         {
@@ -96,7 +115,11 @@ public partial class SqlSyntaxEditor : SyntaxEditor
     private void HandleHighlightTimerTick(object? sender, EventArgs e)
     {
         _highlightTimer.Stop();
-        if (!IsHandleCreated || IsDisposed) return;
+        if (!IsHandleCreated || IsDisposed)
+        {
+            return;
+        }
+
         string text = Text;
         IReadOnlyList<SqlSyntaxToken> tokens = SqlSyntax.Tokenize(text);
         int start = SelectionStart;
@@ -152,7 +175,10 @@ public partial class SqlSyntaxEditor : SyntaxEditor
         {
             IntPtr ole = IntPtr.Zero;
             if (SendMessage(handle, EmGetOleInterface, IntPtr.Zero, ref ole) == IntPtr.Zero || ole == IntPtr.Zero)
+            {
                 throw new InvalidOperationException("The editor's text document is unavailable.");
+            }
+
             try
             {
                 Guid id = TextDocumentId;
@@ -163,7 +189,11 @@ public partial class SqlSyntaxEditor : SyntaxEditor
             }
             catch
             {
-                if (_document != IntPtr.Zero) Marshal.Release(_document);
+                if (_document != IntPtr.Zero)
+                {
+                    Marshal.Release(_document);
+                }
+
                 throw;
             }
             finally
@@ -189,7 +219,10 @@ public partial class SqlSyntaxEditor : SyntaxEditor
     private delegate int UndoDelegate(IntPtr document, int count, out int actualCount);
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint { public int X; public int Y; }
+    private struct NativePoint
+    {
+        public int X; public int Y;
+    }
 
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam);

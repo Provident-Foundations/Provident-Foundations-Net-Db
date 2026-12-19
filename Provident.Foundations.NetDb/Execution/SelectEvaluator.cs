@@ -40,7 +40,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         Evaluator? where = compiler.CompileOptional(s.Where);
         List<Evaluator> groupBy = s.GroupBy.Select(compiler.Compile).ToList();
         Evaluator? having = compiler.CompileOptional(s.Having);
-        var order = new List<(int Item, Evaluator? Value, bool Descending, bool NullsFirst)>();
+        List<(int Item, Evaluator? Value, bool Descending, bool NullsFirst)> order = new List<(int Item, Evaluator? Value, bool Descending, bool NullsFirst)>();
         foreach (OrderItem key in s.OrderBy)
         {
             int item = ItemOf(key.Value, items);
@@ -56,7 +56,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         else
         {
             List<DataRow> rows = RowFilter.Matching(table, where, cancellationToken);
-            var one = new DataRow[1];
+            DataRow[] one = new DataRow[1];
             groups = !s.IsGrouped ? rows.Select(row =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -107,7 +107,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
 
         if (s.Distinct)
         {
-            var seen = new HashSet<object?[]>(SqlValues.KeyComparer);
+            HashSet<object?[]> seen = new HashSet<object?[]>(SqlValues.KeyComparer);
             results = results.Where(r =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -149,11 +149,11 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     private ColumnScope JoinedScope(SelectStatement s)
     {
         DataTable first = catalog.Get(s.Table!);
-        var tables = new List<(DataTable Source, string? Alias)> { (first, s.Alias) };
+        List<(DataTable Source, string? Alias)> tables = new List<(DataTable Source, string? Alias)> { (first, s.Alias) };
         tables.AddRange(s.Joins.Select(join => (catalog.Get(join.Table), join.Alias)));
 
-        var parts = new List<ScopeSource>();
-        var joined = new DataTable(first.TableName);
+        List<ScopeSource> parts = new List<ScopeSource>();
+        DataTable joined = new DataTable(first.TableName);
         foreach ((DataTable source, string? alias) in tables)
         {
             parts.Add(new ScopeSource(source, alias, joined.Columns.Count));
@@ -177,7 +177,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
             Evaluator on = compiler.Compile(join.On);
             var scratch = joined.NewRow();
             var group = new[] { scratch };
-            var next = new List<object[]>();
+            List<object[]> next = new List<object[]>();
             foreach (object[] left in combos)
             {
                 cancellationToken.ThrowIfCancellationRequested();

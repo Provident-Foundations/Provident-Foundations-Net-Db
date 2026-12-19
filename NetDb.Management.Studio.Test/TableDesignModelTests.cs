@@ -90,7 +90,7 @@ public sealed class TableDesignModelTests
     [Fact]
     public void Validator_RejectsDuplicateTableAndEmptyTable()
     {
-        var others = new Dictionary<string, IReadOnlyList<string>> { ["People"] = ["Id"] };
+        Dictionary<string, IReadOnlyList<string>> others = new Dictionary<string, IReadOnlyList<string>> { ["People"] = ["Id"] };
 
         Assert.Contains(Errors(TableDesignLoader.CreateNew("people"), others), e => e.Message.Contains("already exists"));
         Assert.Contains(Errors(new TableDesign { Name = "Empty" }), e => e.Message.Contains("at least one column"));
@@ -139,7 +139,7 @@ public sealed class TableDesignModelTests
     [Fact]
     public void Validator_RejectsIdentityChangeOnSavedColumn()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE T (Id INT NOT NULL IDENTITY(1, 1), Code INT NOT NULL)");
         TableDesign design = TableDesignLoader.Load(db, "T");
         design.FindColumn("Code")!.Identity = true;
@@ -184,7 +184,7 @@ public sealed class TableDesignModelTests
         design.MoveColumn(1, 0);
         Assert.Equal(["A", "Id"], design.Columns.Select(c => c.Name));
 
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE S (Id INT NOT NULL, A INT NULL)");
         TableDesign saved = TableDesignLoader.Load(db, "S");
 
@@ -233,7 +233,7 @@ public sealed class TableDesignModelTests
     [Fact]
     public void Loader_ReadsKeysIndexesAndRelationships()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE P (Id INT NOT NULL IDENTITY(10, 5), CONSTRAINT PK_P PRIMARY KEY (Id))");
         db.Execute("""
             CREATE TABLE C (
@@ -261,7 +261,7 @@ public sealed class TableDesignModelTests
     [Fact]
     public void Impact_ReportsDataEffects()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE T (Id INT NOT NULL, Name VARCHAR(10) NULL, Note VARCHAR(10) NULL)");
         db.Execute("INSERT INTO T (Id, Name, Note) VALUES (1, 'abcdefgh', NULL)");
         TableDesign design = TableDesignLoader.Load(db, "T");
@@ -282,7 +282,7 @@ public sealed class TableDesignModelTests
     [Fact]
     public void Impact_BlocksRequiredColumnWithNulls()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE T (Id INT NOT NULL, Name VARCHAR(10) NULL)");
         db.Execute("INSERT INTO T (Id) VALUES (1)");
         TableDesign design = TableDesignLoader.Load(db, "T");

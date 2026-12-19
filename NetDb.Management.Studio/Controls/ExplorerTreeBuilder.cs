@@ -51,7 +51,7 @@ internal static class ExplorerTreeBuilder
             }
 
             TreeNode indexes = tableNode.Nodes.Add("indexes", "Indexes", ExplorerTreeImages.Folder, ExplorerTreeImages.Folder);
-            foreach (var index in database.GetIndexes(name))
+            foreach ((string Name, string[] Columns) index in database.GetIndexes(name))
             {
                 indexes.Nodes.Add(index.Name, $"{index.Name} ({string.Join(", ", index.Columns)})",
                     ExplorerTreeImages.Index, ExplorerTreeImages.Index);

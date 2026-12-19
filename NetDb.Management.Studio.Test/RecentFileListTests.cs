@@ -11,14 +11,18 @@ public sealed class RecentFileListTests
         string storage = Path.Combine(directory, "recent.dat");
         try
         {
-            var list = new RecentFileList(storage);
+            RecentFileList list = new RecentFileList(storage);
             list.Load();
-            for (int i = 0; i < 12; i++) list.Add(Path.Combine(directory, $"File{i}.sql"));
+            for (int i = 0; i < 12; i++)
+            {
+                list.Add(Path.Combine(directory, $"File{i}.sql"));
+            }
+
             string promoted = Path.Combine(directory, "File5.sql");
             list.Add(promoted.ToUpperInvariant());
             list.Save();
 
-            var restored = new RecentFileList(storage);
+            RecentFileList restored = new RecentFileList(storage);
             restored.Load();
             Assert.Equal(10, restored.Paths.Count);
             Assert.Equal(promoted, restored.Paths[0], ignoreCase: true);
@@ -27,7 +31,7 @@ public sealed class RecentFileListTests
             Assert.Single(restored.Paths, path => string.Equals(path, promoted, StringComparison.OrdinalIgnoreCase));
             restored.Remove(promoted);
             restored.Save();
-            var afterRemoval = new RecentFileList(storage);
+            RecentFileList afterRemoval = new RecentFileList(storage);
             afterRemoval.Load();
             Assert.Equal(9, afterRemoval.Paths.Count);
             Assert.DoesNotContain(afterRemoval.Paths, path => string.Equals(path, promoted, StringComparison.OrdinalIgnoreCase));
@@ -35,7 +39,10 @@ public sealed class RecentFileListTests
         finally
         {
             File.Delete(storage);
-            if (Directory.Exists(directory)) Directory.Delete(directory);
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory);
+            }
         }
     }
 
@@ -47,7 +54,7 @@ public sealed class RecentFileListTests
         try
         {
             File.WriteAllBytes(path, corrupt);
-            var list = new RecentFileList(path);
+            RecentFileList list = new RecentFileList(path);
             Assert.Throws<InvalidDataException>(() => list.Load());
             Assert.Equal(corrupt, File.ReadAllBytes(path));
             Assert.Empty(list.Paths);

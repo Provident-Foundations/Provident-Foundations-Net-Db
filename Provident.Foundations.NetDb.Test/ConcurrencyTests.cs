@@ -11,11 +11,11 @@ public class ConcurrencyTests
     [Fact]
     public async Task ReadersNeverSeeHalfAWrite()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE a (n INT); CREATE TABLE b (n INT)");
         const int writers = 8, writesEach = 200;
         int torn = 0, failed = 0;
-        using var done = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource done = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         // Each write adds one row to each table, and every fifth one fails after adding them, so a
         // reader that ever sees the tables differ in size has seen part of a write.
@@ -81,7 +81,7 @@ public class ConcurrencyTests
     [Fact]
     public async Task SchemaChangesAndReadsInterleaveSafely()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (id INT IDENTITY PRIMARY KEY)");
         db.Write(() =>
         {
@@ -119,9 +119,9 @@ public class ConcurrencyTests
     [Fact]
     public async Task CancelledWriteRollsBackBeforePersistence()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (n INT)");
-        using var cancellation = new CancellationTokenSource();
+        using CancellationTokenSource cancellation = new CancellationTokenSource();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => db.WriteAsync(token =>
         {
@@ -136,12 +136,12 @@ public class ConcurrencyTests
     [Fact]
     public async Task AsyncCommandCancellationPreventsWrite()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (n INT)");
-        using var connection = new NetDbConnection(db);
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
-        using var command = new NetDbCommand("INSERT INTO t VALUES (1)", connection);
-        using var cancellation = new CancellationTokenSource();
+        using NetDbCommand command = new NetDbCommand("INSERT INTO t VALUES (1)", connection);
+        using CancellationTokenSource cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => command.ExecuteNonQueryAsync(cancellation.Token));
@@ -151,17 +151,20 @@ public class ConcurrencyTests
     [Fact]
     public async Task SqlReadersNeverSeeHalfAnSqlWrite()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE a (n INT); CREATE TABLE b (n INT)");
         int torn = 0;
-        using var done = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource done = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         Task[] writing = Enumerable.Range(0, 4).Select(w => Task.Run(() =>
         {
             for (int k = 0; k < 100; k++)
             {
                 done.Token.ThrowIfCancellationRequested();
-                db.Execute("INSERT INTO a VALUES (@k); INSERT INTO b VALUES (@k); UPDATE a SET n = n + 1 WHERE n = @k", new { k = w * 1000 + k });
+                db.Execute("INSERT INTO a VALUES (@k); INSERT INTO b VALUES (@k); UPDATE a SET n = n + 1 WHERE n = @k", new
+                {
+                    k = w * 1000 + k
+                });
             }
         }, TestContext.Current.CancellationToken)).ToArray();
         Task[] reading = Enumerable.Range(0, 4).Select(_ => Task.Run(() =>

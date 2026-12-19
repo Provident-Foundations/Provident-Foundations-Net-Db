@@ -10,9 +10,12 @@ public sealed class DateOnlyTypeTests
     [Fact]
     public void DateColumnsSupportDefaultsUpdatesCastsAndOrdering()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (id INT PRIMARY KEY, day DATE DEFAULT '2024-02-29'); INSERT INTO t (id) VALUES (1); INSERT INTO t VALUES (2, '0001-01-01'), (3, '9999-12-31'), (4, NULL)");
-        db.Execute("UPDATE t SET day = @value WHERE id = 2", new { value = new DateTime(2023, 5, 6, 14, 30, 0) });
+        db.Execute("UPDATE t SET day = @value WHERE id = 2", new
+        {
+            value = new DateTime(2023, 5, 6, 14, 30, 0)
+        });
 
         db.Read(() =>
         {
@@ -40,7 +43,7 @@ public sealed class DateOnlyTypeTests
     [InlineData("not-a-date")]
     public void InvalidDatesAreRejected(string value)
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (day DATE)");
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES (@value)", new { value }));
         Assert.Throws<InvalidOperationException>(() => db.Scalar("SELECT CAST(@value AS DATE)", new { value }));
@@ -50,7 +53,7 @@ public sealed class DateOnlyTypeTests
     [Fact]
     public void DateFunctionsArithmeticAndTimestampComparisonUseDateSemantics()
     {
-        using var db = new Database();
+        using Database db = new Database();
         Assert.Equal(2024, db.Scalar("SELECT YEAR(CAST('2024-02-29' AS DATE))"));
         Assert.Equal(2, db.Scalar("SELECT MONTH(CAST('2024-02-29' AS DATE))"));
         Assert.Equal(29, db.Scalar("SELECT DAY(CAST('2024-02-29' AS DATE))"));
@@ -66,7 +69,7 @@ public sealed class DateOnlyTypeTests
     [Fact]
     public void GroupingTreatsDateAndMidnightTimestampAsEqual()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (id INT); INSERT INTO t VALUES (1), (2)");
         Assert.Equal(1, db.Scalar("SELECT COUNT(DISTINCT CASE WHEN id = 1 THEN CAST('2024-02-29' AS DATE) ELSE CAST('2024-02-29' AS DATETIME) END) FROM t"));
     }
@@ -74,11 +77,11 @@ public sealed class DateOnlyTypeTests
     [Fact]
     public void AdoNetParametersAndReaderUseDateOnly()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         db.Execute("CREATE TABLE t (day DATE)");
-        using var command = new NetDbCommand("INSERT INTO t VALUES (@day)", connection);
+        using NetDbCommand command = new NetDbCommand("INSERT INTO t VALUES (@day)", connection);
         var parameter = command.Parameters.AddWithValue("day", new DateOnly(2024, 2, 29));
         Assert.Equal(DbType.Date, parameter.DbType);
         command.ExecuteNonQuery();
@@ -90,14 +93,14 @@ public sealed class DateOnlyTypeTests
         parameter.Value = "2023-02-29";
         Assert.Throws<InvalidOperationException>(() => command.ExecuteNonQuery());
 
-        using var parameterQuery = new NetDbCommand("SELECT @day", connection);
+        using NetDbCommand parameterQuery = new NetDbCommand("SELECT @day", connection);
         var queryParameter = parameterQuery.Parameters.AddWithValue("day", new DateOnly(2024, 2, 29));
         Assert.Equal(new DateOnly(2024, 2, 29), parameterQuery.ExecuteScalar());
         queryParameter.DbType = DbType.Date;
         queryParameter.Value = "2023-05-06";
         Assert.Equal(new DateOnly(2023, 5, 6), parameterQuery.ExecuteScalar());
 
-        using var query = new NetDbCommand("SELECT day FROM t ORDER BY day", connection);
+        using NetDbCommand query = new NetDbCommand("SELECT day FROM t ORDER BY day", connection);
         using NetDbDataReader reader = query.ExecuteReader();
         Assert.Equal(typeof(DateOnly), reader.GetFieldType(0));
         Assert.True(reader.Read());
@@ -112,7 +115,7 @@ public sealed class DateOnlyTypeTests
     [Fact]
     public void DateColumnsCanBeKeysAndCanBeAddedOrRetyped()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (day DATE PRIMARY KEY); INSERT INTO t VALUES ('2024-02-29'), ('2024-03-01')");
         Assert.Throws<InvalidOperationException>(() => db.Execute("INSERT INTO t VALUES ('2024-02-29')"));
         db.Execute("CREATE TABLE u (value STRING); INSERT INTO u VALUES ('2024-02-29'); ALTER TABLE u ALTER COLUMN value DATE");
@@ -128,7 +131,7 @@ public sealed class DateOnlyTypeTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
-            using var db = new Database();
+            using Database db = new Database();
             Assert.Equal("2024-02-29", db.Scalar("SELECT CAST(CAST('2024-02-29' AS DATE) AS VARCHAR)"));
         }
         finally
@@ -142,21 +145,21 @@ public sealed class DateOnlyTypeTests
     [InlineData(3652059)]
     public void CorruptStoredDatesAreRejected(int dayNumber)
     {
-        using var table = new DataTable("t");
+        using DataTable table = new DataTable("t");
         table.Columns.Add("day", typeof(DateOnly));
         table.Rows.Add(new DateOnly(2024, 2, 29));
-        using var stream = new MemoryStream();
-        using (var writer = new DataTableInstanceWriter(stream, leaveOpen: true))
+        using MemoryStream stream = new MemoryStream();
+        using (DataTableInstanceWriter writer = new DataTableInstanceWriter(stream, leaveOpen: true))
         {
             writer.Write(table);
         }
         stream.Position = stream.Length - sizeof(int);
-        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        using (BinaryWriter writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
         {
             writer.Write(dayNumber);
         }
         stream.Position = 0;
-        using var reader = new DataTableInstanceReader(stream);
+        using DataTableInstanceReader reader = new DataTableInstanceReader(stream);
         Assert.Throws<InvalidDataException>(() => reader.Read());
     }
 
@@ -166,13 +169,13 @@ public sealed class DateOnlyTypeTests
         string path = Path.Combine(Path.GetTempPath(), $"netdb-date-{Guid.NewGuid():N}.fakedb");
         try
         {
-            var db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+            Database db = new Database(path) { CheckpointInterval = TimeSpan.Zero };
             db.Execute("CREATE TABLE t (id INT PRIMARY KEY, day DATE DEFAULT '9999-12-31', stamp DATETIME); INSERT INTO t (id, stamp) VALUES (1, '2024-02-29 12:34:56')");
             db.Checkpoint();
             db.Execute("INSERT INTO t (id, day) VALUES (2, '0001-01-01'); UPDATE t SET day = '2024-02-29' WHERE id = 1");
             db.Abandon();
 
-            using (var reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero })
+            using (Database reopened = new Database(path) { CheckpointInterval = TimeSpan.Zero })
             {
                 Assert.Equal(new DateOnly(2024, 2, 29), reopened.Scalar("SELECT day FROM t WHERE id = 1"));
                 Assert.Equal(DateOnly.MinValue, reopened.Scalar("SELECT day FROM t WHERE id = 2"));
@@ -183,7 +186,7 @@ public sealed class DateOnlyTypeTests
                 reopened.Checkpoint();
             }
 
-            using var again = new Database(path) { CheckpointInterval = TimeSpan.Zero };
+            using Database again = new Database(path) { CheckpointInterval = TimeSpan.Zero };
             Assert.Equal(DateOnly.MaxValue, again.Scalar("SELECT day FROM t WHERE id = 3"));
         }
         finally

@@ -73,11 +73,11 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
                 }
                 catch (Exception rollbackFailure)
                 {
-                    var combined = new AggregateException(
+                    AggregateException combined = new AggregateException(
                         "The operation failed and undoing it failed too; the database is unavailable.", failure, rollbackFailure);
                     if (failure is StorageStateException)
                     {
-                        var uncertainRollback = new DatabaseCommitException(DatabaseCommitOutcome.Unknown,
+                        DatabaseCommitException uncertainRollback = new DatabaseCommitException(DatabaseCommitOutcome.Unknown,
                             "The write outcome is unknown and rollback failed; dispose and reopen the database.", combined);
                         gate.MarkUnavailable(uncertainRollback);
                         throw uncertainRollback;
@@ -87,7 +87,7 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
                 }
                 if (failure is StorageStateException)
                 {
-                    var uncertain = new DatabaseCommitException(DatabaseCommitOutcome.Unknown,
+                    DatabaseCommitException uncertain = new DatabaseCommitException(DatabaseCommitOutcome.Unknown,
                         "The write outcome is unknown; dispose and reopen the database.", failure);
                     gate.MarkUnavailable(uncertain);
                     throw uncertain;
@@ -100,7 +100,7 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
             }
             catch (Exception failure)
             {
-                var committed = new DatabaseCommitException(DatabaseCommitOutcome.Committed,
+                DatabaseCommitException committed = new DatabaseCommitException(DatabaseCommitOutcome.Committed,
                     "The write reached its commit point but could not be accepted in memory; the database is unavailable.", failure);
                 gate.MarkUnavailable(committed);
                 throw committed;
@@ -126,7 +126,7 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
             catch (Exception failure)
             {
                 checkpointFailed(failure);
-                var committed = new DatabaseCommitException(DatabaseCommitOutcome.Committed,
+                DatabaseCommitException committed = new DatabaseCommitException(DatabaseCommitOutcome.Committed,
                     "The write committed, but an unexpected checkpoint failure made the database unavailable.", failure);
                 gate.MarkUnavailable(committed);
                 throw committed;

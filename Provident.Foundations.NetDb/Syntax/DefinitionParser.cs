@@ -31,8 +31,8 @@ internal static class DefinitionParser
     {
         bool ifNotExists = sql.Accept("IF", "NOT", "EXISTS");
         string name = sql.ReadName();
-        var columns = new List<ColumnDefinition>();
-        var keys = new List<KeyDefinition>();
+        List<ColumnDefinition> columns = new List<ColumnDefinition>();
+        List<KeyDefinition> keys = new List<KeyDefinition>();
         sql.Expect("(");
         do
         {
@@ -82,7 +82,7 @@ internal static class DefinitionParser
     public static DropTableStatement ParseDropTable(SqlTokenReader sql, int line)
     {
         bool ifExists = sql.Accept("IF", "EXISTS");
-        var names = new List<string>();
+        List<string> names = new List<string>();
         do
         {
             names.Add(sql.ReadName());
@@ -112,7 +112,7 @@ internal static class DefinitionParser
     {
         sql.Accept("ONLY");
         string table = sql.ReadName();
-        var actions = new List<AlterTableAction>();
+        List<AlterTableAction> actions = new List<AlterTableAction>();
         string? repeat = null;
         do
         {
@@ -286,7 +286,7 @@ internal static class DefinitionParser
             return ParseTableKey(sql) is { } key ? new AddKeyAction(line, key) : null;
         }
 
-        var keys = new List<KeyDefinition>();
+        List<KeyDefinition> keys = new List<KeyDefinition>();
         return new AddColumnAction(line, ParseColumn(sql, keys), keys);
     }
 
@@ -375,7 +375,7 @@ internal static class DefinitionParser
     private static ModifyColumnAction ParseModify(SqlTokenReader sql, int line)
     {
         sql.Accept("COLUMN");
-        var keys = new List<KeyDefinition>();
+        List<KeyDefinition> keys = new List<KeyDefinition>();
         return new ModifyColumnAction(line, ParseColumn(sql, keys), keys);
     }
 
@@ -437,11 +437,17 @@ internal static class DefinitionParser
             int line = sql.Line;
             if (sql.Accept("NULL"))
             {
-                column = column with { AllowNull = true };
+                column = column with
+                {
+                    AllowNull = true
+                };
             }
             else if (sql.Accept("NOT", "NULL"))
             {
-                column = column with { AllowNull = false };
+                column = column with
+                {
+                    AllowNull = false
+                };
             }
             else if (sql.Accept("IDENTITY"))
             {
@@ -455,7 +461,10 @@ internal static class DefinitionParser
             }
             else if (sql.Accept("DEFAULT"))
             {
-                column = column with { Default = ReadDefault(sql) };
+                column = column with
+                {
+                    Default = ReadDefault(sql)
+                };
             }
             else if (sql.Accept("PRIMARY", "KEY"))
             {

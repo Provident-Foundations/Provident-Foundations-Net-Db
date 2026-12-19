@@ -56,7 +56,7 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void Commands_RunThroughTheAbstractAdoNetTypes()
     {
-        using var db = new Database();
+        using Database db = new Database();
         using DbConnection connection = new NetDbConnection(db);
         connection.Open();
 
@@ -89,8 +89,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void ExecuteScalar_TellsNullFromNoRows()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         Run(connection, "CREATE TABLE t (a INT); INSERT INTO t VALUES (NULL)");
 
@@ -102,8 +102,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void ExecuteScalar_ReadsTheFirstResultSet()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
 
         Assert.Equal(1, Scalar(connection, "SELECT 1; SELECT 2"));
@@ -112,8 +112,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void ExecuteScalar_NowReturnsUtcTime()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         DateTime before = DateTime.UtcNow;
         DateTime value = Assert.IsType<DateTime>(Scalar(connection, "SELECT NOW()"));
@@ -125,8 +125,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void AScriptWithSeveralResults_IsReadOneResultSetAtATime()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         using NetDbCommand command = connection.CreateCommand();
         command.CommandText = """
@@ -145,7 +145,7 @@ public sealed class AdoNetTests : IDisposable
 
         static List<int> ReadInts(DbDataReader r)
         {
-            var values = new List<int>();
+            List<int> values = new List<int>();
             while (r.Read())
             {
                 values.Add(r.GetInt32(0));
@@ -158,8 +158,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void ExecuteNonQuery_CountsChangedRows_AndIsMinusOneForReads()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         Run(connection, "CREATE TABLE t (a INT)");
 
@@ -171,11 +171,11 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void Parameters_MatchByNameWithOrWithoutPrefix_AndConvertToTheirDbType()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         Run(connection, "CREATE TABLE t (id INT, flag BIT)");
-        using var command = new NetDbCommand("INSERT INTO t VALUES (:id, @flag)", connection);
+        using NetDbCommand command = new NetDbCommand("INSERT INTO t VALUES (:id, @flag)", connection);
         command.Parameters.Add(new NetDbParameter("ID", "42") { DbType = DbType.Int32 });
         command.Parameters.AddWithValue("$flag", true);
 
@@ -189,11 +189,11 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void BadParameters_AreRefusedBeforeAnythingChanges()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         Run(connection, "CREATE TABLE t (id INT)");
-        using var command = new NetDbCommand("INSERT INTO t VALUES (@id)", connection);
+        using NetDbCommand command = new NetDbCommand("INSERT INTO t VALUES (@id)", connection);
         NetDbParameter id = command.Parameters.Add(new NetDbParameter("@id", "x") { DbType = DbType.Int32 });
 
         Assert.StartsWith("Parameter @id:", Assert.Throws<InvalidOperationException>(() => command.ExecuteNonQuery()).Message);
@@ -205,8 +205,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void AFailingCommand_ChangesNothing()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
         Run(connection, "CREATE TABLE t (id INT PRIMARY KEY)");
 
@@ -219,8 +219,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void Commands_NeedAnOpenConnection()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         using NetDbCommand command = connection.CreateCommand();
         command.CommandText = "SELECT 1";
 
@@ -234,8 +234,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void ClosingAConnection_LeavesAGivenDatabaseOpen()
     {
-        using var db = new Database();
-        using (var connection = new NetDbConnection(db))
+        using Database db = new Database();
+        using (NetDbConnection connection = new NetDbConnection(db))
         {
             connection.Open();
             Run(connection, "CREATE TABLE t (a INT)");
@@ -247,8 +247,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void PrivateMemoryDatabases_AreNotShared_AndVanishOnClose()
     {
-        using var first = new NetDbConnection("Data Source=:memory:");
-        using var second = new NetDbConnection("Data Source=:memory:");
+        using NetDbConnection first = new NetDbConnection("Data Source=:memory:");
+        using NetDbConnection second = new NetDbConnection("Data Source=:memory:");
         first.Open();
         second.Open();
         Run(first, "CREATE TABLE t (a INT)");
@@ -264,8 +264,8 @@ public sealed class AdoNetTests : IDisposable
     public void NamedMemoryDatabases_AreSharedWhileAnyConnectionIsOpen()
     {
         string connectionString = $"Data Source=shared-{Guid.NewGuid():N};Mode=Memory";
-        using var first = new NetDbConnection(connectionString);
-        using var second = new NetDbConnection(connectionString.ToUpperInvariant());
+        using NetDbConnection first = new NetDbConnection(connectionString);
+        using NetDbConnection second = new NetDbConnection(connectionString.ToUpperInvariant());
         first.Open();
         second.Open();
         Run(first, "CREATE TABLE t (a INT); INSERT INTO t VALUES (7)");
@@ -280,8 +280,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void FileDatabases_AreSharedInTheProcess_AndSavedWhenTheLastConnectionCloses()
     {
-        using (var first = new NetDbConnection($"Data Source={path}"))
-        using (var second = new NetDbConnection($"Filename={path}"))
+        using (NetDbConnection first = new NetDbConnection($"Data Source={path}"))
+        using (NetDbConnection second = new NetDbConnection($"Filename={path}"))
         {
             first.Open();
             second.Open();
@@ -291,14 +291,14 @@ public sealed class AdoNetTests : IDisposable
             Run(second, "INSERT INTO t VALUES (2)");
         }
 
-        using var db = new Database(path);
+        using Database db = new Database(path);
         Assert.Equal(2, db.Scalar("SELECT COUNT(*) FROM t"));
     }
 
     [Fact]
     public void ConnectionStrings_RefuseUnknownKeywordsAndModes()
     {
-        var builder = new NetDbConnectionStringBuilder("datasource=x.db;mode=memory");
+        NetDbConnectionStringBuilder builder = new NetDbConnectionStringBuilder("datasource=x.db;mode=memory");
 
         Assert.Equal(("x.db", NetDbOpenMode.Memory), (builder.DataSource, builder.Mode));
         Assert.Equal("Data Source=x.db;Mode=Memory", builder.ConnectionString);
@@ -310,8 +310,8 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void Transactions_AreRefusedForNow()
     {
-        using var db = new Database();
-        using var connection = new NetDbConnection(db);
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
 
         Assert.Throws<NotSupportedException>(() => connection.BeginTransaction());
@@ -320,13 +320,13 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public async Task CancelStopsAsyncCommandWaitingForDatabaseLock()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (n INT)");
-        using var connection = new NetDbConnection(db);
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
-        using var command = new NetDbCommand("SELECT COUNT(*) FROM t", connection);
-        using var entered = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
+        using NetDbCommand command = new NetDbCommand("SELECT COUNT(*) FROM t", connection);
+        using ManualResetEventSlim entered = new ManualResetEventSlim();
+        using ManualResetEventSlim release = new ManualResetEventSlim();
 
         Task holder = Task.Run(() => db.Write(() =>
         {
@@ -357,11 +357,11 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void ReaderBehaviors_AreHonored()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT); INSERT INTO t VALUES (1), (2)");
-        var connection = new NetDbConnection(db);
+        NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
-        using var command = new NetDbCommand("SELECT a FROM t ORDER BY a; SELECT 9", connection);
+        using NetDbCommand command = new NetDbCommand("SELECT a FROM t ORDER BY a; SELECT 9", connection);
 
         using (NetDbDataReader single = command.ExecuteReader(CommandBehavior.SingleRow))
         {
@@ -388,12 +388,12 @@ public sealed class AdoNetTests : IDisposable
     [Fact]
     public void TableDirect_ReadsAWholeTable()
     {
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT); INSERT INTO t VALUES (5)");
-        using var connection = new NetDbConnection(db);
+        using NetDbConnection connection = new NetDbConnection(db);
         connection.Open();
 
-        using var command = new NetDbCommand("t", connection) { CommandType = CommandType.TableDirect };
+        using NetDbCommand command = new NetDbCommand("t", connection) { CommandType = CommandType.TableDirect };
 
         Assert.Equal(5, command.ExecuteScalar());
         Assert.Throws<NotSupportedException>(() => command.CommandType = CommandType.StoredProcedure);
@@ -404,13 +404,13 @@ public sealed class AdoNetTests : IDisposable
     {
         DbProviderFactories.RegisterFactory("NetDb", NetDbProviderFactory.Instance);
         DbProviderFactory factory = DbProviderFactories.GetFactory("NetDb");
-        using var db = new Database();
+        using Database db = new Database();
         db.Execute("CREATE TABLE t (a INT, b VARCHAR(5)); INSERT INTO t VALUES (1, 'x'), (2, 'y')");
 
-        using var connection = new NetDbConnection(db);
+        using NetDbConnection connection = new NetDbConnection(db);
         DbDataAdapter adapter = factory.CreateDataAdapter()!;
         adapter.SelectCommand = new NetDbCommand("SELECT * FROM t ORDER BY a", connection);
-        var set = new DataSet();
+        DataSet set = new DataSet();
         adapter.Fill(set);
 
         Assert.Equal(["1 x", "2 y"], set.Tables[0].Rows.Cast<DataRow>().Select(r => string.Join(" ", r.ItemArray)));

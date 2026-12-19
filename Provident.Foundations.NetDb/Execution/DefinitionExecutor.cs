@@ -29,7 +29,7 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     /// </exception>
     public void Create(CreateTableStatement s)
     {
-        var created = new DataTable(s.Name);
+        DataTable created = new DataTable(s.Name);
         foreach (ColumnDefinition definition in s.Columns)
         {
             if (created.FindColumn(definition.Name) is not null)
@@ -244,7 +244,7 @@ internal sealed class DefinitionExecutor(Catalog catalog, IDatabaseSchema schema
     private static DataColumn NewColumn(ColumnDefinition definition)
     {
         Type type = definition.Type.ClrType;
-        var column = new DataColumn(definition.Name, type) { AllowDBNull = definition.AllowNull };
+        DataColumn column = new DataColumn(definition.Name, type) { AllowDBNull = definition.AllowNull };
         if (type == typeof(string))
         {
             column.MaxLength = definition.Type.MaxLength;
