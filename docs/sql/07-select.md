@@ -10,7 +10,7 @@ SELECT [DISTINCT | ALL] [TOP n | TOP (expr)] item [, item]...
 	[GROUP BY expr [, expr]...]
 	[HAVING condition]
 	[ORDER BY expr [ASC | DESC] [NULLS { FIRST | LAST }] [, ...]]
-	[LIMIT n [OFFSET m] | OFFSET m ROWS [FETCH { FIRST | NEXT } n ROWS ONLY]]
+	[LIMIT n [OFFSET m] | [OFFSET m { ROW | ROWS }] [FETCH { FIRST | NEXT } [n] { ROW | ROWS } ONLY]]
 
 item := * | alias.* | expr [[AS] alias]
 ```
@@ -44,11 +44,14 @@ SELECT name FROM customers WHERE city IS NOT NULL;
 
 `TOP n` returns the first `n` rows of the sorted result. `LIMIT n [OFFSET m]` and
 `OFFSET m ROWS FETCH NEXT n ROWS ONLY` page through the result in the PostgreSQL and SQL-standard styles.
+`OFFSET` and `FETCH` may each be used alone, as Entity Framework writes them for `Skip` and `Take`; `FETCH FIRST ROW ONLY`
+without a count fetches one row.
 
 ```sql
 SELECT TOP 2 name FROM customers ORDER BY name;                    -- Ann, Bob
 SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 1;         -- Bob, Cy
 SELECT name FROM customers ORDER BY id OFFSET 2 ROWS FETCH NEXT 1 ROWS ONLY;   -- Cy
+SELECT name FROM customers ORDER BY name FETCH FIRST 2 ROWS ONLY;               -- Ann, Bob
 ```
 
 ## DISTINCT

@@ -105,7 +105,7 @@ public interface ISqlDatabase
     ///   [FROM t [[AS] alias] [WITH ( hints )]]
     ///   [WHERE condition] [GROUP BY expr [, expr]...] [HAVING condition]
     ///   [ORDER BY { expr | alias | position } [ASC | DESC] [NULLS FIRST | NULLS LAST] [, ...]...]
-    ///   [LIMIT n [OFFSET m] | OFFSET m { ROW | ROWS } [FETCH { FIRST | NEXT } n { ROW | ROWS } ONLY]]
+    ///   [LIMIT n [OFFSET m] | [OFFSET m { ROW | ROWS }] [FETCH { FIRST | NEXT } [n] { ROW | ROWS } ONLY]]
     ///   item := * | t.* | expr [[AS] alias]
     /// </code>
     /// <para>

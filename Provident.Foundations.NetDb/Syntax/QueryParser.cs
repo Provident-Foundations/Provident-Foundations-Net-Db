@@ -104,14 +104,18 @@ internal static class QueryParser
                 offset = ExpressionParser.ParseTerm(sql);
             }
         }
-        else if (sql.Accept("OFFSET"))
+        else
         {
-            offset = ExpressionParser.ParseTerm(sql);
-            if (!sql.Accept("ROWS"))
+            if (sql.Accept("OFFSET"))
             {
-                sql.Accept("ROW");
+                offset = ExpressionParser.ParseTerm(sql);
+                if (!sql.Accept("ROWS"))
+                {
+                    sql.Accept("ROW");
+                }
             }
 
+            // Entity Framework writes FETCH FIRST n ROWS ONLY without OFFSET for Take, First and Single.
             if (sql.Accept("FETCH"))
             {
                 if (!sql.Accept("NEXT"))
@@ -119,7 +123,8 @@ internal static class QueryParser
                     sql.Expect("FIRST");
                 }
 
-                limit = limit is null ? ExpressionParser.ParseTerm(sql) : throw sql.Error("Use TOP or FETCH, not both.");
+                SqlExpression count = sql.PeekIs("ROW") || sql.PeekIs("ROWS") ? new Literal(sql.Line, 1) : ExpressionParser.ParseTerm(sql);
+                limit = limit is null ? count : throw sql.Error("Use TOP or FETCH, not both.");
                 if (!sql.Accept("ROWS"))
                 {
                     sql.Expect("ROW");

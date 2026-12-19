@@ -244,6 +244,40 @@ public sealed class NetDbCommand : DbCommand
     public new NetDbDataReader ExecuteReader(CommandBehavior behavior) =>
         ExecuteWithCancellation(token => ExecuteReaderCore(behavior, token), CancellationToken.None);
 
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="behavior"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<NetDbDataReader> ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        bool schemaOnly = behavior.HasFlag(CommandBehavior.SchemaOnly);
+        (List<DataTable> results, int affected) = Run(readOnlyRequired: schemaOnly, cancellationToken);
+        if (behavior.HasFlag(CommandBehavior.SingleResult) || behavior.HasFlag(CommandBehavior.SingleRow))
+        {
+            results = results.Take(1).ToList();
+        }
+
+        foreach (DataTable result in results)
+        {
+            if (schemaOnly)
+            {
+                result.Rows.Clear();
+            }
+            else if (behavior.HasFlag(CommandBehavior.SingleRow))
+            {
+                while (result.Rows.Count > 1)
+                {
+                    result.Rows.RemoveAt(result.Rows.Count - 1);
+                }
+            }
+        }
+
+        return new NetDbDataReader(results, affected, behavior.HasFlag(CommandBehavior.CloseConnection) ? Connection : null);
+
+    }
     /// <inheritdoc/>
     protected override Task<DbDataReader> ExecuteDbDataReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken) =>
         ExecuteAsyncWithCancellation<DbDataReader>(token => ExecuteReaderCore(behavior, token), cancellationToken);

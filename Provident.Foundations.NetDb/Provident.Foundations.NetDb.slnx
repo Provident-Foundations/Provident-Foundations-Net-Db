@@ -13,6 +13,7 @@
   <Project Path="../NetDb.Management.Studio.Test/NetDb.Management.Studio.Test.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
+  <Project Path="../NetDb.Management.Studio/NetDB Studion Installer/NetDB Studion Installer.vdproj" Type="Installer" />
   <Project Path="../NetDb.Management.Studio/NetDb.Management.Studio.csproj">
     <Platform Solution="Debug|x64" Project="x64" />
   </Project>

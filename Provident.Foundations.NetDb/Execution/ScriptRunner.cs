@@ -18,6 +18,8 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     private readonly RowChangeExecutor rows;
     private readonly DefinitionExecutor definitions;
     private readonly CancellationToken cancellationToken;
+    private DataTable? lastResult;
+    private int fetched;
 
     /// <summary>
     /// Prepares to run a script.
@@ -67,6 +69,11 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
                 if (outcome.Output is not null)
                 {
                     results.Add(outcome.Output);
+                    if (statement is not FetchStatement)
+                    {
+                        lastResult = outcome.Output;
+                        fetched = 0;
+                    }
                 }
             }
             catch (Exception e) when (e is InvalidOperationException or DataException or ArgumentException or ArithmeticException or InvalidCastException)
@@ -129,5 +136,22 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
     {
         definitions.Comment(node);
         return StatementResult.None;
+    }
+
+    /// <inheritdoc/>
+    public StatementResult Visit(FetchStatement node)
+    {
+        DataTable source = lastResult
+            ?? throw new InvalidOperationException("FETCH needs an earlier statement in the script that returns rows.");
+        int start = node.First ? 0 : fetched;
+        int count = Math.Max(0, Math.Min(node.RowCount, source.Rows.Count - start));
+        DataTable page = source.Clone();
+        for (int k = 0; k < count; k++)
+        {
+            page.ImportRow(source.Rows[start + k]);
+        }
+
+        fetched = start + count;
+        return new StatementResult(0, page);
     }
 }

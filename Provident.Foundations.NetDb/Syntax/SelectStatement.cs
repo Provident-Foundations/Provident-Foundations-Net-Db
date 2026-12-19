@@ -10,7 +10,7 @@ namespace Provident.Foundations.NetDb.Syntax;
 ///     [{ [INNER] JOIN | LEFT [OUTER] JOIN } t [[AS] alias] ON condition]...]
 ///   [WHERE condition] [GROUP BY expr [, expr]...] [HAVING condition]
 ///   [ORDER BY expr [ASC | DESC] [NULLS FIRST | NULLS LAST] [, ...]...]
-///   [LIMIT term [OFFSET term] | OFFSET term { ROW | ROWS } [FETCH { FIRST | NEXT } term { ROW | ROWS } ONLY]]
+///   [LIMIT term [OFFSET term] | [OFFSET term { ROW | ROWS }] [FETCH { FIRST | NEXT } [term] { ROW | ROWS } ONLY]]
 /// item := * | t.* | expr [[AS] alias]
 /// </code>
 /// TOP, LIMIT and FETCH all become <see cref="Limit"/>.

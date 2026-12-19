@@ -78,6 +78,7 @@ internal static class ScriptParser
                     : sql.Accept("DROP", "INDEX") ? DefinitionParser.ParseDropIndex(sql, line)
                     : sql.Accept("ALTER", "TABLE") ? DefinitionParser.ParseAlterTable(sql, line)
                     : sql.Accept("COMMENT", "ON") ? DefinitionParser.ParseComment(sql, line)
+                    : sql.Accept("FETCH") ? DefinitionParser.ParseFetch(sql, line)
                     : throw sql.Error($"Unsupported statement starting with '{sql.Peek()}'."));
             }
         }

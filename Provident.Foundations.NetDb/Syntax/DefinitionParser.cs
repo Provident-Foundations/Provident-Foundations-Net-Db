@@ -241,6 +241,37 @@ internal static class DefinitionParser
     }
 
     /// <summary>
+    /// Parses FETCH { FIRST | NEXT } n { ROW | ROWS } [ONLY].
+    /// </summary>
+    /// <param name="sql">The script, positioned after FETCH.</param>
+    /// <param name="line">The line on which FETCH is written.</param>
+    /// <returns>
+    /// The statement.
+    /// </returns>
+    public static FetchStatement ParseFetch(SqlTokenReader sql, int line)
+    {
+        bool first = sql.Accept("FIRST");
+        if (!first && !sql.Accept("NEXT"))
+        {
+            throw sql.Error($"Expected FIRST or NEXT after FETCH but found '{sql.Peek()}'.");
+        }
+
+        string count = sql.Next();
+        if (!int.TryParse(count, out int rows) || rows < 0)
+        {
+            throw sql.Error($"Expected a number of rows after FETCH but found '{count}'.");
+        }
+
+        if (!sql.Accept("ROWS") && !sql.Accept("ROW"))
+        {
+            throw sql.Error($"Expected ROW or ROWS but found '{sql.Peek()}'.");
+        }
+
+        sql.Accept("ONLY");
+        return new FetchStatement(line, first, rows);
+    }
+
+    /// <summary>
     /// Parses ALTER TABLE's ADD action.
     /// </summary>
     /// <param name="sql">The script, positioned after ADD.</param>

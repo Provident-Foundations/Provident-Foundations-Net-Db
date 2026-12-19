@@ -98,4 +98,13 @@ internal interface IStatementVisitor<out T>
     /// What the visitor makes of it.
     /// </returns>
     T Visit(CommentStatement node);
+
+    /// <summary>
+    /// Visits a FETCH statement.
+    /// </summary>
+    /// <param name="node">The node.</param>
+    /// <returns>
+    /// What the visitor makes of it.
+    /// </returns>
+    T Visit(FetchStatement node);
 }

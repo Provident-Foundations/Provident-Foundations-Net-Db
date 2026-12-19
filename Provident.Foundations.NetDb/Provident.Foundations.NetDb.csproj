@@ -39,6 +39,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
     <PackageReference Include="Provident.Foundations" Version="11.98.5" />
     <InternalsVisibleTo Include="Provident.Foundations.NetDb.Test" />
   </ItemGroup>
