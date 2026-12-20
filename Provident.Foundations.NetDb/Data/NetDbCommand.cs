@@ -24,7 +24,7 @@ namespace Provident.Foundations.NetDb.Data;
 /// </remarks>
 public sealed class NetDbCommand : DbCommand
 {
-    private string _commandText = "";
+    private string _commandText = string.Empty;
     private CommandType _commandType = CommandType.Text;
     private readonly object _executionGate = new();
     private CancellationTokenSource? _activeExecution;
@@ -251,12 +251,12 @@ public sealed class NetDbCommand : DbCommand
         ExecuteWithCancellation(token => ExecuteReaderCore(behavior, token), CancellationToken.None);
 
     /// <summary>
-    /// 
+    /// Execute the command and return a <see cref="NetDbDataReader"/> with the results, as <paramref name="behavior"/> asks.
     /// </summary>
     /// <param name="behavior"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    public async Task<NetDbDataReader> ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
+    public new async Task<NetDbDataReader> ExecuteReaderAsync(CommandBehavior behavior, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         bool schemaOnly = behavior.HasFlag(CommandBehavior.SchemaOnly);

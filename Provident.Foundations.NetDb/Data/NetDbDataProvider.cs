@@ -533,6 +533,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="sqlStatements">
         /// The SQL statements to execute, or null to do nothing.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An operation result containing the total rows affected, or the execution errors.
         /// </returns>
@@ -684,6 +685,7 @@ namespace Provident.Foundations.NetDb.Data
         /// committed if a later command fails.
         /// </remarks>
         /// <param name="commands">The NetDB commands to execute, or null to do nothing.</param>
+        /// <param name="token"></param>
         /// <returns>An operation result containing the total rows affected, or the execution errors.</returns>
         public async Task<IOperationResult<int>> ExecuteBatchAsync(IEnumerable<NetDbCommand>? commands, CancellationToken token)
         {
@@ -789,6 +791,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="command">
         /// The <see cref="NetDbCommand"/> to be executed.
         /// </param>
+        /// <param name="cancellationToken"></param>
         /// <returns>
         /// A <see cref="IOperationResult{T}"/> containing the <see cref="NetDbDataReader"/>
         /// resulting from the query, or the <see cref="Exception"/> if the operation
@@ -826,6 +829,7 @@ namespace Provident.Foundations.NetDb.Data
         /// Asynchronously executes the supplied NetDB SQL script.
         /// </summary>
         /// <param name="sql">The SQL script to execute.</param>
+        /// <param name="token"></param>
         /// <returns>
         /// An operation result containing the affected row count or the execution errors.
         /// </returns>
@@ -884,6 +888,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="sqlQuery">
         /// The text of the SQL to be executed to read data.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// A <see cref="IOperationResult{T}"/> containing the <see cref="DataTable"/>
         /// resulting from the query, or the <see cref="Exception"/> if the operation
@@ -1067,6 +1072,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="parameterList">
         /// An <see cref="IEnumerable{T}"/> of <see cref="NetDbParameter"/> instances to send to the command.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult"/> instance containing the result of the operation.
         /// </returns>
@@ -1189,6 +1195,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="sql">
         /// A string containing the SQL statement to be executed.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> of <see cref="int"/> containing the result of the operation.
         /// If successful, the result contains an integer indicating the number of affected rows.
@@ -1319,6 +1326,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="parameterList">
         /// An <see cref="IEnumerable{T}"/> of <see cref="NetDbParameter"/> instances to send to the command.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> of <see cref="int"/> containing the result of the operation.
         /// If successful, the result contains an integer indicating the number of affected rows.
@@ -1426,6 +1434,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="sqlCommand">
         /// A string containing the SQL to be executed.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> of <see cref="NetDbDataReader"/> containing the result of the operation.
         /// If successful, the result returns a the <see cref="NetDbDataReader"/> resulting from the query.
@@ -1580,6 +1589,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="sqlToExecute">
         /// A string containing the SQL query to execute.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> containing the result of the operation.
         /// If successful, the result contains an <see cref="NetDbDataReader"/> containing the results for reading.
@@ -1791,6 +1801,7 @@ namespace Provident.Foundations.NetDb.Data
         /// <param name="sqlToExecute">
         /// A string containing the SQL query to execute.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> containing the result of the operation.
         /// If successful, the result contains an <see cref="NetDbDataReader"/> containing the results for reading.
@@ -1945,6 +1956,7 @@ namespace Provident.Foundations.NetDb.Data
         /// A <see cref="List{T}"/> of <see cref="NetDbParameter"/> instances defined
         /// and populated for the stored procedure.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> containing the result of the operation.
         /// If successful, the result contains an <see cref="NetDbDataReader"/> containing the results for reading.
@@ -2070,6 +2082,7 @@ namespace Provident.Foundations.NetDb.Data
         /// A <see cref="List{T}"/> of <see cref="NetDbParameter"/> instances defined
         /// and populated for the stored procedure.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> containing the result of the operation.
         /// If successful, the result contains an <see cref="NetDbDataReader"/> containing the results for reading.
@@ -2195,6 +2208,7 @@ namespace Provident.Foundations.NetDb.Data
         /// A <see cref="List{T}"/> of <see cref="NetDbParameter"/> instances defined
         /// and populated for the stored procedure.
         /// </param>
+        /// <param name="token"></param>
         /// <returns>
         /// An <see cref="IOperationResult{T}"/> containing the result of the operation.
         /// If successful, the result contains an <see cref="NetDbDataReader"/> containing the results for reading.
@@ -2454,6 +2468,7 @@ namespace Provident.Foundations.NetDb.Data
         /// Asynchronously tests the ability to connect to the database described by a NetDB connection string.
         /// </summary>
         /// <param name="connectionString">The NetDB connection string.</param>
+        /// <param name="token"></param>
         /// <returns>A task producing an operation result indicating whether the connection succeeded.</returns>
         public Task<IOperationResult> TestConnectionAsync(NetDbConnectionStringBuilder connectionString, CancellationToken token)
         {

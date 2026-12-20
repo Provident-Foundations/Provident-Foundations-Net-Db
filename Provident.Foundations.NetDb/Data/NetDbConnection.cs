@@ -133,7 +133,7 @@ public sealed class NetDbConnection : DbConnection
     /// </exception>
     public override void Open()
     {
-        if (open is not null)
+        if (open is not null && _given is not null)
         {
             throw new InvalidOperationException("The connection is already open.");
         }

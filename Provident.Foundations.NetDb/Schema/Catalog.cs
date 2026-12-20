@@ -96,16 +96,18 @@ internal sealed class Catalog(DataSet set) : DisposableObjectBase
     /// </returns>
     public DataTable? Find(string name)
     {
+        DataTable? tableReference = null;
+
         ObjectDisposedException.ThrowIf(_dataSet is null, this);
         foreach (DataTable table in _dataSet.Tables)
         {
             if (table.TableName.Equals(name, StringComparison.OrdinalIgnoreCase))
             {
-                return table;
+                tableReference = table;
             }
         }
 
-        return null;
+        return tableReference;
     }
 
     /// <summary>
