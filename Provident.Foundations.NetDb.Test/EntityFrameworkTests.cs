@@ -54,24 +54,27 @@ public sealed class EntityFrameworkTests
     }
 
     [Fact]
-    public void Context_ExplicitlyRejectsIncompleteProvider()
+    public void Context_ResolvesNetDbConnection()
     {
-        var options = new DbContextOptionsBuilder<TestContext>().UseNetDb("Data Source=:memory:").Options;
-        var exception = Assert.Throws<NotSupportedException>(() => new TestContext(options));
-        Assert.Contains("not complete", exception.Message);
+        DbContextOptions<TestContext> options = new DbContextOptionsBuilder<TestContext>()
+            .UseNetDb("Data Source=:memory:").Options;
+        using TestContext context = new TestContext(options);
+
+        Assert.IsType<NetDbConnection>(context.Database.GetDbConnection());
     }
 
     [Fact]
-    public void Context_RejectsIncompleteProviderWithInternalServiceProvider()
+    public void Context_ResolvesNetDbConnectionFromInternalServiceProvider()
     {
         ServiceCollection collection = new ServiceCollection();
-        new EntityFrameworkServicesBuilder(collection).TryAddCoreServices();
-        using var services = collection.BuildServiceProvider();
-        var options = new DbContextOptionsBuilder<TestContext>()
+        new NetDbOptionsExtension().ApplyServices(collection);
+        using ServiceProvider services = collection.BuildServiceProvider();
+        DbContextOptions<TestContext> options = new DbContextOptionsBuilder<TestContext>()
             .UseInternalServiceProvider(services)
             .UseNetDb("Data Source=:memory:").Options;
-        var exception = Assert.Throws<NotSupportedException>(() => new TestContext(options));
-        Assert.Contains("not complete", exception.Message);
+        using TestContext context = new TestContext(options);
+
+        Assert.IsType<NetDbConnection>(context.Database.GetDbConnection());
     }
 
     private sealed class TestContext(DbContextOptions<TestContext> options) : DbContext(options);
