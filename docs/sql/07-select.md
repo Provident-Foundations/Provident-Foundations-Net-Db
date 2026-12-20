@@ -107,5 +107,6 @@ SELECT name FROM customers WITH (NOLOCK);
 ## Rules
 
 - A `SELECT` returns a detached table. Changing the result does not change the stored rows.
-- Subqueries are not supported. See [Unsupported features](14-unsupported-and-compatibility.md).
+- A subquery is allowed only as a table in `FROM` or `JOIN`; see [Joins](08-joins.md). Subqueries in expressions
+  are not supported. See [Unsupported features](14-unsupported-and-compatibility.md).
 - Use `ORDER BY` whenever the order of the rows matters.

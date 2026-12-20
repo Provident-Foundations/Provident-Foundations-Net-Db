@@ -50,10 +50,11 @@ internal static class QueryParser
         }
 
         string? table = null, alias = null;
+        SelectStatement? subquery = null;
         List<JoinClause> joins = new List<JoinClause>();
         if (sql.Accept("FROM"))
         {
-            table = sql.ReadName();
+            (table, subquery) = ParseSource(sql);
             alias = sql.ReadAlias();
             if (sql.Accept("WITH"))
             {
@@ -139,6 +140,7 @@ internal static class QueryParser
             Distinct = distinct,
             Items = items,
             Table = table,
+            Subquery = subquery,
             Alias = alias,
             Joins = joins,
             Where = where,
@@ -191,10 +193,34 @@ internal static class QueryParser
             return null;
         }
 
-        string table = sql.ReadName();
+        (string? table, SelectStatement? subquery) = ParseSource(sql);
         string? alias = sql.ReadAlias();
         sql.Expect("ON");
-        return new JoinClause(kind, table, alias, ExpressionParser.Parse(sql));
+        return new JoinClause(kind, table, subquery, alias, ExpressionParser.Parse(sql));
+    }
+
+    /// <summary>
+    /// Parses what a FROM or JOIN reads rows from: a table name, or a parenthesised SELECT.
+    /// </summary>
+    /// <param name="sql">The script, positioned at the table name or '('.</param>
+    /// <returns>
+    /// The table's name, or the subquery, with the other null.
+    /// </returns>
+    /// <exception cref="FormatException">
+    /// The next words are neither a name nor a complete subquery.
+    /// </exception>
+    private static (string? Table, SelectStatement? Subquery) ParseSource(SqlTokenReader sql)
+    {
+        if (!sql.Accept("("))
+        {
+            return (sql.ReadName(), null);
+        }
+
+        int at = sql.Line;
+        sql.Expect("SELECT");
+        SelectStatement subquery = ParseSelect(sql, at);
+        sql.Expect(")");
+        return (null, subquery);
     }
 
     /// <summary>

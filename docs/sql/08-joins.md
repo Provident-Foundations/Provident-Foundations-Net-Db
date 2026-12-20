@@ -12,6 +12,9 @@ FROM t1 [AS a1]
 
 `INNER` and `OUTER` are optional. `LEFT JOIN` and `LEFT OUTER JOIN` mean the same thing.
 
+A table can be replaced by a parenthesised `SELECT`, called a subquery, in `FROM` or in any join. See
+[Subqueries as tables](#subqueries-as-tables).
+
 ## INNER JOIN
 
 An `INNER JOIN` keeps only the pairs of rows that satisfy the condition.
@@ -54,6 +57,22 @@ LEFT JOIN regions r ON r.city = c.city
 ORDER BY o.id;
 -- Ann 10 North, Ann 20 North, Cy 5 North
 ```
+
+## Subqueries as tables
+
+A parenthesised `SELECT` can stand where a table name can, in `FROM` or after `JOIN`. The subquery runs first and its
+rows are read like a table, so give it an alias and qualify its columns with the alias.
+
+```sql
+SELECT c.name, t.total
+FROM customers c
+LEFT JOIN (SELECT customer_id, SUM(total) AS total FROM orders GROUP BY customer_id) AS t ON t.customer_id = c.id
+ORDER BY c.id;
+
+SELECT s.total FROM (SELECT total FROM orders WHERE total > 5) s;
+```
+
+Subqueries can be nested. A subquery cannot refer to columns of the statement that holds it.
 
 ## Column names
 

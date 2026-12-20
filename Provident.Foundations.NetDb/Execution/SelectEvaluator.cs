@@ -30,7 +30,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     public DataTable Run(SelectStatement s)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        DataTable? table = s.Table is null ? null : catalog.Get(s.Table);
+        DataTable? table = s.Table is null && s.Subquery is null ? null : Source(s.Table, s.Subquery, s.Alias);
         compiler.Scope = ColumnScope.None;
         Evaluator? limit = compiler.CompileOptional(s.Limit);
         Evaluator? offset = compiler.CompileOptional(s.Offset);
@@ -132,6 +132,34 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     }
 
     /// <summary>
+    /// Gets the table that a FROM or JOIN reads rows from.
+    /// </summary>
+    /// <remarks>
+    /// A subquery is run to completion first, and its rows are read as a table named for its alias, or <c>Result</c>.
+    /// It cannot see the columns of the statement that holds it.
+    /// </remarks>
+    /// <param name="name">The name of the stored table; ignored when there is a subquery.</param>
+    /// <param name="subquery">The subquery, or null to read the stored table.</param>
+    /// <param name="alias">The alias written after the table or subquery, or null.</param>
+    /// <returns>
+    /// The stored table, or the subquery's rows.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The table does not exist, or the subquery cannot be run.
+    /// </exception>
+    private DataTable Source(string? name, SelectStatement? subquery, string? alias)
+    {
+        if (subquery is null)
+        {
+            return catalog.Get(name!);
+        }
+
+        DataTable derived = Run(subquery);
+        derived.TableName = alias ?? "Result";
+        return derived;
+    }
+
+    /// <summary>
     /// Joins the statement's tables into one table of combined rows.
     /// </summary>
     /// <remarks>
@@ -139,7 +167,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     /// grows with the product of the row counts. A LEFT join keeps each unmatched row once, with NULLs
     /// for the joined table's columns.
     /// </remarks>
-    /// <param name="s">The statement, which has a FROM table and at least one join.</param>
+    /// <param name="s">The statement, which has a FROM table or subquery and at least one join.</param>
     /// <returns>
     /// A scope over the combined rows, which are named for the FROM table.
     /// </returns>
@@ -148,9 +176,9 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     /// </exception>
     private ColumnScope JoinedScope(SelectStatement s)
     {
-        DataTable first = catalog.Get(s.Table!);
+        DataTable first = Source(s.Table, s.Subquery, s.Alias);
         List<(DataTable Source, string? Alias)> tables = new List<(DataTable Source, string? Alias)> { (first, s.Alias) };
-        tables.AddRange(s.Joins.Select(join => (catalog.Get(join.Table), join.Alias)));
+        tables.AddRange(s.Joins.Select(join => (Source(join.Table, join.Subquery, join.Alias), join.Alias)));
 
         List<ScopeSource> parts = new List<ScopeSource>();
         DataTable joined = new DataTable(first.TableName);
