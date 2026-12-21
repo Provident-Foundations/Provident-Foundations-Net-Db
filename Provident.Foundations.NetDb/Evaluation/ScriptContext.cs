@@ -24,6 +24,12 @@ internal sealed class ScriptContext(IReadOnlyDictionary<string, object?> paramet
     }
 
     /// <summary>
+    /// The rows that the subqueries now running were started from, the innermost last, which columns
+    /// of an enclosing statement read.
+    /// </summary>
+    public List<System.Data.DataRow[]> OuterGroups { get; } = [];
+
+    /// <summary>
     /// The identity of the row most recently inserted by this script, or null; SCOPE_IDENTITY() reads it.
     /// </summary>
     public object? LastIdentity

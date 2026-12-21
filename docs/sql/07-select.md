@@ -107,6 +107,8 @@ SELECT name FROM customers WITH (NOLOCK);
 ## Rules
 
 - A `SELECT` returns a detached table. Changing the result does not change the stored rows.
-- A subquery is allowed only as a table in `FROM` or `JOIN`; see [Joins](08-joins.md). Subqueries in expressions
-  are not supported. See [Unsupported features](14-unsupported-and-compatibility.md).
+- A subquery is allowed as a table in `FROM` or `JOIN`; see [Joins](08-joins.md). In expressions only
+  `EXISTS (SELECT ...)` and `NOT EXISTS (SELECT ...)` are supported, in `WHERE`, `HAVING`, `ON`, the select list and
+  so on; its subquery may refer to columns of the statement around it. `IN (SELECT ...)` and scalar subqueries are not
+  supported. See [Unsupported features](14-unsupported-and-compatibility.md).
 - Use `ORDER BY` whenever the order of the rows matters.

@@ -51,7 +51,7 @@ names; Unicode; comments; multi-statement scripts (the last result is returned);
 populated table; overflow and divide-by-zero errors; 20 000-item IN lists; 3 000-term OR/AND chains; opening the same file twice is refused
 with a clear `IOException`; 100 concurrent inserts gave 0 errors; `Backup` round-trip.
 
-**Unsupported SQL** (clear errors, no crashes): RIGHT, FULL and CROSS joins, comma joins, subqueries (IN/EXISTS/scalar), UNION, CTE/WITH, views, window functions, MERGE,
+**Unsupported SQL** (clear errors, no crashes): RIGHT, FULL and CROSS joins, comma joins, subqueries (IN/scalar; EXISTS is supported), UNION, CTE/WITH, views, window functions, MERGE,
 triggers, CHECK enforcement (parsed, then dropped), and `BEGIN TRANSACTION` as SQL (transactions are API-only via `ITransactionalDatabase`).
 
 ### 2.2 Management Studio shell

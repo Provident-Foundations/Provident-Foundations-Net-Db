@@ -42,6 +42,30 @@ internal sealed record ColumnScope(DataTable? Table, string? Alias = null, bool 
     }
 
     /// <summary>
+    /// Tells whether a reference names a column of one of the scope's tables.
+    /// </summary>
+    /// <param name="reference">The reference; not <c>*</c>.</param>
+    /// <returns>
+    /// True when the qualifier, if any, names a table of the scope and that table has the column.
+    /// </returns>
+    public bool Contains(ColumnReference reference)
+    {
+        if (Table is null)
+        {
+            return false;
+        }
+
+        if (reference.Qualifier is { } qualifier && !IsPseudoName(qualifier)
+            && !Parts.Any(part => qualifier.Equals(part.Alias, StringComparison.OrdinalIgnoreCase)
+                                  || qualifier.Equals(part.Source.TableName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return Candidates(reference.Qualifier).Any(part => part.Source.Columns[reference.Name] is not null);
+    }
+
+    /// <summary>
     /// Finds the column a reference names.
     /// </summary>
     /// <param name="reference">The reference; not <c>*</c>.</param>

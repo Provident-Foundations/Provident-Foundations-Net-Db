@@ -82,6 +82,15 @@ internal interface IExpressionVisitor<out T>
     T Visit(InExpression node);
 
     /// <summary>
+    /// Visits EXISTS ( subquery ).
+    /// </summary>
+    /// <param name="node">The node.</param>
+    /// <returns>
+    /// What the visitor makes of it.
+    /// </returns>
+    T Visit(ExistsExpression node);
+
+    /// <summary>
     /// Visits LIKE or ILIKE.
     /// </summary>
     /// <param name="node">The node.</param>

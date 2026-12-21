@@ -14,7 +14,7 @@ but breaks a rule, such as a duplicate key, raises `InvalidOperationException`.
 | `FULL JOIN` | `FormatException` | |
 | `CROSS JOIN` | `FormatException` | |
 | Comma joins (`FROM a, b`) | `FormatException` | Use `INNER JOIN ... ON`. |
-| Subqueries in expressions (`IN (SELECT ...)`, `EXISTS`, scalar) | `FormatException` | A subquery is allowed only in `FROM` and `JOIN`; see [Joins](08-joins.md). |
+| Subqueries in expressions other than `EXISTS` (`IN (SELECT ...)`, scalar) | `FormatException` | `EXISTS` and `NOT EXISTS` are supported; otherwise a subquery is allowed only in `FROM` and `JOIN`; see [Joins](08-joins.md). |
 | `UNION` | `FormatException` | Run the queries separately and combine the results in the application. |
 | `EXCEPT` and `INTERSECT` | Not supported | Not separately tested. Run the queries separately instead. |
 | `UPDATE ... FROM` | `FormatException` | Put the matching condition in `WHERE`. |
@@ -106,7 +106,7 @@ you share them with systems that still use the older one.
 ## Known limits
 
 - There are no tablespaces, filegroups or storage options. The clauses that name them are accepted and ignored.
-- There are no subqueries in expressions, set operations or the join types listed above. Plan queries that need them as
+- There are no `IN (SELECT ...)` or scalar subqueries, set operations or the join types listed above. Plan queries that need them as
   two or more statements.
 - The engine runs in one process. The change log is opened with exclusive access, so another process cannot open the same
   database file while it is in use. Named in-memory databases are described in [Connections and modes](02-connections-and-modes.md).

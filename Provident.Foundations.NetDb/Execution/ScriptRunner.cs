@@ -35,6 +35,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
         ScriptContext context = new ScriptContext(parameters);
         ExpressionCompiler compiler = new ExpressionCompiler(context);
         _selects = new SelectEvaluator(catalog, compiler, cancellationToken);
+        compiler.Selects = _selects;
         rows = new RowChangeExecutor(catalog, compiler, context, _selects, cancellationToken);
         _definitions = new DefinitionExecutor(catalog, schema);
     }

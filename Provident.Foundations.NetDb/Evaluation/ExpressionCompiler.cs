@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.RegularExpressions;
+using Provident.Foundations.NetDb.Execution;
 using Provident.Foundations.NetDb.Syntax;
 
 namespace Provident.Foundations.NetDb.Evaluation;
@@ -22,6 +23,17 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     /// The empty group, for expressions that read no table.
     /// </summary>
     public static readonly DataRow[] NoRows = [];
+
+    private IReadOnlyList<ColumnScope> _outers = [];
+    private int _outerReads;
+
+    /// <summary>
+    /// Runs the subqueries of EXISTS; set once the evaluator that owns this compiler exists.
+    /// </summary>
+    public SelectEvaluator? Selects
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The table that column names in expressions compiled from now on refer to.
@@ -75,10 +87,10 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
                 (IReadOnlyList<(string Name, DataColumn Column)> columns, bool before) = Scope.Expand(star);
                 compiled.AddRange(columns.Select(c => new CompiledColumn(c.Name, Reference(c.Column, before), c.Column.DataType)));
             }
-            else if (item.Value is ColumnReference reference)
+            else if (item.Value is ColumnReference reference && (_outers.Count == 0 || Scope.Contains(reference)))
             {
                 (DataColumn column, bool before) = Scope.Resolve(reference);
-                compiled.Add(new CompiledColumn(item.Alias ?? column.ColumnName, Reference(column, before), column.DataType));
+                compiled.Add(new CompiledColumn(item.Alias ?? reference.Name, Reference(column, before), column.DataType));
             }
             else
             {
@@ -100,6 +112,18 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     /// <inheritdoc/>
     public Evaluator Visit(ColumnReference node)
     {
+        if (_outers.Count > 0 && !Scope.Contains(node))
+        {
+            for (int depth = 0; depth < _outers.Count; depth++)
+            {
+                if (_outers[depth].Contains(node))
+                {
+                    (DataColumn outerColumn, bool outerBefore) = _outers[depth].Resolve(node);
+                    return OuterReference(outerColumn, outerBefore, depth);
+                }
+            }
+        }
+
         (DataColumn column, bool before) = Scope.Resolve(node);
         return Reference(column, before);
     }
@@ -177,6 +201,47 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
     }
 
     /// <inheritdoc/>
+    public Evaluator Visit(ExistsExpression node)
+    {
+        SelectEvaluator selects = Selects ?? throw new InvalidOperationException("Subqueries cannot be run here.");
+
+        // One row is enough to answer, unless the query already limits its rows.
+        SelectStatement query = node.Query.Limit is null && node.Query.Offset is null
+            ? node.Query with { Limit = new Literal(node.Line, 1) }
+            : node.Query;
+        ColumnScope[] outers = _outers.Prepend(Scope).ToArray();
+        object? cached = null;
+        return g =>
+        {
+            if (cached is not null)
+            {
+                return cached;
+            }
+
+            (ColumnScope scope, IReadOnlyList<ColumnScope> savedOuters, int reads) = (Scope, _outers, _outerReads);
+            (_outers, Scope) = (outers, ColumnScope.None);
+            context.OuterGroups.Add(g);
+            try
+            {
+                object result = selects.Run(query).Rows.Count > 0 ? SqlValues.True : SqlValues.False;
+
+                // A subquery that read nothing of the statement around it gives the same answer for every row.
+                if (_outerReads == reads)
+                {
+                    cached = result;
+                }
+
+                return result;
+            }
+            finally
+            {
+                context.OuterGroups.RemoveAt(context.OuterGroups.Count - 1);
+                (_outers, Scope) = (savedOuters, scope);
+            }
+        };
+    }
+
+    /// <inheritdoc/>
     public Evaluator Visit(LikeExpression node)
     {
         Evaluator x = Compile(node.Value), pattern = Compile(node.Pattern);
@@ -244,6 +309,30 @@ internal sealed class ExpressionCompiler(ScriptContext context) : IExpressionVis
         Evaluator value = Compile(node.Operand);
         ColumnType type = node.Type;
         return g => SqlValues.Cast(value(g), type.ClrType, type.MaxLength);
+    }
+
+    /// <summary>
+    /// Compiles a reference to a column of the statement around a subquery.
+    /// </summary>
+    /// <param name="column">The column.</param>
+    /// <param name="before">True to read the value from <see cref="ScriptContext.Before"/>, for DELETED.</param>
+    /// <param name="depth">How many statements out the column's table is: 0 for the one holding the subquery.</param>
+    /// <returns>
+    /// The compiled reference.
+    /// </returns>
+    private Evaluator OuterReference(DataColumn column, bool before, int depth)
+    {
+        _outerReads++;
+        if (before)
+        {
+            return Reference(column, true);
+        }
+
+        return _ =>
+        {
+            DataRow[] outer = context.OuterGroups[context.OuterGroups.Count - 1 - depth];
+            return outer.Length == 0 ? null : SqlValues.Value(outer[0][column]);
+        };
     }
 
     /// <summary>

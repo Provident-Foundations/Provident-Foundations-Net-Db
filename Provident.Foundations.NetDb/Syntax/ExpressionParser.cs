@@ -327,6 +327,13 @@ internal static class ExpressionParser
                     return Cast(sql, aggregates);
                 case "CURRENT_TIMESTAMP" or "LOCALTIMESTAMP" or "CURRENT_DATE" when !sql.PeekIs("(", 1):
                     return new FunctionCall(line, sql.Next().ToUpperInvariant(), [], false);
+                case "EXISTS" when sql.PeekIs("(", 1) && sql.PeekIs("SELECT", 2):
+                    sql.Next();
+                    sql.Next();
+                    sql.Next();
+                    SelectStatement query = QueryParser.ParseSelect(sql, line);
+                    sql.Expect(")");
+                    return new ExistsExpression(line, query);
                 case "EXISTS":
                     throw sql.Error("Subqueries are not supported.");
             }
