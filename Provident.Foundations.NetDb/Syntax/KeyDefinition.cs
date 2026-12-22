@@ -5,6 +5,9 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// ALTER TABLE ... ADD.
 /// </summary>
 /// <remarks>
+/// Derived records retain the key's columns and any kind-specific information for a
+/// key-definition visitor to apply. For example, <c>PRIMARY KEY (id)</c> identifies
+/// the primary-key columns in a table definition.
 /// <code>
 /// key  := [CONSTRAINT name] { PRIMARY KEY [CLUSTERED | NONCLUSTERED] ( c, ... )
 ///                           | UNIQUE [CLUSTERED | NONCLUSTERED] ( c, ... )

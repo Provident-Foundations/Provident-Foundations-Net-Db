@@ -1,9 +1,14 @@
+using Provident.Foundations.NetDb.Syntax.Statements;
+
 namespace Provident.Foundations.NetDb.Syntax;
 
 /// <summary>
-/// Parses scripts into lists of statements.
+/// Parses SQL scripts into ordered lists of statement syntax trees.
 /// </summary>
 /// <remarks>
+/// This is the script-level entry point for turning text such as
+/// <c>SELECT 1; SELECT 2</c> into statements. It delegates to the query and schema
+/// parsers without executing the resulting nodes.
 /// <para>
 /// Statements may be separated by semicolons, GO, or nothing. A script is parsed whole before any
 /// of it runs, so a syntax error anywhere stops it before it changes anything.
@@ -54,32 +59,32 @@ internal static class ScriptParser
         while (!sql.AtEnd)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (sql.Accept(";") || sql.Accept("GO"))
+            if (sql.Accept(SyntaxConstants.Tokens.Semicolon) || sql.Accept(SyntaxConstants.Keywords.Go))
             {
                 continue;
             }
 
             int line = sql.Line;
-            if (sql.Accept("SET"))
+            if (sql.Accept(SyntaxConstants.Keywords.Set))
             {
                 SkipSet(sql);
             }
             else
             {
                 script.Add(
-                    sql.Accept("SELECT") ? QueryParser.ParseSelect(sql, line)
-                    : sql.Accept("INSERT") ? QueryParser.ParseInsert(sql, line)
-                    : sql.Accept("UPDATE") ? QueryParser.ParseUpdate(sql, line)
-                    : sql.Accept("DELETE") ? QueryParser.ParseDelete(sql, line)
-                    : sql.Accept("TRUNCATE") ? QueryParser.ParseTruncate(sql, line)
-                    : sql.Accept("CREATE", "TABLE") ? DefinitionParser.ParseCreateTable(sql, line)
-                    : sql.Accept("CREATE") ? DefinitionParser.ParseCreateIndex(sql, line)
-                    : sql.Accept("DROP", "TABLE") ? DefinitionParser.ParseDropTable(sql, line)
-                    : sql.Accept("DROP", "INDEX") ? DefinitionParser.ParseDropIndex(sql, line)
-                    : sql.Accept("ALTER", "TABLE") ? DefinitionParser.ParseAlterTable(sql, line)
-                    : sql.Accept("COMMENT", "ON") ? DefinitionParser.ParseComment(sql, line)
-                    : sql.Accept("FETCH") ? DefinitionParser.ParseFetch(sql, line)
-                    : throw sql.Error($"Unsupported statement starting with '{sql.Peek()}'."));
+                    sql.Accept(SyntaxConstants.Keywords.Select) ? QueryParser.ParseSelect(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Insert) ? QueryParser.ParseInsert(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Update) ? QueryParser.ParseUpdate(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Delete) ? QueryParser.ParseDelete(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Truncate) ? QueryParser.ParseTruncate(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Create, SyntaxConstants.Keywords.Table) ? DefinitionParser.ParseCreateTable(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Create) ? DefinitionParser.ParseCreateIndex(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Table) ? DefinitionParser.ParseDropTable(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Index) ? DefinitionParser.ParseDropIndex(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Alter, SyntaxConstants.Keywords.Table) ? DefinitionParser.ParseAlterTable(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Comment, SyntaxConstants.Keywords.On) ? DefinitionParser.ParseComment(sql, line)
+                    : sql.Accept(SyntaxConstants.Keywords.Fetch) ? DefinitionParser.ParseFetch(sql, line)
+                    : throw sql.Error(string.Format(SyntaxConstants.Diagnostics.UnsupportedStatementStartingWith0, sql.Peek())));
             }
         }
         return script;
@@ -91,20 +96,20 @@ internal static class ScriptParser
     /// <param name="sql">The script, positioned after SET.</param>
     private static void SkipSet(SqlTokenReader sql)
     {
-        while (!sql.AtEnd && !sql.PeekIs(";"))
+        while (!sql.AtEnd && !sql.PeekIs(SyntaxConstants.Tokens.Semicolon))
         {
-            if (sql.Accept("ON") || sql.Accept("OFF"))
+            if (sql.Accept(SyntaxConstants.Keywords.On) || sql.Accept(SyntaxConstants.Keywords.Off))
             {
                 return;
             }
 
-            if (sql.Accept("=") || sql.Accept("TO"))
+            if (sql.Accept(SyntaxConstants.Tokens.EqualSign) || sql.Accept(SyntaxConstants.Keywords.To))
             {
                 do
                 {
                     sql.Next();
                 }
-                while (sql.Accept(","));
+                while (sql.Accept(SyntaxConstants.Tokens.Comma));
                 return;
             }
             sql.Next();

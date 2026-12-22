@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using Provident.Foundations.NetDb.Syntax;
+using Provident.Foundations.NetDb.Syntax.Statements;
 
 namespace Provident.Foundations.NetDb.Data;
 

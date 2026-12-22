@@ -2,20 +2,44 @@ using System.Globalization;
 
 namespace Provident.Foundations.NetDb.Syntax;
 
-/// <summary>Classifies SQL text and checks scripts without executing them.</summary>
+/// <summary>
+/// Provides SQL syntax validation and token classification without executing a script.
+/// </summary>
+/// <remarks>
+/// Use <see cref="Validate"/> to parse a complete script, or <see cref="Tokenize"/> to
+/// obtain source spans for editor features such as syntax highlighting. Tokenization also
+/// accepts incomplete text, whereas validation reports malformed or unsupported syntax.
+/// Neither operation looks up database objects or changes database state.
+/// </remarks>
 public static class SqlSyntax
 {
     private static readonly HashSet<string> HighlightKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "ACTION", "ADD", "ALL", "ALTER", "AND", "AS", "ASC", "BETWEEN", "BY", "CASCADE", "CASE", "CAST",
-        "CHECK", "CLUSTERED", "COLUMN", "COMMENT", "CONCURRENTLY", "CONSTRAINT", "CREATE", "CROSS", "DATA",
-        "DEFAULT", "DELETE", "DESC", "DISTINCT", "DROP", "ELSE", "END", "ESCAPE", "EXCEPT", "EXISTS", "FALSE",
-        "FETCH", "FIRST", "FOREIGN", "FROM", "FULL", "GO", "GROUP", "HAVING", "IDENTITY", "IF", "ILIKE", "IN",
-        "INCLUDE", "INDEX", "INNER", "INSERT", "INTERSECT", "INTO", "IS", "JOIN", "KEY", "LAST", "LEFT", "LIKE",
-        "LIMIT", "NEXT", "NO", "NONCLUSTERED", "NOT", "NULL", "NULLS", "OFF", "OFFSET", "ON", "ONLY", "OR",
-        "ORDER", "OUTER", "OUTPUT", "PRIMARY", "REFERENCES", "RENAME", "RESTRICT", "RETURNING", "RIGHT", "ROW",
-        "ROWS", "SELECT", "SET", "TABLE", "TABLESPACE", "THEN", "TO", "TOP", "TRUE", "TRUNCATE", "TYPE", "UNION",
-        "UNIQUE", "UPDATE", "USING", "VALUES", "WHEN", "WHERE", "WITH", "WITHOUT", "ZONE"
+        SyntaxConstants.Keywords.Action, SyntaxConstants.Keywords.Add, SyntaxConstants.Keywords.All, SyntaxConstants.Keywords.Alter,
+        SyntaxConstants.Keywords.And, SyntaxConstants.Keywords.As, SyntaxConstants.Keywords.Asc, SyntaxConstants.Keywords.Between,
+        SyntaxConstants.Keywords.By, SyntaxConstants.Keywords.Cascade, SyntaxConstants.Keywords.Case, SyntaxConstants.Keywords.Cast,
+        SyntaxConstants.Keywords.Check, SyntaxConstants.Keywords.Clustered, SyntaxConstants.Keywords.Column, SyntaxConstants.Keywords.Comment,
+        SyntaxConstants.Keywords.Concurrently, SyntaxConstants.Keywords.Constraint, SyntaxConstants.Keywords.Create, SyntaxConstants.Keywords.Cross,
+        SyntaxConstants.Keywords.Data, SyntaxConstants.Keywords.Default, SyntaxConstants.Keywords.Delete, SyntaxConstants.Keywords.Desc,
+        SyntaxConstants.Keywords.Distinct, SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Else, SyntaxConstants.Keywords.End,
+        SyntaxConstants.Keywords.Escape, SyntaxConstants.Keywords.Except, SyntaxConstants.Keywords.Exists, SyntaxConstants.Keywords.False,
+        SyntaxConstants.Keywords.Fetch, SyntaxConstants.Keywords.First, SyntaxConstants.Keywords.Foreign, SyntaxConstants.Keywords.From,
+        SyntaxConstants.Keywords.Full, SyntaxConstants.Keywords.Go, SyntaxConstants.Keywords.Group, SyntaxConstants.Keywords.Having,
+        SyntaxConstants.Keywords.Identity, SyntaxConstants.Keywords.If, SyntaxConstants.Keywords.Ilike, SyntaxConstants.Keywords.In,
+        SyntaxConstants.Keywords.Include, SyntaxConstants.Keywords.Index, SyntaxConstants.Keywords.Inner, SyntaxConstants.Keywords.Insert,
+        SyntaxConstants.Keywords.Intersect, SyntaxConstants.Keywords.Into, SyntaxConstants.Keywords.Is, SyntaxConstants.Keywords.Join,
+        SyntaxConstants.Keywords.Key, SyntaxConstants.Keywords.Last, SyntaxConstants.Keywords.Left, SyntaxConstants.Keywords.Like,
+        SyntaxConstants.Keywords.Limit, SyntaxConstants.Keywords.Next, SyntaxConstants.Keywords.No, SyntaxConstants.Keywords.Nonclustered,
+        SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Null, SyntaxConstants.Keywords.Nulls, SyntaxConstants.Keywords.Off,
+        SyntaxConstants.Keywords.Offset, SyntaxConstants.Keywords.On, SyntaxConstants.Keywords.Only, SyntaxConstants.Keywords.Or,
+        SyntaxConstants.Keywords.Order, SyntaxConstants.Keywords.Outer, SyntaxConstants.Keywords.Output, SyntaxConstants.Keywords.Primary,
+        SyntaxConstants.Keywords.References, SyntaxConstants.Keywords.Rename, SyntaxConstants.Keywords.Restrict, SyntaxConstants.Keywords.Returning,
+        SyntaxConstants.Keywords.Right, SyntaxConstants.Keywords.Row, SyntaxConstants.Keywords.Rows, SyntaxConstants.Keywords.Select,
+        SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Table, SyntaxConstants.Keywords.Tablespace, SyntaxConstants.Keywords.Then,
+        SyntaxConstants.Keywords.To, SyntaxConstants.Keywords.Top, SyntaxConstants.Keywords.True, SyntaxConstants.Keywords.Truncate,
+        SyntaxConstants.Keywords.Type, SyntaxConstants.Keywords.Union, SyntaxConstants.Keywords.Unique, SyntaxConstants.Keywords.Update,
+        SyntaxConstants.Keywords.Using, SyntaxConstants.Keywords.Values, SyntaxConstants.Keywords.When, SyntaxConstants.Keywords.Where,
+        SyntaxConstants.Keywords.With, SyntaxConstants.Keywords.Without, SyntaxConstants.Keywords.Zone
     };
 
     /// <summary>Parses a script without accessing or changing a database. Throws on invalid syntax.</summary>
@@ -58,10 +82,10 @@ public static class SqlSyntax
             }
             else if (c == '/' && At(sql, i + 1, '*'))
             {
-                int end = sql.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                int end = sql.IndexOf(SyntaxConstants.Tokens.BlockCommentEnd, i + 2, StringComparison.Ordinal);
                 if (end < 0 && strict)
                 {
-                    throw new FormatException($"Line {line}: Unterminated /* comment.");
+                    throw new FormatException(string.Format(SyntaxConstants.Diagnostics.Line0UnterminatedComment, line));
                 }
 
                 i = end < 0 ? sql.Length : end + 2;
@@ -89,7 +113,7 @@ public static class SqlSyntax
                 }
                 if (!closed && strict)
                 {
-                    throw new FormatException($"Line {line}: Unterminated {c}{close}.");
+                    throw new FormatException(string.Format(SyntaxConstants.Diagnostics.Line0Unterminated12, line, c, close));
                 }
 
                 kind = c == '\'' ? SqlSyntaxKind.String : SqlSyntaxKind.Identifier;

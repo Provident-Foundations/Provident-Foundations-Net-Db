@@ -201,7 +201,7 @@ public abstract class NetDbDataAccessBase<T> : NetDbDataAccessBase
     /// </returns>
     public async Task<T?> UpdateAsync(string storedProcedure, T dto)
     {
-        T? updatedRecord = default(T);
+        T? updatedRecord = default;
 
         NetDbParameter[] paramList = CreateUpdateParameters(dto);
         NetDbDataReader? reader = await GetReaderForParameterizedStoredProcedureAsync(storedProcedure, paramList)

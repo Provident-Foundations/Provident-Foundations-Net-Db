@@ -2,18 +2,7 @@ namespace NetDb.Management.Studio.Controls;
 
 partial class TextReplaceDialog
 {
-    private System.ComponentModel.IContainer? components;
-    private Label _findLabel = null!;
-    private Label _replaceLabel = null!;
-    private TextBox _findText = null!;
-    private TextBox _replaceText = null!;
-    private CheckBox _matchCase = null!;
-    private CheckBox _wholeWord = null!;
-    private Button _findNext = null!;
-    private Button _replace = null!;
-    private Button _replaceAll = null!;
-    private Button _close = null!;
-    private Label _status = null!;
+    private System.ComponentModel.IContainer components;
 
     protected override void Dispose(bool disposing)
     {
@@ -102,4 +91,18 @@ partial class TextReplaceDialog
         ResumeLayout(false);
         PerformLayout();
     }
+
+    private Label _findLabel;
+    private Label _replaceLabel;
+    private TextBox _findText;
+    private TextBox _replaceText;
+    private CheckBox _matchCase;
+    private CheckBox _wholeWord;
+    private Button _findNext;
+    private Button _replace;
+    private Button _replaceAll;
+    private Button _close;
+    private Label _status;
+
+
 }

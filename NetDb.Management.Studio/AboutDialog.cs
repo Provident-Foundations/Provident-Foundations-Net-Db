@@ -79,11 +79,20 @@ public partial class AboutDialog : ProvidentDialogBase
         var netDb = Assembly.GetAssembly(typeof(Database));
         var framework = Assembly.GetAssembly(typeof(object));
 
-        about.Components.Add(new ComponentInfo { Name = current.GetName().Name, Version = current.GetName().Version.ToString() });
-        about.Components.Add(new ComponentInfo { Name = netDb.GetName().Name, Version = netDb.GetName().Version.ToString() });
-        about.Components.Add(new ComponentInfo { Name = pfFramework.GetName().Name, Version = pfFramework.GetName().Version.ToString() });
-        about.Components.Add(new ComponentInfo { Name = ctlFramework.GetName().Name, Version = ctlFramework.GetName().Version.ToString() });
-        about.Components.Add(new ComponentInfo { Name = framework.GetName().Name, Version = framework.GetName().Version.ToString() });
+        var currentAssemblyName = current.GetName();
+        var netDbAssemblyName = netDb.GetName();
+
+        if (currentAssemblyName is not null)
+        {
+            about.Components.Add(new ComponentInfo { Name = currentAssemblyName.Name, Version = currentAssemblyName?.Version?.ToString() });
+        }
+        if (netDbAssemblyName is not null)
+        {
+            about.Components.Add(new ComponentInfo { Name = netDbAssemblyName.Name, Version = netDbAssemblyName?.Version?.ToString() });
+        }
+        about.Components.Add(new ComponentInfo { Name = pfFramework?.GetName().Name, Version = pfFramework?.GetName().Version?.ToString() });
+        about.Components.Add(new ComponentInfo { Name = ctlFramework?.GetName().Name, Version = ctlFramework?.GetName().Version?.ToString() });
+        about.Components.Add(new ComponentInfo { Name = framework?.GetName().Name, Version = framework?.GetName().Version?.ToString() });
         about.Components.Add(new ComponentInfo { Name = "Windows", Version = System.Environment.OSVersion.ToString() });
 
         //

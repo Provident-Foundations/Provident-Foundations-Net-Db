@@ -1,6 +1,7 @@
 ﻿using Provident.Foundations.Abstractions;
 using Provident.Foundations.Common;
 using Provident.Foundations.NetDb.Syntax;
+using Provident.Foundations.NetDb.Syntax.Statements;
 using System.Data;
 
 namespace Provident.Foundations.NetDb.Data

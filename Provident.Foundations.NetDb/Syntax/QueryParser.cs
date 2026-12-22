@@ -1,3 +1,5 @@
+using Provident.Foundations.NetDb.Syntax.Expressions;
+using Provident.Foundations.NetDb.Syntax.Statements;
 using System.Collections.Immutable;
 
 namespace Provident.Foundations.NetDb.Syntax;
@@ -6,6 +8,9 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// Parses the statements that read and change rows: SELECT, INSERT, UPDATE, DELETE and TRUNCATE.
 /// </summary>
 /// <remarks>
+/// The script parser delegates row-reading and row-changing statements to this class,
+/// which consumes tokens and builds statement nodes without executing them. For example,
+/// it records the projection and source in <c>SELECT id FROM t</c>.
 /// Each method starts just after the statement's first word; the grammar of each is at its node type.
 /// </remarks>
 internal static class QueryParser
@@ -14,14 +19,17 @@ internal static class QueryParser
     /// Words that end a select list where no comma follows.
     /// </summary>
     private static readonly ImmutableHashSet<string> ListEnd = ImmutableHashSet.Create(StringComparer.OrdinalIgnoreCase,
-        "FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "OFFSET", "FETCH", "UNION", "EXCEPT", "INTERSECT",
-        "INTO", "RETURNING", "SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "CREATE", "ALTER", "DROP",
-        "COMMENT", "SET", "GO");
+        SyntaxConstants.Keywords.From, SyntaxConstants.Keywords.Where, SyntaxConstants.Keywords.Group, SyntaxConstants.Keywords.Having,
+        SyntaxConstants.Keywords.Order, SyntaxConstants.Keywords.Limit, SyntaxConstants.Keywords.Offset, SyntaxConstants.Keywords.Fetch,
+        SyntaxConstants.Keywords.Union, SyntaxConstants.Keywords.Except, SyntaxConstants.Keywords.Intersect, SyntaxConstants.Keywords.Into,
+        SyntaxConstants.Keywords.Returning, SyntaxConstants.Keywords.Select, SyntaxConstants.Keywords.Insert, SyntaxConstants.Keywords.Update,
+        SyntaxConstants.Keywords.Delete, SyntaxConstants.Keywords.Truncate, SyntaxConstants.Keywords.Create, SyntaxConstants.Keywords.Alter,
+        SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Comment, SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Go);
 
     /// <summary>
     /// The words that begin a join kind which is not supported yet.
     /// </summary>
-    private static readonly string[] UnsupportedJoinWords = ["RIGHT", "FULL", "CROSS"];
+    private static readonly string[] UnsupportedJoinWords = [SyntaxConstants.Keywords.Right, SyntaxConstants.Keywords.Full, SyntaxConstants.Keywords.Cross];
 
     /// <summary>
     /// Parses a SELECT.
@@ -36,27 +44,27 @@ internal static class QueryParser
     /// </exception>
     public static SelectStatement ParseSelect(SqlTokenReader sql, int line)
     {
-        bool distinct = sql.Accept("DISTINCT");
+        bool distinct = sql.Accept(SyntaxConstants.Keywords.Distinct);
         if (!distinct)
         {
-            sql.Accept("ALL");
+            sql.Accept(SyntaxConstants.Keywords.All);
         }
 
-        SqlExpression? limit = sql.Accept("TOP") ? ExpressionParser.ParseTerm(sql) : null;
+        SqlExpression? limit = sql.Accept(SyntaxConstants.Keywords.Top) ? ExpressionParser.ParseTerm(sql) : null;
         List<SelectItem> items = ParseList(sql);
-        if (!sql.AtEnd && !(sql.Peek() is ")" or ";" || ListEnd.Contains(sql.Peek())))
+        if (!sql.AtEnd && !(sql.Peek() is SyntaxConstants.Tokens.CloseParenthesis or SyntaxConstants.Tokens.Semicolon || ListEnd.Contains(sql.Peek())))
         {
-            throw sql.Error($"Expected ',' or FROM but found '{sql.Peek()}'.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedOrFromButFound0, sql.Peek()));
         }
 
         string? table = null, alias = null;
         SelectStatement? subquery = null;
         List<JoinClause> joins = new List<JoinClause>();
-        if (sql.Accept("FROM"))
+        if (sql.Accept(SyntaxConstants.Keywords.From))
         {
             (table, subquery) = ParseSource(sql);
             alias = sql.ReadAlias();
-            if (sql.Accept("WITH"))
+            if (sql.Accept(SyntaxConstants.Keywords.With))
             {
                 sql.SkipGroup();
             }
@@ -67,71 +75,71 @@ internal static class QueryParser
             }
         }
 
-        SqlExpression? where = sql.Accept("WHERE") ? ExpressionParser.Parse(sql) : null;
+        SqlExpression? where = sql.Accept(SyntaxConstants.Keywords.Where) ? ExpressionParser.Parse(sql) : null;
         List<SqlExpression> groupBy = new List<SqlExpression>();
-        if (sql.Accept("GROUP", "BY"))
+        if (sql.Accept(SyntaxConstants.Keywords.Group, SyntaxConstants.Keywords.By))
         {
             do
             {
                 groupBy.Add(ExpressionParser.Parse(sql));
             }
-            while (sql.Accept(","));
+            while (sql.Accept(SyntaxConstants.Tokens.Comma));
         }
 
-        SqlExpression? having = sql.Accept("HAVING") ? ExpressionParser.Parse(sql, aggregates: true) : null;
+        SqlExpression? having = sql.Accept(SyntaxConstants.Keywords.Having) ? ExpressionParser.Parse(sql, aggregates: true) : null;
         List<OrderItem> order = new List<OrderItem>();
-        if (sql.Accept("ORDER", "BY"))
+        if (sql.Accept(SyntaxConstants.Keywords.Order, SyntaxConstants.Keywords.By))
         {
             do
             {
                 SqlExpression value = ExpressionParser.Parse(sql, aggregates: true);
-                bool descending = sql.Accept("DESC");
+                bool descending = sql.Accept(SyntaxConstants.Keywords.Desc);
                 if (!descending)
                 {
-                    sql.Accept("ASC");
+                    sql.Accept(SyntaxConstants.Keywords.Asc);
                 }
 
-                bool nullsFirst = sql.Accept("NULLS", "FIRST") || (!sql.Accept("NULLS", "LAST") && !descending);
+                bool nullsFirst = sql.Accept(SyntaxConstants.Keywords.Nulls, SyntaxConstants.Keywords.First) || (!sql.Accept(SyntaxConstants.Keywords.Nulls, SyntaxConstants.Keywords.Last) && !descending);
                 order.Add(new OrderItem(value, descending, nullsFirst));
-            } while (sql.Accept(","));
+            } while (sql.Accept(SyntaxConstants.Tokens.Comma));
         }
 
         SqlExpression? offset = null;
-        if (sql.Accept("LIMIT"))
+        if (sql.Accept(SyntaxConstants.Keywords.Limit))
         {
-            limit = limit is null ? ExpressionParser.ParseTerm(sql) : throw sql.Error("Use TOP or LIMIT, not both.");
-            if (sql.Accept("OFFSET"))
+            limit = limit is null ? ExpressionParser.ParseTerm(sql) : throw sql.Error(SyntaxConstants.Diagnostics.UseTopOrLimitNotBoth);
+            if (sql.Accept(SyntaxConstants.Keywords.Offset))
             {
                 offset = ExpressionParser.ParseTerm(sql);
             }
         }
         else
         {
-            if (sql.Accept("OFFSET"))
+            if (sql.Accept(SyntaxConstants.Keywords.Offset))
             {
                 offset = ExpressionParser.ParseTerm(sql);
-                if (!sql.Accept("ROWS"))
+                if (!sql.Accept(SyntaxConstants.Keywords.Rows))
                 {
-                    sql.Accept("ROW");
+                    sql.Accept(SyntaxConstants.Keywords.Row);
                 }
             }
 
             // Entity Framework writes FETCH FIRST n ROWS ONLY without OFFSET for Take, First and Single.
-            if (sql.Accept("FETCH"))
+            if (sql.Accept(SyntaxConstants.Keywords.Fetch))
             {
-                if (!sql.Accept("NEXT"))
+                if (!sql.Accept(SyntaxConstants.Keywords.Next))
                 {
-                    sql.Expect("FIRST");
+                    sql.Expect(SyntaxConstants.Keywords.First);
                 }
 
-                SqlExpression count = sql.PeekIs("ROW") || sql.PeekIs("ROWS") ? new Literal(sql.Line, 1) : ExpressionParser.ParseTerm(sql);
-                limit = limit is null ? count : throw sql.Error("Use TOP or FETCH, not both.");
-                if (!sql.Accept("ROWS"))
+                SqlExpression count = sql.PeekIs(SyntaxConstants.Keywords.Row) || sql.PeekIs(SyntaxConstants.Keywords.Rows) ? new Literal(sql.Line, 1) : ExpressionParser.ParseTerm(sql);
+                limit = limit is null ? count : throw sql.Error(SyntaxConstants.Diagnostics.UseTopOrFetchNotBoth);
+                if (!sql.Accept(SyntaxConstants.Keywords.Rows))
                 {
-                    sql.Expect("ROW");
+                    sql.Expect(SyntaxConstants.Keywords.Row);
                 }
 
-                sql.Expect("ONLY");
+                sql.Expect(SyntaxConstants.Keywords.Only);
             }
         }
 
@@ -165,28 +173,28 @@ internal static class QueryParser
     private static JoinClause? ParseJoin(SqlTokenReader sql)
     {
         JoinKind kind;
-        if (sql.Accept("INNER"))
+        if (sql.Accept(SyntaxConstants.Keywords.Inner))
         {
-            sql.Expect("JOIN");
+            sql.Expect(SyntaxConstants.Keywords.Join);
             kind = JoinKind.Inner;
         }
-        else if (sql.Accept("JOIN"))
+        else if (sql.Accept(SyntaxConstants.Keywords.Join))
         {
             kind = JoinKind.Inner;
         }
-        else if (sql.Accept("LEFT"))
+        else if (sql.Accept(SyntaxConstants.Keywords.Left))
         {
-            sql.Accept("OUTER");
-            sql.Expect("JOIN");
+            sql.Accept(SyntaxConstants.Keywords.Outer);
+            sql.Expect(SyntaxConstants.Keywords.Join);
             kind = JoinKind.Left;
         }
-        else if (sql.PeekIs(","))
+        else if (sql.PeekIs(SyntaxConstants.Tokens.Comma))
         {
-            throw sql.Error("Tables cannot be listed with commas; use JOIN ... ON instead.");
+            throw sql.Error(SyntaxConstants.Diagnostics.TablesCannotBeListedWithCommasUseJoinOnInstead);
         }
         else if (UnsupportedJoinWords.Any(word => sql.PeekIs(word)))
         {
-            throw sql.Error("RIGHT, FULL and CROSS joins are not supported yet; use INNER JOIN or LEFT JOIN.");
+            throw sql.Error(SyntaxConstants.Diagnostics.RightFullAndCrossJoinsAreNotSupportedYetUseInnerJoinOrLeftJoin);
         }
         else
         {
@@ -195,7 +203,7 @@ internal static class QueryParser
 
         (string? table, SelectStatement? subquery) = ParseSource(sql);
         string? alias = sql.ReadAlias();
-        sql.Expect("ON");
+        sql.Expect(SyntaxConstants.Keywords.On);
         return new JoinClause(kind, table, subquery, alias, ExpressionParser.Parse(sql));
     }
 
@@ -211,15 +219,15 @@ internal static class QueryParser
     /// </exception>
     private static (string? Table, SelectStatement? Subquery) ParseSource(SqlTokenReader sql)
     {
-        if (!sql.Accept("("))
+        if (!sql.Accept(SyntaxConstants.Tokens.OpenParenthesis))
         {
             return (sql.ReadName(), null);
         }
 
         int at = sql.Line;
-        sql.Expect("SELECT");
+        sql.Expect(SyntaxConstants.Keywords.Select);
         SelectStatement subquery = ParseSelect(sql, at);
-        sql.Expect(")");
+        sql.Expect(SyntaxConstants.Tokens.CloseParenthesis);
         return (null, subquery);
     }
 
@@ -236,41 +244,41 @@ internal static class QueryParser
     /// </exception>
     public static InsertStatement ParseInsert(SqlTokenReader sql, int line)
     {
-        sql.Accept("INTO");
+        sql.Accept(SyntaxConstants.Keywords.Into);
         string table = sql.ReadName();
-        string[]? columns = sql.PeekIs("(") && !sql.PeekIs("SELECT", 1) ? sql.ReadNameList() : null;
-        List<SelectItem>? output = sql.Accept("OUTPUT") ? ParseList(sql) : null;
+        string[]? columns = sql.PeekIs(SyntaxConstants.Tokens.OpenParenthesis) && !sql.PeekIs(SyntaxConstants.Keywords.Select, 1) ? sql.ReadNameList() : null;
+        List<SelectItem>? output = sql.Accept(SyntaxConstants.Keywords.Output) ? ParseList(sql) : null;
 
         List<IReadOnlyList<SqlExpression?>> rows = new List<IReadOnlyList<SqlExpression?>>();
         SelectStatement? select = null;
-        if (sql.Accept("DEFAULT", "VALUES"))
+        if (sql.Accept(SyntaxConstants.Keywords.Default, SyntaxConstants.Keywords.Values))
         {
             rows.Add([]);
         }
-        else if (sql.Accept("VALUES"))
+        else if (sql.Accept(SyntaxConstants.Keywords.Values))
         {
             do
             {
-                sql.Expect("(");
+                sql.Expect(SyntaxConstants.Tokens.OpenParenthesis);
                 List<SqlExpression?> values = new List<SqlExpression?>();
                 do
                 {
-                    values.Add(sql.Accept("DEFAULT") ? null : ExpressionParser.Parse(sql));
+                    values.Add(sql.Accept(SyntaxConstants.Keywords.Default) ? null : ExpressionParser.Parse(sql));
                 }
-                while (sql.Accept(","));
-                sql.Expect(")");
+                while (sql.Accept(SyntaxConstants.Tokens.Comma));
+                sql.Expect(SyntaxConstants.Tokens.CloseParenthesis);
                 rows.Add(values);
-            } while (sql.Accept(","));
+            } while (sql.Accept(SyntaxConstants.Tokens.Comma));
         }
         else
         {
-            bool nested = sql.Accept("(");
+            bool nested = sql.Accept(SyntaxConstants.Tokens.OpenParenthesis);
             int at = sql.Line;
-            sql.Expect("SELECT");
+            sql.Expect(SyntaxConstants.Keywords.Select);
             select = ParseSelect(sql, at);
             if (nested)
             {
-                sql.Expect(")");
+                sql.Expect(SyntaxConstants.Tokens.CloseParenthesis);
             }
         }
 
@@ -292,21 +300,21 @@ internal static class QueryParser
     {
         string table = sql.ReadName();
         string? alias = sql.ReadAlias();
-        sql.Expect("SET");
+        sql.Expect(SyntaxConstants.Keywords.Set);
         List<Assignment> sets = new List<Assignment>();
         do
         {
             string column = sql.ReadName();
-            sql.Expect("=");
-            sets.Add(new Assignment(column, sql.Accept("DEFAULT") ? null : ExpressionParser.Parse(sql)));
-        } while (sql.Accept(","));
-        List<SelectItem>? output = sql.Accept("OUTPUT") ? ParseList(sql) : null;
-        if (sql.PeekIs("FROM"))
+            sql.Expect(SyntaxConstants.Tokens.EqualSign);
+            sets.Add(new Assignment(column, sql.Accept(SyntaxConstants.Keywords.Default) ? null : ExpressionParser.Parse(sql)));
+        } while (sql.Accept(SyntaxConstants.Tokens.Comma));
+        List<SelectItem>? output = sql.Accept(SyntaxConstants.Keywords.Output) ? ParseList(sql) : null;
+        if (sql.PeekIs(SyntaxConstants.Keywords.From))
         {
-            throw sql.Error("UPDATE ... FROM is not supported yet.");
+            throw sql.Error(SyntaxConstants.Diagnostics.UpdateFromIsNotSupportedYet);
         }
 
-        SqlExpression? where = sql.Accept("WHERE") ? ExpressionParser.Parse(sql) : null;
+        SqlExpression? where = sql.Accept(SyntaxConstants.Keywords.Where) ? ExpressionParser.Parse(sql) : null;
         return new UpdateStatement(line, table) { Alias = alias, Sets = sets, Where = where, Output = ParseReturning(sql, output) };
     }
 
@@ -323,11 +331,11 @@ internal static class QueryParser
     /// </exception>
     public static DeleteStatement ParseDelete(SqlTokenReader sql, int line)
     {
-        sql.Accept("FROM");
+        sql.Accept(SyntaxConstants.Keywords.From);
         string table = sql.ReadName();
         string? alias = sql.ReadAlias();
-        List<SelectItem>? output = sql.Accept("OUTPUT") ? ParseList(sql) : null;
-        SqlExpression? where = sql.Accept("WHERE") ? ExpressionParser.Parse(sql) : null;
+        List<SelectItem>? output = sql.Accept(SyntaxConstants.Keywords.Output) ? ParseList(sql) : null;
+        SqlExpression? where = sql.Accept(SyntaxConstants.Keywords.Where) ? ExpressionParser.Parse(sql) : null;
         return new DeleteStatement(line, table) { Alias = alias, Where = where, Output = ParseReturning(sql, output) };
     }
 
@@ -344,7 +352,7 @@ internal static class QueryParser
     /// </exception>
     public static DeleteStatement ParseTruncate(SqlTokenReader sql, int line)
     {
-        sql.Accept("TABLE");
+        sql.Accept(SyntaxConstants.Keywords.Table);
         return new DeleteStatement(line, sql.ReadName());
     }
 
@@ -365,29 +373,29 @@ internal static class QueryParser
         {
             int line = sql.Line;
             string token = sql.Peek();
-            if (sql.Accept("*"))
+            if (sql.Accept(SyntaxConstants.Tokens.Star))
             {
-                items.Add(new SelectItem(new ColumnReference(line, null, "*"), null));
+                items.Add(new SelectItem(new ColumnReference(line, null, SyntaxConstants.Tokens.Star), null));
             }
-            else if (sql.PeekIs("*", 1) && token.Length > 1 && token[^1] == '.' && !char.IsAsciiDigit(token[0]) && !SqlTokenReader.IsQuoted(token))
+            else if (sql.PeekIs(SyntaxConstants.Tokens.Star, 1) && token.Length > 1 && token[^1] == '.' && !char.IsAsciiDigit(token[0]) && !SqlTokenReader.IsQuoted(token))
             {
                 sql.Next();
                 sql.Next();
-                items.Add(new SelectItem(new ColumnReference(line, token[..^1].Split('.')[^1], "*"), null));
+                items.Add(new SelectItem(new ColumnReference(line, token[..^1].Split('.')[^1], SyntaxConstants.Tokens.Star), null));
             }
-            else if (sql.PeekIs(".", 1) && sql.PeekIs("*", 2))
+            else if (sql.PeekIs(SyntaxConstants.Tokens.Dot, 1) && sql.PeekIs(SyntaxConstants.Tokens.Star, 2))
             {
                 sql.Next();
                 sql.Next();
                 sql.Next();
-                items.Add(new SelectItem(new ColumnReference(line, SqlTokenReader.Unquote(token), "*"), null));
+                items.Add(new SelectItem(new ColumnReference(line, SqlTokenReader.Unquote(token), SyntaxConstants.Tokens.Star), null));
             }
             else
             {
                 SqlExpression value = ExpressionParser.Parse(sql, aggregates: true);
                 items.Add(new SelectItem(value, sql.ReadAlias()));
             }
-        } while (sql.Accept(","));
+        } while (sql.Accept(SyntaxConstants.Tokens.Comma));
         return items;
     }
 
@@ -403,7 +411,7 @@ internal static class QueryParser
     /// The statement has both.
     /// </exception>
     private static List<SelectItem>? ParseReturning(SqlTokenReader sql, List<SelectItem>? output) =>
-        !sql.Accept("RETURNING") ? output
+        !sql.Accept(SyntaxConstants.Keywords.Returning) ? output
         : output is null ? ParseList(sql)
-        : throw sql.Error("Use OUTPUT or RETURNING, not both.");
+        : throw sql.Error(SyntaxConstants.Diagnostics.UseOutputOrReturningNotBoth);
 }

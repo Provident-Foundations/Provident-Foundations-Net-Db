@@ -1,8 +1,16 @@
+using Provident.Foundations.NetDb.Syntax.Expressions;
+using Provident.Foundations.NetDb.Syntax.Statements;
+
 namespace Provident.Foundations.NetDb.Syntax;
 
 /// <summary>
-/// A table that a SELECT joins to the tables before it.
+/// Represents a joined table or subquery in a <c>SELECT</c> statement.
 /// </summary>
+/// <remarks>
+/// The clause describes the source, join kind, optional alias, and condition used to
+/// pair rows with the preceding sources, for example <c>JOIN b ON a.id = b.id</c>.
+/// The query parser builds it for the statement's ordered join list.
+/// </remarks>
 /// <param name="Kind">The kind of join.</param>
 /// <param name="Table">The name of the table joined, or null when <paramref name="Subquery"/> is joined.</param>
 /// <param name="Subquery">The SELECT whose rows are joined, as in <c>JOIN (SELECT ...) alias</c>, or null when a table is joined.</param>

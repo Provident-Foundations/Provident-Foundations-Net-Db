@@ -25,12 +25,12 @@ public sealed class NetDbRelationalTypeMappingSource : RelationalTypeMappingSour
     {
         RelationalTypeMapping? typeMapping = null;
 
-        System.Diagnostics.Debug.WriteLine(mappingInfo.ClrType.ToString());
+        System.Diagnostics.Debug.WriteLine(mappingInfo.ClrType?.ToString());
         try
         {
             typeMapping = base.FindMapping(mappingInfo);
         }
-        catch (Exception ex)
+        catch 
         {
             typeMapping = null;
         }

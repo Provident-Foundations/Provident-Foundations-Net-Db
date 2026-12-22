@@ -1,3 +1,4 @@
+using Provident.Foundations.Constants;
 using System.Globalization;
 
 namespace Provident.Foundations.NetDb.Syntax;
@@ -7,6 +8,9 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// every parser shares: names, name lists, aliases and argument lists.
 /// </summary>
 /// <remarks>
+/// Statement, expression, and type parsers use this reader to inspect and consume tokens,
+/// for example while parsing <c>SELECT id FROM t</c>. It tracks the current position and
+/// source lines so parsers can report errors at the point where reading stopped.
 /// Tokens are punctuation (<c>( ) , ; ::</c>), operators (<c>= &lt;&gt; != &lt; &lt;= &gt; &gt;= + - * / % ||</c>),
 /// quoted runs and bare words. A sign is always its own token, except inside a number's exponent
 /// (<c>1e-5</c>); a word may hold dots (<c>dbo.t</c>, <c>1.5</c>) and starts a parameter with @, : or $.
@@ -20,32 +24,61 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// </remarks>
 internal sealed class SqlTokenReader
 {
+    #region Keyword Definitions List
     /// <summary>
     /// Words that end an expression or a clause, so they are never taken as bare names or aliases.
     /// </summary>
     public static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "ALL", "AND", "AS", "ASC", "BETWEEN", "BY", "CROSS", "DEFAULT", "DESC", "DISTINCT", "ELSE", "END",
-        "ESCAPE", "EXCEPT", "FETCH", "FROM", "FULL", "GROUP", "HAVING", "ILIKE", "IN", "INNER", "INTERSECT",
-        "INTO", "IS", "JOIN", "LEFT", "LIKE", "LIMIT", "NOT", "NULLS", "OFFSET", "ON", "OR", "ORDER", "OUTER",
-        "OUTPUT", "RETURNING", "RIGHT", "ROWS", "SET", "THEN", "UNION", "USING", "VALUES", "WHEN", "WHERE",
-        "WITH", "ALTER", "COMMENT", "CREATE", "DELETE", "DROP", "GO", "INSERT", "SELECT", "TRUNCATE", "UPDATE",
+        SyntaxConstants.Keywords.All, SyntaxConstants.Keywords.And, SyntaxConstants.Keywords.As, SyntaxConstants.Keywords.Asc,
+        SyntaxConstants.Keywords.Between, SyntaxConstants.Keywords.By, SyntaxConstants.Keywords.Cross, SyntaxConstants.Keywords.Default,
+        SyntaxConstants.Keywords.Desc, SyntaxConstants.Keywords.Distinct, SyntaxConstants.Keywords.Else, SyntaxConstants.Keywords.End,
+        SyntaxConstants.Keywords.Escape, SyntaxConstants.Keywords.Except, SyntaxConstants.Keywords.Fetch, SyntaxConstants.Keywords.From,
+        SyntaxConstants.Keywords.Full, SyntaxConstants.Keywords.Group, SyntaxConstants.Keywords.Having, SyntaxConstants.Keywords.Ilike,
+        SyntaxConstants.Keywords.In, SyntaxConstants.Keywords.Inner, SyntaxConstants.Keywords.Intersect, SyntaxConstants.Keywords.Into,
+        SyntaxConstants.Keywords.Is, SyntaxConstants.Keywords.Join, SyntaxConstants.Keywords.Left, SyntaxConstants.Keywords.Like,
+        SyntaxConstants.Keywords.Limit, SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Nulls, SyntaxConstants.Keywords.Offset,
+        SyntaxConstants.Keywords.On, SyntaxConstants.Keywords.Or, SyntaxConstants.Keywords.Order, SyntaxConstants.Keywords.Outer,
+        SyntaxConstants.Keywords.Output, SyntaxConstants.Keywords.Returning, SyntaxConstants.Keywords.Right, SyntaxConstants.Keywords.Rows,
+        SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Then, SyntaxConstants.Keywords.Union, SyntaxConstants.Keywords.Using,
+        SyntaxConstants.Keywords.Values, SyntaxConstants.Keywords.When, SyntaxConstants.Keywords.Where, SyntaxConstants.Keywords.With,
+        SyntaxConstants.Keywords.Alter, SyntaxConstants.Keywords.Comment, SyntaxConstants.Keywords.Create, SyntaxConstants.Keywords.Delete,
+        SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Go, SyntaxConstants.Keywords.Insert, SyntaxConstants.Keywords.Select,
+        SyntaxConstants.Keywords.Truncate, SyntaxConstants.Keywords.Update,
     };
+    #endregion
 
-    private readonly List<string> _tokens = [];
-    private readonly List<int> _lines = [];
-    private int _position;
-
+    #region Private Member Declarations
     /// <summary>
-    /// Tokenizes <paramref name="sql"/>.
+    /// The list of tokens in the statement.
     /// </summary>
-    /// <param name="sql">The SQL text: any number of statements.</param>
+    private readonly List<string> _tokens = [];
+    /// <summary>
+    /// The list of lines in the statement.
+    /// </summary>
+    private readonly List<int> _lines = [];
+    /// <summary>
+    /// The current position index.
+    /// </summary>
+    private int _position;
+    #endregion
+
+    #region Constructor(s)
+    /// <summary>
+    /// Iniializes a new instanc of the <see cref="SqlTokenReader"/> class. 
+    /// </summary>
+    /// <param name="sql">
+    /// The SQL text: any number of statements to be tokenized.
+    /// </param>
     /// <exception cref="FormatException">
     /// A quoted run or block comment is not closed.
     /// </exception>
     public SqlTokenReader(string sql)
     {
-        foreach (SqlSyntaxToken token in SqlSyntax.Scan(sql, true))
+        List<SqlSyntaxToken> tokenList = SqlSyntax.Scan(sql, true);
+        
+        // Iterate over each raw SQL token, skipping whitespace and comments, and add the rest to the token list.
+        foreach (SqlSyntaxToken token in tokenList)
         {
             if (token.Kind is SqlSyntaxKind.Whitespace or SqlSyntaxKind.Comment)
             {
@@ -55,25 +88,38 @@ internal sealed class SqlTokenReader
             _lines.Add(token.Line);
         }
     }
+    #endregion
+
+    #region Public Properties
+    /// <summary>
+    /// Gets a value indicating whether all tokens have been read.
+    /// </summary>
+    /// <value>
+    /// <b>true</b> when every token has been read; otherwise, <b>false</b>.
+    /// </value>
+    public bool AtEnd => _position >= _tokens.Count;
 
     /// <summary>
-    /// The index of the next token. Setting it goes back, or forward, to a point already found.
+    /// Gets or sets the index of the next token. Setting it goes back, or forward, to a point already found.
     /// </summary>
+    /// <value>
+    /// An integer indicating the index of the next token being used.
+    /// </value>
     public int Position
     {
         get => _position;
         set => _position = value;
     }
 
-    /// <summary>
-    /// True when every token has been read.
-    /// </summary>
-    public bool AtEnd => _position >= _tokens.Count;
 
     /// <summary>
-    /// The line of the next token, or of the last token once all have been read.
+    /// Gets the line of the next token, or of the last token once all have been read.
     /// </summary>
-    public int Line => _lines.Count == 0 ? 1 : _lines[System.Math.Min(_position, _lines.Count - 1)];
+    public int Line
+    {
+        // Return a 1 if the list of lines is zero; otherwise, return the line of the next token, or the last token if all have been read.
+        get => _lines.Count == 0 ? 1 : _lines[System.Math.Min(_position, _lines.Count - 1)];
+    }
 
     /// <summary>
     /// Returns a token without reading it.
@@ -82,7 +128,7 @@ internal sealed class SqlTokenReader
     /// <returns>
     /// The token, or an empty string past the end.
     /// </returns>
-    public string Peek(int ahead = 0) => _position + ahead < _tokens.Count ? _tokens[_position + ahead] : "";
+    public string Peek(int ahead = 0) => _position + ahead < _tokens.Count ? _tokens[_position + ahead] : SyntaxConstants.Tokens.Empty;
 
     /// <summary>
     /// Tells whether a token is <paramref name="word"/>, ignoring case, without reading it.
@@ -93,7 +139,9 @@ internal sealed class SqlTokenReader
     /// True when the token matches.
     /// </returns>
     public bool PeekIs(string word, int ahead = 0) => Peek(ahead).Equals(word, StringComparison.OrdinalIgnoreCase);
+    #endregion
 
+    #region Public Methods / Functions
     /// <summary>
     /// Reads the next token.
     /// </summary>
@@ -103,14 +151,16 @@ internal sealed class SqlTokenReader
     /// <exception cref="FormatException">
     /// Every token has been read.
     /// </exception>
-    public string Next() => _position < _tokens.Count ? _tokens[_position++] : throw Error("Unexpected end of statement.");
+    public string Next() => _position < _tokens.Count ? _tokens[_position++] : throw Error(SyntaxConstants.Diagnostics.UnexpectedEndOfStatement);
 
     /// <summary>
-    /// Reads <paramref name="words"/> if the next tokens are exactly those, ignoring case.
+    /// Reads the parameter list of <paramref name="words"/> if the next tokens are exactly those, ignoring case.
     /// </summary>
-    /// <param name="words">The keywords, in order.</param>
+    /// <param name="words">
+    /// An array of <see cref="string"/> containing the keywords, in order.
+    /// </param>
     /// <returns>
-    /// True, with all of them read, when they all match; otherwise false, with none read.
+    /// <b>true</b> if all of the tokens are read, when they all match; otherwise false, with none read.
     /// </returns>
     public bool Accept(params string[] words)
     {
@@ -139,7 +189,7 @@ internal sealed class SqlTokenReader
         {
             if (!Accept(word))
             {
-                throw Error(AtEnd ? $"Expected '{word}' but the statement ended." : $"Expected '{word}' but found '{Peek()}'.");
+                throw Error(AtEnd ? string.Format(SyntaxConstants.Diagnostics.Expected0ButTheStatementEnded, word) : string.Format(SyntaxConstants.Diagnostics.Expected0ButFound1, word, Peek()));
             }
         }
     }
@@ -163,9 +213,9 @@ internal sealed class SqlTokenReader
         do
         {
             string token = Peek();
-            if (token.Length == 0 || token is "(" or ")" or "," or ";" or "::" || token[0] is '\'' or '=' or '<' or '>' or '!' or '+' or '-' or '*' or '/' or '%' or '|')
+            if (token.Length == 0 || token is SyntaxConstants.Tokens.OpenParenthesis or SyntaxConstants.Tokens.CloseParenthesis or SyntaxConstants.Tokens.Comma or SyntaxConstants.Tokens.Semicolon or SyntaxConstants.Tokens.DoubleColon || token[0] is '\'' or '=' or '<' or '>' or '!' or '+' or '-' or '*' or '/' or '%' or '|')
             {
-                throw Error(AtEnd ? "Expected a name but the statement ended." : $"Expected a name but found '{token}'.");
+                throw Error(AtEnd ? SyntaxConstants.Diagnostics.ExpectedANameButTheStatementEnded : string.Format(SyntaxConstants.Diagnostics.ExpectedANameButFound0, token));
             }
 
             _position++;
@@ -178,6 +228,8 @@ internal sealed class SqlTokenReader
                 parts.AddRange(token.Split('.'));
             }
         } while (parts[^1].Length == 0 || Peek().StartsWith('.'));
+
+        // Remove the empty entries.
         parts.RemoveAll(part => part.Length == 0);
         return parts;
     }
@@ -208,18 +260,18 @@ internal sealed class SqlTokenReader
     public List<string> ReadArgs()
     {
         List<string> args = new List<string>();
-        if (!Accept("("))
+        if (!Accept(SyntaxConstants.Tokens.OpenParenthesis))
         {
             return args;
         }
 
-        for (string token; (token = Next()) != ")";)
+        for (string token; (token = Next()) != SyntaxConstants.Tokens.CloseParenthesis;)
         {
-            if (token is "-" or "+")
+            if (token is SyntaxConstants.Tokens.Minus or SyntaxConstants.Tokens.Plus)
             {
-                args.Add(token == "-" ? "-" + Next() : Next());
+                args.Add(token == SyntaxConstants.Tokens.Minus ? SyntaxConstants.Tokens.Minus + Next() : Next());
             }
-            else if (token != ",")
+            else if (token != SyntaxConstants.Tokens.Comma)
             {
                 args.Add(token);
             }
@@ -237,13 +289,13 @@ internal sealed class SqlTokenReader
     /// </exception>
     public void SkipGroup()
     {
-        Expect("(");
+        Expect(SyntaxConstants.Tokens.OpenParenthesis);
         for (int depth = 1; depth > 0;)
         {
             depth += Next() switch
             {
-                "(" => 1,
-                ")" => -1,
+                SyntaxConstants.Tokens.OpenParenthesis => 1,
+                SyntaxConstants.Tokens.CloseParenthesis => -1,
                 _ => 0
             };
         }
@@ -260,17 +312,17 @@ internal sealed class SqlTokenReader
     /// </exception>
     public string[] ReadNameList()
     {
-        Expect("(");
+        Expect(SyntaxConstants.Tokens.OpenParenthesis);
         List<string> names = new List<string>();
         do
         {
             names.Add(ReadName());
-            if (!Accept("ASC"))
+            if (!Accept(SyntaxConstants.Keywords.Asc))
             {
-                Accept("DESC");
+                Accept(SyntaxConstants.Keywords.Desc);
             }
-        } while (Accept(","));
-        Expect(")");
+        } while (Accept(SyntaxConstants.Tokens.Comma));
+        Expect(SyntaxConstants.Tokens.CloseParenthesis);
         return names.ToArray();
     }
 
@@ -285,7 +337,7 @@ internal sealed class SqlTokenReader
     /// </exception>
     public string? ReadAlias()
     {
-        if (Accept("AS"))
+        if (Accept(SyntaxConstants.Keywords.As))
         {
             return Peek().StartsWith('\'') ? Unquote(Next()) : ReadName();
         }
@@ -308,7 +360,7 @@ internal sealed class SqlTokenReader
     public long ReadInteger(string text) =>
         long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value)
             ? value
-            : throw Error($"Expected an integer but found '{text}'.");
+            : throw Error(string.Format(SyntaxConstants.Diagnostics.ExpectedAnIntegerButFound0, text));
 
     /// <summary>
     /// Makes a syntax error that names the current line.
@@ -317,7 +369,7 @@ internal sealed class SqlTokenReader
     /// <returns>
     /// The exception, for the caller to throw.
     /// </returns>
-    public FormatException Error(string message) => new($"Line {Line}: {message}");
+    public FormatException Error(string message) => new(string.Format(SyntaxConstants.Diagnostics.Line01, Line, message));
 
     /// <summary>
     /// Tells whether a token is a [bracketed] or "quoted" name or a 'text' literal.
@@ -337,9 +389,10 @@ internal sealed class SqlTokenReader
     /// </returns>
     public static string Unquote(string token) => token.Length == 0 ? token : token[0] switch
     {
-        '[' => token[1..^1].Replace("]]", "]"),
-        '"' => token[1..^1].Replace("\"\"", "\""),
-        '\'' => token[1..^1].Replace("''", "'"),
+        '[' => token[1..^1].Replace(SyntaxConstants.Tokens.EscapedCloseBracket, SyntaxConstants.Tokens.CloseBracket),
+        '"' => token[1..^1].Replace(SyntaxConstants.Tokens.EscapedDoubleQuote, SyntaxConstants.Tokens.DoubleQuote),
+        '\'' => token[1..^1].Replace(SyntaxConstants.Tokens.EscapedSingleQuote, SyntaxConstants.Tokens.SingleQuote),
         _ => token,
     };
+    #endregion
 }

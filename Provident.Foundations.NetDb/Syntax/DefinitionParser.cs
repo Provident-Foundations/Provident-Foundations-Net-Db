@@ -1,3 +1,6 @@
+using Provident.Foundations.NetDb.Syntax.Actions;
+using Provident.Foundations.NetDb.Syntax.Definitions;
+using Provident.Foundations.NetDb.Syntax.Statements;
 using System.Data;
 
 namespace Provident.Foundations.NetDb.Syntax;
@@ -7,6 +10,9 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// DROP INDEX and COMMENT ON, with the column and key definitions they hold.
 /// </summary>
 /// <remarks>
+/// Called by the script parser after it recognizes a schema statement, this class consumes
+/// tokens and constructs the corresponding statement, column, and key syntax nodes. For example,
+/// it turns <c>CREATE TABLE t (id INT)</c> into a table definition without executing it.
 /// Each statement method starts just after the statement's first words; the grammar of each is at its
 /// node type. Storage options (TABLESPACE, ON, TEXTIMAGE_ON, WITH ( ... )), CLUSTERED and CHECK are
 /// read and dropped.
@@ -29,14 +35,14 @@ internal static class DefinitionParser
     /// </exception>
     public static CreateTableStatement ParseCreateTable(SqlTokenReader sql, int line)
     {
-        bool ifNotExists = sql.Accept("IF", "NOT", "EXISTS");
+        bool ifNotExists = sql.Accept(SyntaxConstants.Keywords.If, SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Exists);
         string name = sql.ReadName();
         List<ColumnDefinition> columns = new List<ColumnDefinition>();
         List<KeyDefinition> keys = new List<KeyDefinition>();
-        sql.Expect("(");
+        sql.Expect(SyntaxConstants.Tokens.OpenParenthesis);
         do
         {
-            if (sql.PeekIs(")"))
+            if (sql.PeekIs(SyntaxConstants.Tokens.CloseParenthesis))
             {
                 break;
             }
@@ -56,12 +62,12 @@ internal static class DefinitionParser
             {
                 columns.Add(ParseColumn(sql, keys));
             }
-        } while (sql.Accept(","));
-        if (!sql.Accept(")"))
+        } while (sql.Accept(SyntaxConstants.Tokens.Comma));
+        if (!sql.Accept(SyntaxConstants.Tokens.CloseParenthesis))
         {
             throw sql.Error(columns.Count == 0
-                ? $"Expected ',' or ')' but found '{sql.Peek()}'."
-                : $"Expected ',' or ')' after column '{columns[^1].Name}' but found '{sql.Peek()}'.");
+                ? string.Format(SyntaxConstants.Diagnostics.ExpectedOrButFound0, sql.Peek())
+                : string.Format(SyntaxConstants.Diagnostics.ExpectedOrAfterColumn0ButFound1, columns[^1].Name, sql.Peek()));
         }
 
         SkipOptions(sql);
@@ -81,17 +87,17 @@ internal static class DefinitionParser
     /// </exception>
     public static DropTableStatement ParseDropTable(SqlTokenReader sql, int line)
     {
-        bool ifExists = sql.Accept("IF", "EXISTS");
+        bool ifExists = sql.Accept(SyntaxConstants.Keywords.If, SyntaxConstants.Keywords.Exists);
         List<string> names = new List<string>();
         do
         {
             names.Add(sql.ReadName());
         }
-        while (sql.Accept(","));
-        bool cascade = sql.Accept("CASCADE");
+        while (sql.Accept(SyntaxConstants.Tokens.Comma));
+        bool cascade = sql.Accept(SyntaxConstants.Keywords.Cascade);
         if (!cascade)
         {
-            sql.Accept("RESTRICT");
+            sql.Accept(SyntaxConstants.Keywords.Restrict);
         }
 
         return new DropTableStatement(line, names, ifExists, cascade);
@@ -110,22 +116,22 @@ internal static class DefinitionParser
     /// </exception>
     public static AlterTableStatement ParseAlterTable(SqlTokenReader sql, int line)
     {
-        sql.Accept("ONLY");
+        sql.Accept(SyntaxConstants.Keywords.Only);
         string table = sql.ReadName();
         List<AlterTableAction> actions = new List<AlterTableAction>();
         string? repeat = null;
         do
         {
-            string verb = sql.Peek().ToUpperInvariant() is "ADD" or "DROP" or "ALTER" or "MODIFY" or "RENAME"
+            string verb = sql.Peek().ToUpperInvariant() is SyntaxConstants.Keywords.Add or SyntaxConstants.Keywords.Drop or SyntaxConstants.Keywords.Alter or SyntaxConstants.Keywords.Modify or SyntaxConstants.Keywords.Rename
                 ? sql.Next().ToUpperInvariant()
-                : repeat ?? throw sql.Error($"Expected ADD, DROP, ALTER, MODIFY or RENAME but found '{sql.Peek()}'.");
+                : repeat ?? throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedAddDropAlterModifyOrRenameButFound0, sql.Peek()));
             int at = sql.Line;
             AlterTableAction? action = verb switch
             {
-                "ADD" => ParseAdd(sql, at),
-                "DROP" => ParseDrop(sql, at),
-                "ALTER" => ParseAlterColumn(sql, at),
-                "MODIFY" => ParseModify(sql, at),
+                SyntaxConstants.Keywords.Add => ParseAdd(sql, at),
+                SyntaxConstants.Keywords.Drop => ParseDrop(sql, at),
+                SyntaxConstants.Keywords.Alter => ParseAlterColumn(sql, at),
+                SyntaxConstants.Keywords.Modify => ParseModify(sql, at),
                 _ => ParseRename(sql, at),
             };
             if (action is not null)
@@ -133,8 +139,8 @@ internal static class DefinitionParser
                 actions.Add(action);
             }
 
-            repeat = verb is "ADD" or "DROP" ? verb : null;
-        } while (sql.Accept(","));
+            repeat = verb is SyntaxConstants.Keywords.Add or SyntaxConstants.Keywords.Drop ? verb : null;
+        } while (sql.Accept(SyntaxConstants.Tokens.Comma));
         return new AlterTableStatement(line, table, actions);
     }
 
@@ -151,33 +157,33 @@ internal static class DefinitionParser
     /// </exception>
     public static CreateIndexStatement ParseCreateIndex(SqlTokenReader sql, int line)
     {
-        bool unique = sql.Accept("UNIQUE");
+        bool unique = sql.Accept(SyntaxConstants.Keywords.Unique);
         SkipClustered(sql);
-        if (!sql.Accept("INDEX"))
+        if (!sql.Accept(SyntaxConstants.Keywords.Index))
         {
-            throw sql.Error($"Unsupported statement CREATE {sql.Peek()}.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.UnsupportedStatementCreate0, sql.Peek()));
         }
 
-        sql.Accept("CONCURRENTLY");
-        bool ifNotExists = sql.Accept("IF", "NOT", "EXISTS");
-        string? name = sql.PeekIs("ON") ? null : sql.ReadName();
-        sql.Expect("ON");
-        sql.Accept("ONLY");
+        sql.Accept(SyntaxConstants.Keywords.Concurrently);
+        bool ifNotExists = sql.Accept(SyntaxConstants.Keywords.If, SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Exists);
+        string? name = sql.PeekIs(SyntaxConstants.Keywords.On) ? null : sql.ReadName();
+        sql.Expect(SyntaxConstants.Keywords.On);
+        sql.Accept(SyntaxConstants.Keywords.Only);
         string table = sql.ReadName();
-        if (sql.Accept("USING"))
+        if (sql.Accept(SyntaxConstants.Keywords.Using))
         {
             sql.ReadName();
         }
 
         string[] columns = sql.ReadNameList();
-        if (sql.Accept("INCLUDE"))
+        if (sql.Accept(SyntaxConstants.Keywords.Include))
         {
             sql.ReadNameList();
         }
 
-        if (sql.PeekIs("WHERE"))
+        if (sql.PeekIs(SyntaxConstants.Keywords.Where))
         {
-            throw sql.Error("Partial indexes (WHERE) are not supported.");
+            throw sql.Error(SyntaxConstants.Diagnostics.PartialIndexesWhereAreNotSupported);
         }
 
         SkipOptions(sql);
@@ -197,13 +203,13 @@ internal static class DefinitionParser
     /// </exception>
     public static DropIndexStatement ParseDropIndex(SqlTokenReader sql, int line)
     {
-        sql.Accept("CONCURRENTLY");
-        bool ifExists = sql.Accept("IF", "EXISTS");
+        sql.Accept(SyntaxConstants.Keywords.Concurrently);
+        bool ifExists = sql.Accept(SyntaxConstants.Keywords.If, SyntaxConstants.Keywords.Exists);
         string name = sql.ReadName();
-        string? table = sql.Accept("ON") ? sql.ReadName() : null;
-        if (!sql.Accept("CASCADE"))
+        string? table = sql.Accept(SyntaxConstants.Keywords.On) ? sql.ReadName() : null;
+        if (!sql.Accept(SyntaxConstants.Keywords.Cascade))
         {
-            sql.Accept("RESTRICT");
+            sql.Accept(SyntaxConstants.Keywords.Restrict);
         }
 
         return new DropIndexStatement(line, name, table, ifExists);
@@ -224,19 +230,19 @@ internal static class DefinitionParser
     {
         string kind = sql.Next().ToUpperInvariant();
         List<string> target = sql.ReadNameParts();
-        sql.Expect("IS");
+        sql.Expect(SyntaxConstants.Keywords.Is);
         string text = sql.Next();
-        if (text[0] != '\'' && !text.Equals("NULL", StringComparison.OrdinalIgnoreCase))
+        if (text[0] != '\'' && !text.Equals(SyntaxConstants.Keywords.Null, StringComparison.OrdinalIgnoreCase))
         {
-            throw sql.Error($"Expected a 'quoted' comment or NULL but found '{text}'.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedAQuotedCommentOrNullButFound0, text));
         }
 
         string? description = text[0] == '\'' ? SqlTokenReader.Unquote(text) : null;
         return kind switch
         {
-            "TABLE" => new CommentStatement(line, target[^1], null, description),
-            "COLUMN" when target.Count >= 2 => new CommentStatement(line, target[^2], target[^1], description),
-            _ => throw sql.Error(kind == "COLUMN" ? "COMMENT ON COLUMN needs table.column." : $"COMMENT ON {kind} is not supported."),
+            SyntaxConstants.Keywords.Table => new CommentStatement(line, target[^1], null, description),
+            SyntaxConstants.Keywords.Column when target.Count >= 2 => new CommentStatement(line, target[^2], target[^1], description),
+            _ => throw sql.Error(kind == SyntaxConstants.Keywords.Column ? SyntaxConstants.Diagnostics.CommentOnColumnNeedsTableColumn : string.Format(SyntaxConstants.Diagnostics.CommentOn0IsNotSupported, kind)),
         };
     }
 
@@ -250,24 +256,24 @@ internal static class DefinitionParser
     /// </returns>
     public static FetchStatement ParseFetch(SqlTokenReader sql, int line)
     {
-        bool first = sql.Accept("FIRST");
-        if (!first && !sql.Accept("NEXT"))
+        bool first = sql.Accept(SyntaxConstants.Keywords.First);
+        if (!first && !sql.Accept(SyntaxConstants.Keywords.Next))
         {
-            throw sql.Error($"Expected FIRST or NEXT after FETCH but found '{sql.Peek()}'.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedFirstOrNextAfterFetchButFound0, sql.Peek()));
         }
 
         string count = sql.Next();
         if (!int.TryParse(count, out int rows) || rows < 0)
         {
-            throw sql.Error($"Expected a number of rows after FETCH but found '{count}'.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedANumberOfRowsAfterFetchButFound0, count));
         }
 
-        if (!sql.Accept("ROWS") && !sql.Accept("ROW"))
+        if (!sql.Accept(SyntaxConstants.Keywords.Rows) && !sql.Accept(SyntaxConstants.Keywords.Row))
         {
-            throw sql.Error($"Expected ROW or ROWS but found '{sql.Peek()}'.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedRowOrRowsButFound0, sql.Peek()));
         }
 
-        sql.Accept("ONLY");
+        sql.Accept(SyntaxConstants.Keywords.Only);
         return new FetchStatement(line, first, rows);
     }
 
@@ -281,7 +287,7 @@ internal static class DefinitionParser
     /// </returns>
     private static AlterTableAction? ParseAdd(SqlTokenReader sql, int line)
     {
-        if (!sql.Accept("COLUMN") && IsTableKey(sql))
+        if (!sql.Accept(SyntaxConstants.Keywords.Column) && IsTableKey(sql))
         {
             return ParseTableKey(sql) is { } key ? new AddKeyAction(line, key) : null;
         }
@@ -300,15 +306,15 @@ internal static class DefinitionParser
     /// </returns>
     private static DropAction ParseDrop(SqlTokenReader sql, int line)
     {
-        DropTarget target = sql.Accept("CONSTRAINT") ? DropTarget.Constraint : sql.Accept("COLUMN") ? DropTarget.Column : DropTarget.Either;
-        bool ifExists = sql.Accept("IF", "EXISTS");
+        DropTarget target = sql.Accept(SyntaxConstants.Keywords.Constraint) ? DropTarget.Constraint : sql.Accept(SyntaxConstants.Keywords.Column) ? DropTarget.Column : DropTarget.Either;
+        bool ifExists = sql.Accept(SyntaxConstants.Keywords.If, SyntaxConstants.Keywords.Exists);
         string name = sql.ReadName();
-        if (sql.PeekIs("CASCADE"))
+        if (sql.PeekIs(SyntaxConstants.Keywords.Cascade))
         {
-            throw sql.Error("DROP ... CASCADE is not supported; drop the dependent keys first.");
+            throw sql.Error(SyntaxConstants.Diagnostics.DropCascadeIsNotSupportedDropTheDependentKeysFirst);
         }
 
-        sql.Accept("RESTRICT");
+        sql.Accept(SyntaxConstants.Keywords.Restrict);
         return new DropAction(line, name, target, ifExists);
     }
 
@@ -322,43 +328,43 @@ internal static class DefinitionParser
     /// </returns>
     private static AlterTableAction ParseAlterColumn(SqlTokenReader sql, int line)
     {
-        sql.Accept("COLUMN");
+        sql.Accept(SyntaxConstants.Keywords.Column);
         string column = sql.ReadName();
-        if (sql.Accept("SET", "DATA", "TYPE") || sql.Accept("TYPE"))
+        if (sql.Accept(SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Data, SyntaxConstants.Keywords.Type) || sql.Accept(SyntaxConstants.Keywords.Type))
         {
             ColumnType type = TypeParser.Parse(sql);
-            if (sql.PeekIs("USING"))
+            if (sql.PeekIs(SyntaxConstants.Keywords.Using))
             {
-                throw sql.Error("ALTER COLUMN ... USING is not supported.");
+                throw sql.Error(SyntaxConstants.Diagnostics.AlterColumnUsingIsNotSupported);
             }
 
             return new ChangeColumnTypeAction(line, column, type, null);
         }
-        if (sql.Accept("SET", "NOT", "NULL"))
+        if (sql.Accept(SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Null))
         {
             return new SetNullabilityAction(line, column, false);
         }
 
-        if (sql.Accept("DROP", "NOT", "NULL"))
+        if (sql.Accept(SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Null))
         {
             return new SetNullabilityAction(line, column, true);
         }
 
-        if (sql.Accept("SET", "DEFAULT"))
+        if (sql.Accept(SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Default))
         {
             return new SetDefaultAction(line, column, ReadDefault(sql));
         }
 
-        if (sql.Accept("DROP", "DEFAULT"))
+        if (sql.Accept(SyntaxConstants.Keywords.Drop, SyntaxConstants.Keywords.Default))
         {
-            return new SetDefaultAction(line, column, "NULL");
+            return new SetDefaultAction(line, column, SyntaxConstants.Keywords.Null);
         }
 
         ColumnType sqlServerType = TypeParser.Parse(sql);
-        bool allowNull = !sql.Accept("NOT", "NULL");
+        bool allowNull = !sql.Accept(SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Null);
         if (allowNull)
         {
-            sql.Accept("NULL");
+            sql.Accept(SyntaxConstants.Keywords.Null);
         }
 
         return new ChangeColumnTypeAction(line, column, sqlServerType, allowNull);
@@ -374,7 +380,7 @@ internal static class DefinitionParser
     /// </returns>
     private static ModifyColumnAction ParseModify(SqlTokenReader sql, int line)
     {
-        sql.Accept("COLUMN");
+        sql.Accept(SyntaxConstants.Keywords.Column);
         List<KeyDefinition> keys = new List<KeyDefinition>();
         return new ModifyColumnAction(line, ParseColumn(sql, keys), keys);
     }
@@ -389,14 +395,14 @@ internal static class DefinitionParser
     /// </returns>
     private static AlterTableAction ParseRename(SqlTokenReader sql, int line)
     {
-        if (sql.Accept("TO"))
+        if (sql.Accept(SyntaxConstants.Keywords.To))
         {
             return new RenameTableAction(line, sql.ReadName());
         }
 
-        sql.Accept("COLUMN");
+        sql.Accept(SyntaxConstants.Keywords.Column);
         string column = sql.ReadName();
-        sql.Expect("TO");
+        sql.Expect(SyntaxConstants.Keywords.To);
         return new RenameColumnAction(line, column, sql.ReadName());
     }
 
@@ -429,27 +435,27 @@ internal static class DefinitionParser
         string[] columns = [column.Name];
         for (string? name = null; ; name = null)
         {
-            if (sql.Accept("CONSTRAINT"))
+            if (sql.Accept(SyntaxConstants.Keywords.Constraint))
             {
                 name = sql.ReadName();
             }
 
             int line = sql.Line;
-            if (sql.Accept("NULL"))
+            if (sql.Accept(SyntaxConstants.Keywords.Null))
             {
                 column = column with
                 {
                     AllowNull = true
                 };
             }
-            else if (sql.Accept("NOT", "NULL"))
+            else if (sql.Accept(SyntaxConstants.Keywords.Not, SyntaxConstants.Keywords.Null))
             {
                 column = column with
                 {
                     AllowNull = false
                 };
             }
-            else if (sql.Accept("IDENTITY"))
+            else if (sql.Accept(SyntaxConstants.Keywords.Identity))
             {
                 List<string> seedStep = sql.ReadArgs();
                 column = column with
@@ -459,34 +465,34 @@ internal static class DefinitionParser
                     Increment = seedStep.Count == 2 ? (sql.ReadInteger(seedStep[0]), sql.ReadInteger(seedStep[1])) : column.Increment,
                 };
             }
-            else if (sql.Accept("DEFAULT"))
+            else if (sql.Accept(SyntaxConstants.Keywords.Default))
             {
                 column = column with
                 {
                     Default = ReadDefault(sql)
                 };
             }
-            else if (sql.Accept("PRIMARY", "KEY"))
+            else if (sql.Accept(SyntaxConstants.Keywords.Primary, SyntaxConstants.Keywords.Key))
             {
                 SkipClustered(sql);
                 keys.Add(new PrimaryKeyDefinition(line, name, columns));
             }
-            else if (sql.Accept("UNIQUE"))
+            else if (sql.Accept(SyntaxConstants.Keywords.Unique))
             {
                 SkipClustered(sql);
                 keys.Add(new UniqueKeyDefinition(line, name, columns));
             }
-            else if (sql.Accept("CHECK"))
+            else if (sql.Accept(SyntaxConstants.Keywords.Check))
             {
                 sql.SkipGroup();
             }
-            else if (sql.Accept("REFERENCES"))
+            else if (sql.Accept(SyntaxConstants.Keywords.References))
             {
                 keys.Add(ParseReferences(sql, line, name, columns));
             }
             else if (name is not null)
             {
-                throw sql.Error($"Expected a constraint after CONSTRAINT {name} but found '{sql.Peek()}'.");
+                throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedAConstraintAfterConstraint0ButFound1, name, sql.Peek()));
             }
             else
             {
@@ -503,8 +509,8 @@ internal static class DefinitionParser
     /// True for NULL, NOT, IDENTITY, DEFAULT, PRIMARY, UNIQUE, CONSTRAINT, CHECK and REFERENCES.
     /// </returns>
     private static bool StartsConstraint(string token) =>
-        token.ToUpperInvariant() is "NULL" or "NOT" or "IDENTITY" or "DEFAULT" or "PRIMARY" or "UNIQUE"
-            or "CONSTRAINT" or "CHECK" or "REFERENCES";
+        token.ToUpperInvariant() is SyntaxConstants.Keywords.Null or SyntaxConstants.Keywords.Not or SyntaxConstants.Keywords.Identity or SyntaxConstants.Keywords.Default or SyntaxConstants.Keywords.Primary or SyntaxConstants.Keywords.Unique
+            or SyntaxConstants.Keywords.Constraint or SyntaxConstants.Keywords.Check or SyntaxConstants.Keywords.References;
 
     /// <summary>
     /// Tells whether the script is at a table-level key, as opposed to a column or a key that
@@ -517,12 +523,12 @@ internal static class DefinitionParser
     /// </returns>
     private static bool IsTableKey(SqlTokenReader sql)
     {
-        int at = sql.PeekIs("CONSTRAINT") ? 2 : 0;
-        int list = sql.PeekIs("CLUSTERED", at + 2) || sql.PeekIs("NONCLUSTERED", at + 2) ? at + 3 : at + 2;
-        int uniqueList = sql.PeekIs("CLUSTERED", at + 1) || sql.PeekIs("NONCLUSTERED", at + 1) ? at + 2 : at + 1;
-        return sql.PeekIs("FOREIGN", at) || sql.PeekIs("CHECK", at)
-               || (sql.PeekIs("PRIMARY", at) && sql.PeekIs("KEY", at + 1) && sql.PeekIs("(", list))
-               || (sql.PeekIs("UNIQUE", at) && sql.PeekIs("(", uniqueList));
+        int at = sql.PeekIs(SyntaxConstants.Keywords.Constraint) ? 2 : 0;
+        int list = sql.PeekIs(SyntaxConstants.Keywords.Clustered, at + 2) || sql.PeekIs(SyntaxConstants.Keywords.Nonclustered, at + 2) ? at + 3 : at + 2;
+        int uniqueList = sql.PeekIs(SyntaxConstants.Keywords.Clustered, at + 1) || sql.PeekIs(SyntaxConstants.Keywords.Nonclustered, at + 1) ? at + 2 : at + 1;
+        return sql.PeekIs(SyntaxConstants.Keywords.Foreign, at) || sql.PeekIs(SyntaxConstants.Keywords.Check, at)
+               || (sql.PeekIs(SyntaxConstants.Keywords.Primary, at) && sql.PeekIs(SyntaxConstants.Keywords.Key, at + 1) && sql.PeekIs(SyntaxConstants.Tokens.OpenParenthesis, list))
+               || (sql.PeekIs(SyntaxConstants.Keywords.Unique, at) && sql.PeekIs(SyntaxConstants.Tokens.OpenParenthesis, uniqueList));
     }
 
     /// <summary>
@@ -535,24 +541,24 @@ internal static class DefinitionParser
     private static KeyDefinition? ParseTableKey(SqlTokenReader sql)
     {
         int line = sql.Line;
-        string? name = sql.Accept("CONSTRAINT") ? sql.ReadName() : null;
-        if (sql.Accept("PRIMARY", "KEY"))
+        string? name = sql.Accept(SyntaxConstants.Keywords.Constraint) ? sql.ReadName() : null;
+        if (sql.Accept(SyntaxConstants.Keywords.Primary, SyntaxConstants.Keywords.Key))
         {
             SkipClustered(sql);
             return new PrimaryKeyDefinition(line, name, sql.ReadNameList());
         }
-        if (sql.Accept("UNIQUE"))
+        if (sql.Accept(SyntaxConstants.Keywords.Unique))
         {
             SkipClustered(sql);
             return new UniqueKeyDefinition(line, name, sql.ReadNameList());
         }
-        if (sql.Accept("FOREIGN", "KEY"))
+        if (sql.Accept(SyntaxConstants.Keywords.Foreign, SyntaxConstants.Keywords.Key))
         {
             string[] columns = sql.ReadNameList();
-            sql.Expect("REFERENCES");
+            sql.Expect(SyntaxConstants.Keywords.References);
             return ParseReferences(sql, line, name, columns);
         }
-        sql.Expect("CHECK");
+        sql.Expect(SyntaxConstants.Keywords.Check);
         sql.SkipGroup();
         return null;
     }
@@ -570,21 +576,21 @@ internal static class DefinitionParser
     private static ForeignKeyDefinition ParseReferences(SqlTokenReader sql, int line, string? name, IReadOnlyList<string> columns)
     {
         string parent = sql.ReadName();
-        string[]? parentColumns = sql.PeekIs("(") ? sql.ReadNameList() : null;
+        string[]? parentColumns = sql.PeekIs(SyntaxConstants.Tokens.OpenParenthesis) ? sql.ReadNameList() : null;
         Rule onDelete = Rule.None, onUpdate = Rule.None;
-        while (sql.Accept("ON"))
+        while (sql.Accept(SyntaxConstants.Keywords.On))
         {
-            bool delete = sql.Accept("DELETE");
+            bool delete = sql.Accept(SyntaxConstants.Keywords.Delete);
             if (!delete)
             {
-                sql.Expect("UPDATE");
+                sql.Expect(SyntaxConstants.Keywords.Update);
             }
 
-            Rule rule = sql.Accept("CASCADE") ? Rule.Cascade
-                : sql.Accept("SET", "NULL") ? Rule.SetNull
-                : sql.Accept("SET", "DEFAULT") ? Rule.SetDefault
-                : sql.Accept("NO", "ACTION") || sql.Accept("RESTRICT") ? Rule.None
-                : throw sql.Error($"Expected CASCADE, SET NULL, SET DEFAULT, NO ACTION or RESTRICT but found '{sql.Peek()}'.");
+            Rule rule = sql.Accept(SyntaxConstants.Keywords.Cascade) ? Rule.Cascade
+                : sql.Accept(SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Null) ? Rule.SetNull
+                : sql.Accept(SyntaxConstants.Keywords.Set, SyntaxConstants.Keywords.Default) ? Rule.SetDefault
+                : sql.Accept(SyntaxConstants.Keywords.No, SyntaxConstants.Keywords.Action) || sql.Accept(SyntaxConstants.Keywords.Restrict) ? Rule.None
+                : throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedCascadeSetNullSetDefaultNoActionOrRestrictButFound0, sql.Peek()));
             if (delete)
             {
                 onDelete = rule;
@@ -611,37 +617,37 @@ internal static class DefinitionParser
     private static string ReadDefault(SqlTokenReader sql)
     {
         int depth = 0;
-        while (sql.Accept("("))
+        while (sql.Accept(SyntaxConstants.Tokens.OpenParenthesis))
         {
             depth++;
         }
 
         string raw = sql.Next();
-        if (raw is "-" or "+")
+        if (raw is SyntaxConstants.Tokens.Minus or SyntaxConstants.Tokens.Plus)
         {
-            raw = raw == "-" ? "-" + sql.Next() : sql.Next();
+            raw = raw == SyntaxConstants.Tokens.Minus ? SyntaxConstants.Tokens.Minus + sql.Next() : sql.Next();
         }
 
-        if (sql.PeekIs("("))
+        if (sql.PeekIs(SyntaxConstants.Tokens.OpenParenthesis))
         {
-            throw sql.Error($"Function defaults such as {raw}() are not supported.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.FunctionDefaultsSuchAs0AreNotSupported, raw));
         }
 
-        while (depth > 0 || sql.PeekIs("::"))
+        while (depth > 0 || sql.PeekIs(SyntaxConstants.Tokens.DoubleColon))
         {
-            if (sql.Accept("::"))
+            if (sql.Accept(SyntaxConstants.Tokens.DoubleColon))
             {
                 TypeParser.Skip(sql);
             }
             else
             {
-                sql.Expect(")");
+                sql.Expect(SyntaxConstants.Tokens.CloseParenthesis);
                 depth--;
             }
         }
-        if (raw is ")" or "," or ";" or "::" || raw[0] is '[' or '"')
+        if (raw is SyntaxConstants.Tokens.CloseParenthesis or SyntaxConstants.Tokens.Comma or SyntaxConstants.Tokens.Semicolon or SyntaxConstants.Tokens.DoubleColon || raw[0] is '[' or '"')
         {
-            throw sql.Error($"Expected a value but found '{raw}'.");
+            throw sql.Error(string.Format(SyntaxConstants.Diagnostics.ExpectedAValueButFound0, raw));
         }
 
         return raw;
@@ -656,11 +662,11 @@ internal static class DefinitionParser
     {
         while (true)
         {
-            if (sql.Accept("TABLESPACE") || sql.Accept("ON") || sql.Accept("TEXTIMAGE_ON"))
+            if (sql.Accept(SyntaxConstants.Keywords.Tablespace) || sql.Accept(SyntaxConstants.Keywords.On) || sql.Accept(SyntaxConstants.Keywords.TextimageOn))
             {
                 sql.ReadName();
             }
-            else if (sql.PeekIs("WITH") && sql.PeekIs("(", 1))
+            else if (sql.PeekIs(SyntaxConstants.Keywords.With) && sql.PeekIs(SyntaxConstants.Tokens.OpenParenthesis, 1))
             {
                 sql.Next();
                 sql.SkipGroup();
@@ -678,9 +684,9 @@ internal static class DefinitionParser
     /// <param name="sql">The script.</param>
     private static void SkipClustered(SqlTokenReader sql)
     {
-        if (!sql.Accept("CLUSTERED"))
+        if (!sql.Accept(SyntaxConstants.Keywords.Clustered))
         {
-            sql.Accept("NONCLUSTERED");
+            sql.Accept(SyntaxConstants.Keywords.Nonclustered);
         }
     }
 }

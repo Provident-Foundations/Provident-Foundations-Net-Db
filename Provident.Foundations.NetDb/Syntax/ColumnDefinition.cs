@@ -1,9 +1,12 @@
 namespace Provident.Foundations.NetDb.Syntax;
 
 /// <summary>
-/// A column's definition, as in CREATE TABLE, ALTER TABLE ... ADD and MODIFY.
+/// Represents a column definition in a table-creation or table-alteration statement.
 /// </summary>
 /// <remarks>
+/// The parser records the column's name, mapped type, nullability, identity settings,
+/// and default for use when the schema change is applied. For example,
+/// <c>id INT NOT NULL</c> describes a required integer column.
 /// <code>
 /// column := name type [CONSTRAINT name] { NULL | NOT NULL | IDENTITY [( seed, step )] | DEFAULT literal
 ///         | PRIMARY KEY [CLUSTERED | NONCLUSTERED] | UNIQUE [CLUSTERED | NONCLUSTERED] | CHECK ( ... )

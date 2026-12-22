@@ -1,3 +1,5 @@
+using Provident.Foundations.NetDb.Syntax.Expressions;
+
 namespace Provident.Foundations.NetDb.Syntax;
 
 /// <summary>
@@ -5,7 +7,10 @@ namespace Provident.Foundations.NetDb.Syntax;
 /// or @@IDENTITY.
 /// </summary>
 /// <remarks>
-/// Whether the function exists and takes that many arguments is settled when the call is compiled.
+/// The parser creates this node for calls such as <c>COUNT(*)</c> and <c>SUM(price)</c>.
+/// Visitors use the name and argument expressions to compile the call, while
+/// <see cref="GetChildren()"/> exposes those arguments for traversal. Whether the function
+/// exists and takes that many arguments is settled when the call is compiled.
 /// </remarks>
 /// <param name="Line">The line on which the name is written.</param>
 /// <param name="Name">The function's name, in upper case.</param>
@@ -19,7 +24,10 @@ internal sealed record FunctionCall(int Line, string Name, IReadOnlyList<SqlExpr
     public bool IsAggregate => IsAggregateName(Name);
 
     /// <inheritdoc/>
-    public override IEnumerable<SqlExpression> Children => Arguments;
+    public override IEnumerable<SqlExpression> GetChildren()
+    {
+        return Arguments;
+    }
 
     /// <summary>
     /// Tells whether a function name is an aggregate's.
@@ -28,7 +36,7 @@ internal sealed record FunctionCall(int Line, string Name, IReadOnlyList<SqlExpr
     /// <returns>
     /// True for COUNT, SUM, AVG, MIN and MAX.
     /// </returns>
-    public static bool IsAggregateName(string name) => name is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX";
+    public static bool IsAggregateName(string name) => name is SyntaxConstants.Keywords.Count or SyntaxConstants.Keywords.Sum or SyntaxConstants.Keywords.Avg or SyntaxConstants.Keywords.Min or SyntaxConstants.Keywords.Max;
 
     /// <inheritdoc/>
     public override T Accept<T>(IExpressionVisitor<T> visitor) => visitor.Visit(this);

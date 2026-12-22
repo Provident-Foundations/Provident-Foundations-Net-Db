@@ -83,7 +83,6 @@ public abstract class NetDbDataAccessBase : DataAccessBase
             _provider?.Dispose();
         }
 
-        _provider = null;
         _providerExternal = false;
         base.Dispose(disposing);
     }

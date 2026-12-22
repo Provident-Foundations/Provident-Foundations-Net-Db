@@ -1,9 +1,13 @@
+using Provident.Foundations.NetDb.Syntax.Expressions;
+
 namespace Provident.Foundations.NetDb.Syntax;
 
 /// <summary>
-/// A sort key of ORDER BY.
+/// Represents one sort key in a SQL <c>ORDER BY</c> list.
 /// </summary>
 /// <remarks>
+/// The query parser records the expression, direction, and null placement for sorting,
+/// for example <c>price DESC NULLS LAST</c>.
 /// A whole number stands for that position in the select list, and a bare name or 'text' for the
 /// item of that name, if there is one; that is settled when the statement runs.
 /// </remarks>

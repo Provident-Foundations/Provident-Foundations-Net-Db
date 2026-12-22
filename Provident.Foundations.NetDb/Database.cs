@@ -4,6 +4,7 @@ using Provident.Foundations.NetDb.Execution;
 using Provident.Foundations.NetDb.Schema;
 using Provident.Foundations.NetDb.Storage;
 using Provident.Foundations.NetDb.Syntax;
+using Provident.Foundations.NetDb.Syntax.Statements;
 using Provident.Foundations.NetDb.Transactions;
 
 namespace Provident.Foundations.NetDb;

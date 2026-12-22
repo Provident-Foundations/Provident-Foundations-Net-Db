@@ -2,6 +2,8 @@ using System.Data;
 using Provident.Foundations.NetDb.Evaluation;
 using Provident.Foundations.NetDb.Schema;
 using Provident.Foundations.NetDb.Syntax;
+using Provident.Foundations.NetDb.Syntax.Expressions;
+using Provident.Foundations.NetDb.Syntax.Statements;
 
 namespace Provident.Foundations.NetDb.Execution;
 

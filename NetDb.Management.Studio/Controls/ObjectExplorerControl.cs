@@ -204,7 +204,7 @@ namespace NetDb.Management.Studio.Controls
 
         private void HandleNodeMouseDoubleClick(object? sender, TreeNodeMouseClickEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && e.Node.Tag is System.Data.DataTable)
+            if (e.Button == MouseButtons.Left && e.Node?.Tag is System.Data.DataTable)
             {
                 SelectRowsRequested?.Invoke(this, EventArgs.Empty);
             }

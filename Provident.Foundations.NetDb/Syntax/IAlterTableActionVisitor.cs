@@ -1,3 +1,5 @@
+using Provident.Foundations.NetDb.Syntax.Actions;
+
 namespace Provident.Foundations.NetDb.Syntax;
 
 /// <summary>

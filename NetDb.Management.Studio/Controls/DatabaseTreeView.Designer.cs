@@ -77,20 +77,10 @@
         #endregion
 
         private System.Windows.Forms.ContextMenuStrip TableMenu;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenInsert;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenUpdate;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenDelete;
         private System.Windows.Forms.ToolStripMenuItem TableMenuSelectTop1000;
         private System.Windows.Forms.ToolStripMenuItem TableMenuEditRows;
         private System.Windows.Forms.ToolStripMenuItem TableMenuDesign;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenAllSp;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenDataDefinition;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenDataAccess;
         private System.Windows.Forms.ToolStripSeparator TableMenuSelectDiv;
-        private System.Windows.Forms.ToolStripSeparator TableMenuGenAllDiv;
-        private System.Windows.Forms.ToolStripSeparator TableMenuGenClassesDiv;
-        private System.Windows.Forms.ToolStripMenuItem TableMenuGenEditProfile;
-        private System.Windows.Forms.ToolStripSeparator TableMenuGenEditDiv;
         private System.Windows.Forms.ToolStripMenuItem TableMenuScriptCreate;
 
     }

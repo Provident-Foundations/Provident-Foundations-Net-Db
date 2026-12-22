@@ -46,6 +46,17 @@ public class SqlSyntaxTests
         Assert.Equal("Line 2: Expected a value but the statement ended.", error.Message);
     }
 
+    [Theory]
+    [InlineData("SELECT 1 + )", "Line 1: Expected a name but found ')'.")]
+    [InlineData("CREATE TABLE t (x INT y)", "Line 1: Expected ',' or ')' after column 'x' but found 'y'.")]
+    [InlineData("CREATE TABLE t (x UNKNOWN)", "Line 1: Unsupported column type 'UNKNOWN'.")]
+    [InlineData("SELECT 'unfinished", "Line 1: Unterminated ''.")]
+    [InlineData("SELECT 1;\n/* unfinished", "Line 2: Unterminated /* comment.")]
+    public void Validate_PreservesFormattedDiagnostics(string sql, string expectedMessage)
+    {
+        Assert.Equal(expectedMessage, Assert.Throws<FormatException>(() => SqlSyntax.Validate(sql)).Message);
+    }
+
     [Fact]
     public void NullArgumentsAreRejected()
     {

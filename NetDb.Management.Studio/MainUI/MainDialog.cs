@@ -1301,7 +1301,7 @@ public partial class MainDialog : ProvidentDialogBase
                 _diagnosticTimer = new System.Windows.Forms.Timer(components) { Interval = 2000, Enabled = true };
                 _diagnosticTimer.Tick += HandleDiagnosticsTimerClick;
             }
-            catch (Exception ex)
+            catch
             {
 
             }

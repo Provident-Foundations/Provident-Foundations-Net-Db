@@ -1,3 +1,4 @@
+using Provident.Foundations.NetDb.Syntax.Statements;
 using System.Data;
 
 namespace Provident.Foundations.NetDb.Test;
@@ -110,7 +111,7 @@ public class FetchTests
 
         Assert.Single(results);
 
-        static IReadOnlyList<Syntax.SqlStatement> ScriptParser() =>
+        static IReadOnlyList<SqlStatement> ScriptParser() =>
             Syntax.ScriptParser.Parse("SELECT n FROM numbers ORDER BY n FETCH FIRST 2 ROWS ONLY");
     }
 

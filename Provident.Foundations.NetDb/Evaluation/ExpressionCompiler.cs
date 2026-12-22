@@ -2,6 +2,9 @@ using System.Data;
 using System.Text.RegularExpressions;
 using Provident.Foundations.NetDb.Execution;
 using Provident.Foundations.NetDb.Syntax;
+using Provident.Foundations.NetDb.Syntax.Enumerations;
+using Provident.Foundations.NetDb.Syntax.Expressions;
+using Provident.Foundations.NetDb.Syntax.Statements;
 
 namespace Provident.Foundations.NetDb.Evaluation;
 
