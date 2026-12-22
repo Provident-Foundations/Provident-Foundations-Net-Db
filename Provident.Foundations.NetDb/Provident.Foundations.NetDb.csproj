@@ -4,14 +4,14 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PlatformTarget>x64</PlatformTarget>
+    <PlatformTarget>AnyCPU</PlatformTarget>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <Platforms>AnyCPU;x64</Platforms>
 	  <Features>runtime-async=on</Features>
 	  <AssemblyTitle>Provident Foundations NET Database</AssemblyTitle>
 	  <Title>Provident Foundations NET Database</Title>
-	  <Version>0.9.1.0</Version>
+	  <Version>0.9.3.1</Version>
 	  <Authors>Sam Jones</Authors>
 	  <Company>Provident Foundations</Company>
 	  <Product>Provident Foundations NET Database</Product>
@@ -19,6 +19,16 @@
 	  <Copyright>Copyright © 2026 by Provident Foundations.  All rights reserved.</Copyright>
 	  <RepositoryUrl>https://github.com/gpburdell74/Provident-Foundations-Net-Db</RepositoryUrl>
 	  <RepositoryType>git</RepositoryType>
+	  <ApplicationIcon>ProvidentDatabase32.ico</ApplicationIcon>
+	  <PackageProjectUrl>https://samjones.azurewebsites.net/</PackageProjectUrl>
+	  <PackageReadmeFile>README.md</PackageReadmeFile>
+	  <PackageLicenseFile>License.txt</PackageLicenseFile>
+	  <IncludeSymbols>False</IncludeSymbols>
+	  <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
+	  <PackageTags>database;single user;single schema;.net;in memory; local flat file database; RDBMS</PackageTags>
+	  <PackageReleaseNotes>This is an alpha release.  The project is still under testing and evaluation.  Use at your own risk.</PackageReleaseNotes>
+	  <NeutralLanguage>en-US</NeutralLanguage>
+	  <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -38,9 +48,24 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="ProvidentDatabase32.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
-    <PackageReference Include="Provident.Foundations" Version="11.98.5" />
+    <PackageReference Include="Provident.Foundations" Version="11.98.7" />
     <InternalsVisibleTo Include="Provident.Foundations.NetDb.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\Core\Provident-Foundations-Framework\License.txt">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
   </ItemGroup>
 
 </Project>

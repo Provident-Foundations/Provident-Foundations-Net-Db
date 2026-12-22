@@ -146,7 +146,7 @@ internal sealed class ScriptRunner : IStatementVisitor<StatementResult>
         DataTable source = _lastResult
             ?? throw new InvalidOperationException("FETCH needs an earlier statement in the script that returns rows.");
         int start = node.First ? 0 : _fetched;
-        int count = Math.Max(0, Math.Min(node.RowCount, source.Rows.Count - start));
+        int count = System.Math.Max(0, System.Math.Min(node.RowCount, source.Rows.Count - start));
         DataTable page = source.Clone();
         for (int k = 0; k < count; k++)
         {
