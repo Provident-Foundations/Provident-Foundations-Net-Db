@@ -46,7 +46,7 @@ catch (Exception)
 }
 ```
 
-Many threads can read at once. One thread writes at a time, and no reads run while it does.
+Many threads can read at once. One thread writes at a time, and no reads run while that process writes. File-backed databases may be open in multiple processes: writers are serialized across processes, and each process reloads external commits before its next write. Reads refresh when a changed snapshot or log is detected; an already-running read keeps its in-memory view while another process commits.
 
 A `Read` or `Write` started inside another one on the same thread simply joins it.
 
@@ -190,7 +190,7 @@ database.Backup("orders-copy.netdb");
 using var copy = new Database("orders-copy.netdb");
 ```
 
-- `Backup` saves a copy of every table to another file. The copy replaces an existing file with that name.
+- `Backup` saves a copy of every table to another file. The copy replaces an existing snapshot, clears its change log, and refuses to replace a database currently open by another instance.
 - The copy is written beside its name and then moved into place.
 - `Backup` also works on an in-memory database, which is one way to keep one.
 - `Backup` throws `InvalidOperationException` if the target is the database's own file.

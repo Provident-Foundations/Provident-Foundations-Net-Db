@@ -44,6 +44,16 @@ internal interface IDatabaseStore : IDisposable
     }
 
     /// <summary>
+    /// Acquires the process-wide writer lock for this file, or a no-op lease for memory stores.
+    /// </summary>
+    IDisposable AcquireWriteLock(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether another process has changed the snapshot or change log since the last load or persist.
+    /// </summary>
+    bool HasExternalChanges { get; }
+
+    /// <summary>
     /// Reads the tables as they were last made durable.
     /// </summary>
     /// <returns>

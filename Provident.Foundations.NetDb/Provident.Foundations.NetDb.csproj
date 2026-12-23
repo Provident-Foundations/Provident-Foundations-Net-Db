@@ -11,7 +11,7 @@
 	  <Features>runtime-async=on</Features>
 	  <AssemblyTitle>Provident Foundations NET Database</AssemblyTitle>
 	  <Title>Provident Foundations NET Database</Title>
-	  <Version>0.9.3.1</Version>
+	  <Version>0.9.4.0</Version>
 	  <Authors>Sam Jones</Authors>
 	  <Company>Provident Foundations</Company>
 	  <Product>Provident Foundations NET Database</Product>
@@ -53,7 +53,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
-    <PackageReference Include="Provident.Foundations" Version="11.98.7" />
+    <PackageReference Include="Provident.Foundations" Version="11.98.8.1" />
     <InternalsVisibleTo Include="Provident.Foundations.NetDb.Test" />
   </ItemGroup>
 

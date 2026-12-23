@@ -1,5 +1,6 @@
 using System.Data;
 using System.Diagnostics;
+using Provident.Foundations.NetDb.Execution;
 
 namespace Provident.Foundations.NetDb.Transactions;
 
@@ -197,6 +198,11 @@ internal sealed class ChangeTracker(DatabaseLock gate)
     /// <param name="e">The change that happened.</param>
     private void OnRowChanged(object sender, DataRowChangeEventArgs e)
     {
+        if (sender is DataTable table)
+        {
+            SqlIndexCatalog.Invalidate(table);
+        }
+
         if (!_settling && e.Action is DataRowAction.Add or DataRowAction.Change or DataRowAction.Delete)
         {
             _changedRows.Add(e.Row);

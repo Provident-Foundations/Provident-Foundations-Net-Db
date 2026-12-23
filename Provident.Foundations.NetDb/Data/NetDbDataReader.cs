@@ -71,6 +71,9 @@ public sealed class NetDbDataReader : DbDataReader
     public override bool GetBoolean(int ordinal) => rows.GetBoolean(ordinal);
 
     /// <inheritdoc/>
+    public bool? GetBooleanNullable(int ordinal) => rows.IsDBNull(ordinal) ? null : rows.GetBoolean(ordinal);
+
+    /// <inheritdoc/>
     public override byte GetByte(int ordinal) => rows.GetByte(ordinal);
 
     /// <inheritdoc/>
@@ -89,6 +92,13 @@ public sealed class NetDbDataReader : DbDataReader
 
     /// <inheritdoc/>
     public override DateTime GetDateTime(int ordinal) => rows.GetDateTime(ordinal);
+
+    /// <summary>
+    /// Gets the date and time value from the specified position, if present.
+    /// </summary>
+    /// <param name="ordinal">The zero-based column ordinal.</param>
+    /// <returns>The date and time value, or <see langword="null"/> if the content is null.</returns>
+    public DateTime? GetDateTimeNullable(int ordinal) => rows.IsDBNull(ordinal) ? null : rows.GetDateTime(ordinal);
 
     /// <inheritdoc/>
     public override decimal GetDecimal(int ordinal) => rows.GetDecimal(ordinal);
@@ -110,6 +120,14 @@ public sealed class NetDbDataReader : DbDataReader
 
     /// <inheritdoc/>
     public override int GetInt32(int ordinal) => rows.GetInt32(ordinal);
+    /// <summary>
+    /// Gets the integer value from the specified position, if present.
+    /// </summary>
+    /// <param name="ordinal"></param>
+    /// <returns>
+    /// The integer value that was read, or <b>null</b> if the content is <b>null</b>.
+    /// </returns>
+    public int? GetInt32Nullable(int ordinal) => rows.IsDBNull(ordinal) ? null : rows.GetInt32(ordinal);
 
     /// <inheritdoc/>
     public override long GetInt64(int ordinal) => rows.GetInt64(ordinal);
@@ -122,6 +140,12 @@ public sealed class NetDbDataReader : DbDataReader
 
     /// <inheritdoc/>
     public override string GetString(int ordinal) => rows.GetString(ordinal);
+    /// <summary>
+    /// Gets the string value from the specified position, if present.
+    /// </summary>
+    /// <param name="ordinal">The zero-based column ordinal.</param>
+    /// <returns>The string value, or <see langword="null"/> if the content is null.</returns>
+    public string? GetStringNullable(int ordinal) => rows.IsDBNull(ordinal) ? null : rows.GetString(ordinal);
 
     /// <inheritdoc/>
     public override object GetValue(int ordinal) => rows.GetValue(ordinal);

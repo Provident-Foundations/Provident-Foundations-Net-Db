@@ -27,6 +27,16 @@ internal sealed class MemoryStore : IDatabaseStore
     public long LogLength => 0;
 
     /// <inheritdoc/>
+    public bool HasExternalChanges => false;
+
+    /// <inheritdoc/>
+    public IDisposable AcquireWriteLock(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return EmptyLease.Instance;
+    }
+
+    /// <inheritdoc/>
     public DataSet Load() => new();
 
     /// <inheritdoc/>
@@ -44,5 +54,14 @@ internal sealed class MemoryStore : IDatabaseStore
     /// <inheritdoc/>
     public void Dispose()
     {
+    }
+
+    private sealed class EmptyLease : IDisposable
+    {
+        public static readonly EmptyLease Instance = new();
+
+        public void Dispose()
+        {
+        }
     }
 }

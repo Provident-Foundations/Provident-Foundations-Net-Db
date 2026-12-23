@@ -110,6 +110,23 @@ public sealed class AdoNetTests : IDisposable
     }
 
     [Fact]
+    public void GetDateTimeNullable_ReturnsNullForDatabaseNull()
+    {
+        using Database db = new Database();
+        using NetDbConnection connection = new NetDbConnection(db);
+        connection.Open();
+        Run(connection, "CREATE TABLE t (id INT, born DATETIME); INSERT INTO t VALUES (1, '2024-02-29 12:34:56'), (2, NULL)");
+        using NetDbCommand command = new NetDbCommand("SELECT born FROM t ORDER BY id", connection);
+        using NetDbDataReader reader = command.ExecuteReader();
+
+        Assert.True(reader.Read());
+        Assert.Equal(new DateTime(2024, 2, 29, 12, 34, 56), reader.GetDateTimeNullable(0));
+        Assert.True(reader.Read());
+        Assert.Null(reader.GetDateTimeNullable(0));
+        Assert.False(reader.Read());
+    }
+
+    [Fact]
     public void ExecuteScalar_NowReturnsUtcTime()
     {
         using Database db = new Database();

@@ -108,5 +108,4 @@ you share them with systems that still use the older one.
 - There are no tablespaces, filegroups or storage options. The clauses that name them are accepted and ignored.
 - There are no `IN (SELECT ...)` or scalar subqueries, set operations or the join types listed above. Plan queries that need them as
   two or more statements.
-- The engine runs in one process. The change log is opened with exclusive access, so another process cannot open the same
-  database file while it is in use. Named in-memory databases are described in [Connections and modes](02-connections-and-modes.md).
+- A file-backed database may be open in multiple processes. Writers are serialized across processes; a process reloads the latest snapshot and log before writing, and refreshes reads when the snapshot or log changes. A read already in progress keeps its consistent in-memory view while another process commits. Named in-memory databases are described in [Connections and modes](02-connections-and-modes.md).

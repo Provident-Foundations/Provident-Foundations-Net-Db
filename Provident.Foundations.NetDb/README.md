@@ -1,6 +1,6 @@
 # Provident Foundations NetDB Library
 
-Provident Foundations NetDB is an embedded .NET relational database for local, single-process use. It represents tables with `DataTable` and `DataSet` objects and supports file-backed snapshots with a write-ahead change log.
+Provident Foundations NetDB is an embedded .NET relational database for local use. It represents tables with `DataTable` and `DataSet` objects and supports file-backed snapshots with a write-ahead change log. Multiple processes may open the same file; their writes are serialized, and each process reloads externally committed changes before writing and refreshes reads when it detects changed files.
 
 The library includes SQL parsing and execution for DDL, DML, SELECT queries, parameters, expressions, aggregates, supported joins, keys and indexes. The SQL dialect is intentionally a subset; it does not implement full ANSI SQL or SQL Server compatibility. See the [SQL language reference](../docs/sql/README.md) and its [unsupported features and compatibility notes](../docs/sql/14-unsupported-and-compatibility.md).
 

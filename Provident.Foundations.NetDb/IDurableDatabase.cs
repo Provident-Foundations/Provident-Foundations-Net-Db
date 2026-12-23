@@ -59,8 +59,8 @@ public interface IDurableDatabase
     }
 
     /// <summary>
-    /// Saves every table to <see cref="FileName"/> and empties the change log, holding the read lock
-    /// so the tables stay still.
+    /// Saves every table to <see cref="FileName"/> and empties the change log, holding the exclusive
+    /// database and process-wide writer locks so the tables stay still.
     /// </summary>
     /// <remarks>
     /// Checkpoints are also attempted automatically; see <see cref="CheckpointInterval"/> and
@@ -80,15 +80,15 @@ public interface IDurableDatabase
     /// Saves a copy of every table to another file, which can be opened as a database.
     /// </summary>
     /// <remarks>
-    /// Works for a database in memory alone too, which is how to keep one. Holds the read lock
-    /// while writing; the copy is written beside its name and moved into place.
+    /// Works for a database in memory alone too, which is how to keep one. Holds a stable local read
+    /// view while writing; the target's change log is locked to prevent replacing a database open elsewhere.
     /// </remarks>
     /// <param name="fileName">The copy's file; it is replaced if it exists.</param>
     /// <exception cref="InvalidOperationException">
     /// This thread is inside a read or write, or <paramref name="fileName"/> is this database's own file.
     /// </exception>
     /// <exception cref="IOException">
-    /// The copy could not be written.
+    /// The copy could not be written, or the target is currently open as a database.
     /// </exception>
     void Backup(string fileName);
 }

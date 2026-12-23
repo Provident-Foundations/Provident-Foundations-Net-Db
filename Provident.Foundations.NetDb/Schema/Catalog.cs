@@ -49,6 +49,16 @@ internal sealed class Catalog(DataSet set) : DisposableObjectBase
     public DataSet Set => _dataSet ?? throw new ObjectDisposedException(nameof(Catalog));
 
     /// <summary>
+    /// Replaces the loaded dataset after another process has committed changes.
+    /// </summary>
+    public void Replace(DataSet replacement)
+    {
+        ObjectDisposedException.ThrowIf(_dataSet is null, this);
+        _dataSet = replacement;
+        _tables = null;
+    }
+
+    /// <summary>
     /// Gets the tables in the order they were added.
     /// </summary>
     /// <value>

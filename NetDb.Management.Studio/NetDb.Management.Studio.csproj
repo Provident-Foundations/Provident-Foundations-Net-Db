@@ -10,6 +10,13 @@
 	<Features>runtime-async=on</Features>
 	<ApplicationIcon>Resources\ProvidentDatabase32.ico</ApplicationIcon>
 	<Platforms>AnyCPU;x64</Platforms>
+	<Title>NetDB Management Studio</Title>
+	<Version>0.9.4.0</Version>
+	<Authors>Sam Jones</Authors>
+	<Company>Provident Foundations</Company>
+	<Description>The Windows Desktop Application for managing and modifying NetDB Databases.</Description>
+	<Copyright>Copyright (C) 2026 by Provident Foundations.  All rights reserved.</Copyright>
+	<NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Provident.Foundations" Version="11.98.7" />
+    <PackageReference Include="Provident.Foundations" Version="11.98.8.1" />
   </ItemGroup>
 
   <ItemGroup>

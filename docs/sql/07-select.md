@@ -33,7 +33,10 @@ SELECT c.* FROM customers c WHERE c.id = 1;
 
 ## Filtering
 
-`WHERE` keeps the rows for which the condition is true. Rows where it is NULL are not kept. See
+`WHERE` keeps the rows for which the condition is true. Rows where it is NULL are not kept. Equality
+predicates on the leading column of an index can use the index to narrow candidates; simple equality
+joins can do the same for an indexed column on the joined table. The full condition is still checked.
+See [Indexes, keys, and comments](05-indexes-keys-and-comments.md) and
 [Expressions and operators](09-expressions.md) for how NULL behaves.
 
 ```sql

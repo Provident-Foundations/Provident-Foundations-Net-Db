@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Provident.Foundations" Version="11.98.7" />
+    <PackageReference Include="Provident.Foundations" Version="11.98.8.1" />
   </ItemGroup>
 
   <ItemGroup>

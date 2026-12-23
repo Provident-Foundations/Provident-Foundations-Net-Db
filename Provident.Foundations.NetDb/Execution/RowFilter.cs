@@ -15,13 +15,16 @@ internal static class RowFilter
     /// <param name="table">The table.</param>
     /// <param name="where">The compiled condition, or null for every row.</param>
     /// <param name="cancellationToken">Cancels the row scan.</param>
+    /// <param name="candidates">The index candidates, or null to scan the table.</param>
     /// <returns>
     /// The rows, in table order.
     /// </returns>
-    public static List<DataRow> Matching(DataTable table, Evaluator? where, CancellationToken cancellationToken = default)
+    public static List<DataRow> Matching(DataTable table, Evaluator? where, CancellationToken cancellationToken = default,
+        IReadOnlyList<DataRow>? candidates = null)
     {
         DataRow[] one = new DataRow[1];
-        return table.LiveRows().Where(row =>
+        IEnumerable<DataRow> source = candidates ?? table.LiveRows();
+        return source.Where(row =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             one[0] = row;

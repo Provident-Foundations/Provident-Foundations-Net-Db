@@ -62,6 +62,14 @@
             "PrerequisitesLocation" = "2:1"
             "Url" = "8:"
             "ComponentsUrl" = "8:"
+                "Items"
+                {
+                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:.NETFramework,Version=v4.7.2"
+                    {
+                    "Name" = "8:Microsoft .NET Framework 4.7.2 (x86 and x64)"
+                    "ProductCode" = "8:.NETFramework,Version=v4.7.2"
+                    }
+                }
             }
         }
         "Release"
@@ -86,6 +94,14 @@
             "PrerequisitesLocation" = "2:1"
             "Url" = "8:"
             "ComponentsUrl" = "8:"
+                "Items"
+                {
+                    "{EDC2488A-8267-493A-A98E-7D9C3B36CDF3}:.NETFramework,Version=v4.7.2"
+                    {
+                    "Name" = "8:Microsoft .NET Framework 4.7.2 (x86 and x64)"
+                    "ProductCode" = "8:.NETFramework,Version=v4.7.2"
+                    }
+                }
             }
         }
     }
@@ -104,6 +120,16 @@
         {
             "LaunchCondition"
             {
+                "{A06ECF26-33A3-4562-8140-9B0E340D4F24}:_98435F980715459CBECB3CBC2A36F8A5"
+                {
+                "Name" = "8:.NET Core"
+                "Message" = "8:[VSDNETCOREMSG]"
+                "AllowLaterVersions" = "11:FALSE"
+                "InstallUrl" = "8:https://dotnet.microsoft.com/download/dotnet-core/[NetCoreVerMajorDotMinor]"
+                "IsNETCore" = "11:TRUE"
+                "Architecture" = "2:0"
+                "Runtime" = "2:0"
+                }
             }
         }
         "File"
@@ -260,22 +286,22 @@
         {
         "Name" = "8:Microsoft Visual Studio"
         "ProductName" = "8:Provident Foundations NetDB Management Studio"
-        "ProductCode" = "8:{4C1746F4-8541-448A-BB74-0CBE0401CCDB}"
-        "PackageCode" = "8:{ECD40129-680D-4DBA-A4F6-4B9286150D10}"
+        "ProductCode" = "8:{3044533E-076E-4BDB-9C95-719A56E79EA9}"
+        "PackageCode" = "8:{7E32D8F1-2DF8-4620-AF37-1E5489303D56}"
         "UpgradeCode" = "8:{3F7E2615-B522-4917-A627-83BEF13C2600}"
         "AspNetVersion" = "8:4.0.30319.0"
         "RestartWWWService" = "11:FALSE"
         "RemovePreviousVersions" = "11:FALSE"
         "DetectNewerInstalledVersion" = "11:TRUE"
         "InstallAllUsers" = "11:TRUE"
-        "ProductVersion" = "8:00.90.1000"
+        "ProductVersion" = "8:00.94.1000"
         "Manufacturer" = "8:Provident Foundations"
-        "ARPHELPTELEPHONE" = "8:"
+        "ARPHELPTELEPHONE" = "8:https://samjones.azurewebsites.net"
         "ARPHELPLINK" = "8:https://samjones.azurewebsites.net"
         "Title" = "8:Provident Foundations NetDB Studio Installer"
         "Subject" = "8:Provident Foundations NetDB"
         "ARPCONTACT" = "8:Provident Foundations"
-        "Keywords" = "8:"
+        "Keywords" = "8:Database Memory NetDB .net DataSet DataTable"
         "ARPCOMMENTS" = "8:Management Studio Application for NetDB databases."
         "ARPURLINFOABOUT" = "8:https://samjones.azurewebsites.net"
         "ARPPRODUCTICON" = "8:_AA000195AAE646F59DFC4C98DFDEBE62"
@@ -806,7 +832,7 @@
         {
             "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_0AC5A171A2344EBCA864AFAE9D1E546A"
             {
-            "SourcePath" = "8:..\\..\\NetDb.Example.Console\\bin\\Release\\net11.0\\win-x64\\publish\\NetDb.Example.Cli.exe"
+            "SourcePath" = "8:..\\..\\NetDb.Example.Console\\obj\\Debug\\net11.0\\win-x64\\apphost.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
             "Folder" = "8:_C05C0A2EF0E8435E92DDAC002D746B33"
@@ -835,7 +861,7 @@
             }
             "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_2192460149D046449639238C809CFCB1"
             {
-            "SourcePath" = "8:..\\bin\\Release\\net11.0-windows\\win-x64\\publish\\NetDb.Management.Studio.exe"
+            "SourcePath" = "8:..\\obj\\Debug\\net11.0-windows\\win-x64\\apphost.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
             "Folder" = "8:_F8B363E5E1C04186947F50953746AA3B"

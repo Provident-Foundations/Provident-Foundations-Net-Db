@@ -33,9 +33,9 @@ namespace Provident.Foundations.NetDb;
 /// <para>
 /// Files. A database opened with <see cref="Database(string)"/> persists its tables in that file
 /// and a change log; see <see cref="IDurableDatabase"/> for recovery and durability guarantees.
-/// The change log is held open for this database alone, so no other database, in this process or
-/// another, can open the same file meanwhile. After reopening, identity columns continue after the
-/// largest value present.
+/// Multiple processes may open the same file. Their writes are serialized, and each process reloads
+/// changes made elsewhere before writing and refreshes reads when it detects external changes. After
+/// reopening, identity columns continue after the largest value present.
 /// </para>
 /// </remarks>
 public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSchema, IDurableDatabase, IDisposable, IAsyncDisposable
@@ -43,6 +43,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     private readonly DatabaseLock _gate = new();
     private readonly IDatabaseStore _store;
     private readonly Catalog _catalog;
+    private readonly ChangeTracker _tracker;
     private readonly SchemaEditor _schema;
     private readonly WriteCoordinator _writes;
     private readonly CheckpointScheduler _scheduler;
@@ -50,8 +51,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     private int _disposed;
 
     /// <summary>
-    /// Lets one checkpoint or backup at a time write files under the read lock. Taken before the
-    /// read lock, never while holding either lock.
+    /// Serializes local checkpoint and backup file operations; acquired before the database lock.
     /// </summary>
     private readonly Lock _fileGate = new();
 
@@ -73,7 +73,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// </remarks>
     /// <param name="fileName">The file. Its change log is the same name plus <c>.log</c>.</param>
     /// <exception cref="IOException">
-    /// Another database has the file open, in this process or another, or it cannot be opened.
+    /// The file or its change log cannot be opened.
     /// </exception>
     /// <exception cref="InvalidDataException">
     /// The file or its log is damaged, or is not a Provident Foundations NetDb file.
@@ -94,15 +94,21 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         this._store = store;
         try
         {
-            _catalog = new Catalog(store.Load());
-            ChangeTracker tracker = new ChangeTracker(_gate);
-            foreach (DataTable table in _catalog.Tables)
+            DataSet initial;
+            using (store.AcquireWriteLock())
             {
-                tracker.Watch(table);
+                initial = store.Load();
             }
 
-            _schema = new SchemaEditor(_catalog, tracker);
-            _writes = new WriteCoordinator(_gate, tracker, _catalog, store, RecordCheckpointFailure);
+            _catalog = new Catalog(initial);
+            _tracker = new ChangeTracker(_gate);
+            foreach (DataTable table in _catalog.Tables)
+            {
+                _tracker.Watch(table);
+            }
+
+            _schema = new SchemaEditor(_catalog, _tracker);
+            _writes = new WriteCoordinator(_gate, _tracker, _catalog, store, RefreshFromStore, RecordCheckpointFailure);
             _scheduler = new CheckpointScheduler(CheckpointIfDirty);
         }
         catch
@@ -169,10 +175,25 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     public IReadOnlyList<string> TableNames => Read(() => _schema.TableNames);
 
     /// <inheritdoc/>
-    public T Read<T>(Func<T> body) => _gate.Read(body);
+    public T Read<T>(Func<T> body)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return ReadWithCancellation(body, CancellationToken.None);
+    }
+
+    private T ReadWithCancellation<T>(Func<T> body, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_gate.HoldsAny)
+        {
+            RefreshIfChanged(cancellationToken);
+        }
+
+        return _gate.Read(body, cancellationToken);
+    }
 
     /// <inheritdoc/>
-    public void Read(Action body) => _gate.Read(() =>
+    public void Read(Action body) => Read(() =>
     {
         body();
         return true;
@@ -232,18 +253,27 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         {
             try
             {
-                Read(() =>
+                _gate.EnterWrite();
+                try
                 {
-                    try
+                    using (_store.AcquireWriteLock())
                     {
-                        _store.Save(_catalog.Set);
+                        RefreshFromStore();
+                        try
+                        {
+                            _store.Save(_catalog.Set);
+                        }
+                        catch (StorageStateException failure)
+                        {
+                            _gate.MarkUnavailable(failure);
+                            throw;
+                        }
                     }
-                    catch (StorageStateException failure)
-                    {
-                        _gate.MarkUnavailable(failure);
-                        throw;
-                    }
-                });
+                }
+                finally
+                {
+                    _gate.ExitWrite();
+                }
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
             {
@@ -291,7 +321,10 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         _gate.RequireNone(nameof(Backup));
         lock (_fileGate)
         {
+            using FileStream targetLog = new FileStream(path + ".log", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             Read(() => SnapshotFile.Write(path, _catalog.Set.Tables, 0));
+            targetLog.SetLength(0);
+            targetLog.Flush(flushToDisk: true);
         }
     }
 
@@ -483,7 +516,7 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
         cancellationToken.ThrowIfCancellationRequested();
         Dictionary<string, object?> values = ParameterValues.From(parameters);
         return script.All(statement => statement.IsReadOnly)
-            ? _gate.Read(() => Runner(values, cancellationToken).Run(script), cancellationToken)
+            ? ReadWithCancellation(() => Runner(values, cancellationToken).Run(script), cancellationToken)
             : _writes.Write(() => Runner(values, cancellationToken).Run(script), cancellationToken);
     }
 
@@ -495,6 +528,51 @@ public sealed class Database : ISqlDatabase, ITransactionalDatabase, IDatabaseSc
     /// <returns>The runner.</returns>
     private ScriptRunner Runner(IReadOnlyDictionary<string, object?> parameters, CancellationToken cancellationToken = default) =>
         new(_catalog, _schema, parameters, cancellationToken);
+
+    private void RefreshIfChanged(CancellationToken cancellationToken = default)
+    {
+        if (_gate.HoldsAny || !_store.HasExternalChanges)
+        {
+            return;
+        }
+
+        _gate.EnterWrite(cancellationToken);
+        try
+        {
+            using (_store.AcquireWriteLock(cancellationToken))
+            {
+                if (_store.HasExternalChanges)
+                {
+                    RefreshFromStore();
+                }
+            }
+        }
+        finally
+        {
+            _gate.ExitWrite();
+        }
+    }
+
+    private void RefreshFromStore()
+    {
+        if (!_store.HasExternalChanges)
+        {
+            return;
+        }
+
+        DataSet latest = _store.Load();
+        foreach (DataTable table in _catalog.Tables.ToArray())
+        {
+            _tracker.Unwatch(table);
+        }
+
+        _tracker.Reset();
+        _catalog.Replace(latest);
+        foreach (DataTable table in _catalog.Tables)
+        {
+            _tracker.Watch(table);
+        }
+    }
 
     /// <summary>
     /// Runs a checkpoint if the log holds changes, keeping them there if it fails; for the timer and <see cref="Dispose"/>.

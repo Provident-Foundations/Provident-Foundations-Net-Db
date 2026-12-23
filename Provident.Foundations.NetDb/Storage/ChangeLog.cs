@@ -21,8 +21,8 @@ namespace Provident.Foundations.NetDb.Storage;
 /// checksum is reported as corruption and the log is left intact.
 /// </para>
 /// <para>
-/// The file is opened for this process alone, which also keeps a second database
-/// from opening the same tables. It is used only under the database's lock.
+/// The file may be open in several processes. The owning store's process-wide writer mutex serializes
+/// replay, append and checkpoint operations. Each handle is used only under that database's lock.
 /// </para>
 /// </remarks>
 internal sealed class ChangeLog : IDisposable
@@ -44,14 +44,14 @@ internal sealed class ChangeLog : IDisposable
     private readonly FileStream _file;
 
     /// <summary>
-    /// Opens or creates the log, for this process alone.
+    /// Opens or creates the log for shared access; writers are serialized by the store mutex.
     /// </summary>
     /// <param name="path">The log's file name.</param>
     /// <exception cref="IOException">
     /// The file is open elsewhere or cannot be opened.
     /// </exception>
     public ChangeLog(string path)
-        : this(new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1 << 16))
+        : this(new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite, 1 << 16))
     {
     }
 

@@ -57,7 +57,14 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         }
         else
         {
-            List<DataRow> rows = RowFilter.Matching(table, where, cancellationToken);
+            IReadOnlyList<DataRow>? indexedRows = null;
+            if (s.Joins.Count == 0 && s.Subquery is null
+                && TryIndexedEquality(table, s.Where, out IReadOnlyList<DataRow> matches))
+            {
+                indexedRows = matches;
+            }
+
+            List<DataRow> rows = RowFilter.Matching(table, where, cancellationToken, indexedRows);
             DataRow[] one = new DataRow[1];
             groups = !s.IsGrouped ? rows.Select(row =>
                 {
@@ -133,6 +140,39 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
         }).ToList());
     }
 
+    private bool TryIndexedEquality(DataTable table, SqlExpression? condition, out IReadOnlyList<DataRow> rows)
+    {
+        if (condition is BinaryExpression { Operator: BinaryOperator.And } conjunction)
+        {
+            return TryIndexedEquality(table, conjunction.Left, out rows)
+                || TryIndexedEquality(table, conjunction.Right, out rows);
+        }
+
+        if (condition is BinaryExpression { Operator: BinaryOperator.Equal } equality)
+        {
+            return TryIndexedEquality(table, equality.Left, equality.Right, out rows)
+                || TryIndexedEquality(table, equality.Right, equality.Left, out rows);
+        }
+
+        rows = [];
+        return false;
+    }
+
+    private bool TryIndexedEquality(DataTable table, SqlExpression columnExpression, SqlExpression valueExpression,
+        out IReadOnlyList<DataRow> rows)
+    {
+        rows = [];
+        if (columnExpression is not ColumnReference { IsStar: false } reference
+            || valueExpression is not (Literal or Parameter))
+        {
+            return false;
+        }
+
+        (DataColumn column, _) = compiler.Scope.Resolve(reference);
+        Evaluator value = compiler.Compile(valueExpression);
+        return SqlIndexCatalog.TryGetEqualityRows(table, column, value(ExpressionCompiler.NoRows), out rows, cancellationToken);
+    }
+
     /// <summary>
     /// Gets the table that a FROM or JOIN reads rows from.
     /// </summary>
@@ -165,9 +205,8 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
     /// Joins the statement's tables into one table of combined rows.
     /// </summary>
     /// <remarks>
-    /// Each join is a nested loop over the rows so far and the rows of the joined table, so the cost
-    /// grows with the product of the row counts. A LEFT join keeps each unmatched row once, with NULLs
-    /// for the joined table's columns.
+    /// Each join is a nested loop unless a simple equality condition can use an index on the joined
+    /// table's column. A LEFT join keeps each unmatched row once, with NULLs for the joined table's columns.
     /// </remarks>
     /// <param name="s">The statement, which has a FROM table or subquery and at least one join.</param>
     /// <returns>
@@ -205,6 +244,7 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
             JoinClause join = s.Joins[k - 1];
             compiler.Scope = new ColumnScope(joined, null, false, parts.Take(k + 1).ToList());
             Evaluator on = compiler.Compile(join.On);
+            bool indexedJoin = TryIndexedJoin(join.On, compiler.Scope, right, out int leftOrdinal, out DataColumn rightColumn);
             var scratch = joined.NewRow();
             var group = new[] { scratch };
             List<object[]> next = new List<object[]>();
@@ -212,7 +252,18 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 bool matched = false;
-                foreach (DataRow row in right.Source.LiveRows())
+                IEnumerable<DataRow> rightRows = right.Source.LiveRows();
+                if (indexedJoin)
+                {
+                    object? key = left[leftOrdinal] is DBNull ? null : left[leftOrdinal];
+                    if (SqlIndexCatalog.TryGetEqualityRows(right.Source, rightColumn, key,
+                        out IReadOnlyList<DataRow> candidates, cancellationToken))
+                    {
+                        rightRows = candidates;
+                    }
+                }
+
+                foreach (DataRow row in rightRows)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     object[] candidate = (object[])left.Clone();
@@ -242,6 +293,53 @@ internal sealed class SelectEvaluator(Catalog catalog, ExpressionCompiler compil
 
         joined.AcceptChanges();
         return new ColumnScope(joined, null, false, parts);
+    }
+
+    private bool TryIndexedJoin(SqlExpression condition, ColumnScope scope, ScopeSource right,
+        out int leftOrdinal, out DataColumn rightColumn)
+    {
+        if (condition is BinaryExpression { Operator: BinaryOperator.And } conjunction)
+        {
+            return TryIndexedJoin(conjunction.Left, scope, right, out leftOrdinal, out rightColumn)
+                || TryIndexedJoin(conjunction.Right, scope, right, out leftOrdinal, out rightColumn);
+        }
+
+        if (condition is BinaryExpression { Operator: BinaryOperator.Equal } equality
+            && TryIndexedJoinPair(equality.Left, equality.Right, scope, right, out leftOrdinal, out rightColumn))
+        {
+            return true;
+        }
+
+        if (condition is BinaryExpression { Operator: BinaryOperator.Equal } reversed
+            && TryIndexedJoinPair(reversed.Right, reversed.Left, scope, right, out leftOrdinal, out rightColumn))
+        {
+            return true;
+        }
+
+        leftOrdinal = -1;
+        rightColumn = null!;
+        return false;
+    }
+
+    private static bool TryIndexedJoinPair(SqlExpression leftExpression, SqlExpression rightExpression,
+        ColumnScope scope, ScopeSource right, out int leftOrdinal, out DataColumn rightColumn)
+    {
+        if (leftExpression is ColumnReference leftReference && rightExpression is ColumnReference rightReference)
+        {
+            DataColumn leftColumn = scope.Resolve(leftReference).Column;
+            DataColumn joinedRightColumn = scope.Resolve(rightReference).Column;
+            if (leftColumn.Ordinal < right.Offset && joinedRightColumn.Ordinal >= right.Offset
+                && joinedRightColumn.Ordinal < right.Offset + right.Source.Columns.Count)
+            {
+                leftOrdinal = leftColumn.Ordinal;
+                rightColumn = right.Source.Columns[joinedRightColumn.Ordinal - right.Offset]!;
+                return true;
+            }
+        }
+
+        leftOrdinal = -1;
+        rightColumn = null!;
+        return false;
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Data;
+using Provident.Foundations.NetDb.Execution;
 
 namespace Provident.Foundations.NetDb.Test;
 
@@ -108,5 +109,40 @@ public class IndexTests
         Assert.Contains("missing", error.Message);
         db.DropIndex("ix", "T");
         Assert.Empty(db.GetIndexes("t"));
+    }
+
+    [Fact]
+    public void IndexedEqualityUsesCachedCandidates_AndRowWritesInvalidateThem()
+    {
+        using Database db = Table();
+        db.Execute("CREATE INDEX ix_b ON t (b)");
+
+        db.Read(() =>
+        {
+            DataTable table = db.Table("t");
+            Assert.True(SqlIndexCatalog.TryGetEqualityRows(table, table.Columns["b"]!, "x", out IReadOnlyList<DataRow> candidates));
+            Assert.Equal(2, candidates.Count);
+        });
+
+        Assert.Equal(2, db.Query("SELECT a FROM t WHERE b = 'x'").Rows.Count);
+        db.Execute("INSERT INTO t VALUES (3, 'x')");
+
+        db.Read(() =>
+        {
+            DataTable table = db.Table("t");
+            Assert.True(SqlIndexCatalog.TryGetEqualityRows(table, table.Columns["b"]!, "x", out IReadOnlyList<DataRow> candidates));
+            Assert.Equal(3, candidates.Count);
+        });
+        Assert.Equal(3, db.Query("SELECT a FROM t WHERE b = 'x'").Rows.Count);
+    }
+
+    [Fact]
+    public void IndexedJoinReturnsTheSameMatchesAsTheJoinCondition()
+    {
+        using Database db = Table();
+        db.Execute("CREATE TABLE u (id INT PRIMARY KEY, a INT); INSERT INTO u VALUES (1, 2), (2, 1); CREATE INDEX ix_u_a ON u (a)");
+
+        Assert.Equal(["1", "2"], db.Query("SELECT t.a FROM t INNER JOIN u ON t.a = u.a ORDER BY t.a")
+            .Rows.Cast<DataRow>().Select(row => Convert.ToString(row[0])).ToArray());
     }
 }

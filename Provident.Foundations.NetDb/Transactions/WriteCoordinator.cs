@@ -11,8 +11,10 @@ namespace Provident.Foundations.NetDb.Transactions;
 /// <param name="tracker">Records the write's changes.</param>
 /// <param name="catalog">The tables.</param>
 /// <param name="store">Makes the changes durable.</param>
+/// <param name="refresh">Reloads externally committed changes before the write body runs.</param>
 /// <param name="checkpointFailed">Records automatic checkpoint failures.</param>
-internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker, Catalog catalog, IDatabaseStore store, Action<Exception> checkpointFailed)
+internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker, Catalog catalog, IDatabaseStore store,
+    Action refresh, Action<Exception> checkpointFailed)
 {
     /// <summary>
     /// The size in bytes past which the change log is checkpointed at the end of a write.
@@ -57,6 +59,8 @@ internal sealed class WriteCoordinator(DatabaseLock gate, ChangeTracker tracker,
         gate.EnterWrite(cancellationToken);
         try
         {
+            using IDisposable writerLock = store.AcquireWriteLock(cancellationToken);
+            refresh();
             T result;
             try
             {

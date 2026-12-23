@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.95.1.0</Version>
+    <Authors>Sam Jones</Authors>
+    <Company>Provident Foundations</Company>
+    <Description>A .NET Windows Forms Controls Library</Description>
   </PropertyGroup>
 
 </Project>

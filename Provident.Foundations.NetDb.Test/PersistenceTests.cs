@@ -14,7 +14,7 @@ public sealed class PersistenceTests : IDisposable
     /// </summary>
     public void Dispose()
     {
-        foreach (string file in new[] { path, path + ".log", path + ".tmp", path + ".bak" })
+        foreach (string file in new[] { path, path + ".log", path + ".tmp", path + ".bak", path + ".bak.log" })
         {
             File.Delete(file);
         }
@@ -58,6 +58,31 @@ public sealed class PersistenceTests : IDisposable
 
         using Database reopened = Open();
         Assert.Equal(3, reopened.Scalar("SELECT COUNT(*) FROM t"));
+    }
+
+    [Fact]
+    public async Task MultipleInstances_RefreshCommittedChangesAndSerializeWriters()
+    {
+        using Database first = Open();
+        first.Execute("CREATE TABLE t (id INT PRIMARY KEY)");
+        using Database second = Open();
+
+        first.Execute("INSERT INTO t VALUES (1)");
+        Assert.Equal(1, second.Scalar("SELECT COUNT(*) FROM t"));
+        second.Execute("INSERT INTO t VALUES (2)");
+        Assert.Equal(2, first.Scalar("SELECT COUNT(*) FROM t"));
+        second.Execute("CREATE TABLE u (id INT); INSERT INTO u VALUES (1)");
+        Assert.Equal(1, first.Scalar("SELECT COUNT(*) FROM u"));
+
+        Task[] writes = Enumerable.Range(3, 20)
+            .Select(id => Task.Run(() => (id % 2 == 0 ? first : second).Execute($"INSERT INTO t VALUES ({id})")))
+            .ToArray();
+        await Task.WhenAll(writes);
+
+        Assert.Equal(22, first.Scalar("SELECT COUNT(*) FROM t"));
+        Assert.Equal(22, second.Scalar("SELECT COUNT(*) FROM t"));
+        second.Checkpoint();
+        Assert.Equal(22, first.Scalar("SELECT COUNT(*) FROM t"));
     }
 
     [Fact]
@@ -336,10 +361,28 @@ public sealed class PersistenceTests : IDisposable
     }
 
     [Fact]
-    public void AFileOpenElsewhere_CannotBeOpened()
+    public void AFileOpenElsewhere_CanBeReadAndWritten()
     {
-        using Database db = Open();
-        Assert.Contains("open in another database", Assert.Throws<IOException>(() => new Database(path)).Message);
+        using Database first = Open();
+        first.Execute("CREATE TABLE t (id INT PRIMARY KEY)");
+        using Database second = Open();
+
+        first.Execute("INSERT INTO t VALUES (1)");
+        Assert.Equal(1, second.Scalar("SELECT COUNT(*) FROM t"));
+        second.Execute("INSERT INTO t VALUES (2)");
+        Assert.Equal(2, first.Scalar("SELECT COUNT(*) FROM t"));
+    }
+
+    [Fact]
+    public void Backup_RefusesTargetOpenInAnotherInstance()
+    {
+        using Database target = Open();
+        target.Execute("CREATE TABLE t (id INT); INSERT INTO t VALUES (1)");
+        using Database source = new Database();
+        source.Execute("CREATE TABLE copy (id INT); INSERT INTO copy VALUES (2)");
+
+        Assert.Throws<IOException>(() => source.Backup(path));
+        Assert.Equal(1, target.Scalar("SELECT COUNT(*) FROM t"));
     }
 
     [Fact]

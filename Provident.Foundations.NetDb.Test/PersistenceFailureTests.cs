@@ -5,6 +5,13 @@ namespace Provident.Foundations.NetDb.Test;
 
 public sealed class PersistenceFailureTests
 {
+    private sealed class NoOpLease : IDisposable
+    {
+        public void Dispose()
+        {
+        }
+    }
+
     [Fact]
     public void PersistenceFailure_RollsBackRowsAndAllowsSubsequentWrites()
     {
@@ -65,6 +72,8 @@ public sealed class PersistenceFailureTests
         }
         public bool IsDirty => true;
         public long LogLength => 0;
+        public bool HasExternalChanges => false;
+        public IDisposable AcquireWriteLock(CancellationToken cancellationToken = default) => new NoOpLease();
         public DataSet Load() => new();
         public void Persist(DataSet set, bool schemaChanged, IEnumerable<DataRow> changedRows)
         {
@@ -94,6 +103,8 @@ public sealed class PersistenceFailureTests
         }
         public bool IsDirty => false;
         public long LogLength => 0;
+        public bool HasExternalChanges => false;
+        public IDisposable AcquireWriteLock(CancellationToken cancellationToken = default) => new NoOpLease();
         public DataSet Load() => new();
 
         public void Persist(DataSet set, bool schemaChanged, IEnumerable<DataRow> changedRows)

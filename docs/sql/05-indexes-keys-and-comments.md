@@ -22,8 +22,9 @@ INSERT INTO customers (name) VALUES ('Ann');   -- error: duplicate key
 ```
 
 The `CLUSTERED`, `NONCLUSTERED`, `USING`, `ASC`, `DESC`, `INCLUDE`, and `option` parts are read and then
-dropped. They are accepted so that scripts written for other servers run unchanged. The engine keeps one
-lookup structure per index, whatever those words say.
+dropped. They are accepted so that scripts written for other servers run unchanged. Equality predicates on
+the first column of an index (or key) use a cached in-memory lookup; the lookup is rebuilt after row changes.
+Other index features, including ordering and covering columns, do not affect query execution.
 
 Indexes are not partial. `CREATE INDEX ... WHERE` is rejected; see [Unsupported features](14-unsupported-and-compatibility.md).
 

@@ -1,6 +1,6 @@
 # Provident Foundations NetDB
 
-Provident Foundations NetDB is a .NET local relational database library and a Windows Forms management application. The engine stores typed tables in memory or in a file-backed snapshot and change log. It is intended for embedded, single-process use; it is not a database server or a SQL Server client.
+Provident Foundations NetDB is a .NET local relational database library and a Windows Forms management application. The engine stores typed tables in memory or in a file-backed snapshot and change log. A file may be opened by multiple processes; writes are serialized, and each process refreshes from committed file changes before reads when it detects them and before writes. It is intended for embedded local use, not as a database server or SQL Server client.
 
 ## Library
 
