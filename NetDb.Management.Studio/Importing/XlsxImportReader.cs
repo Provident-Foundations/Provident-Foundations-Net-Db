@@ -13,7 +13,7 @@ internal sealed record XlsxSheet(string Name, string RelationshipId, string Part
 /// numbers remain serial numbers; styles and number formats are not applied. The first returned
 /// row can be used as a header. Only physically present rows are returned, with missing cells empty.
 /// </summary>
-internal static class XlsxImportReader
+public static class XlsxImportReader
 {
     private const long MaxPartBytes = 128L * 1024 * 1024;
     private const long MaxPackageBytes = 256L * 1024 * 1024;

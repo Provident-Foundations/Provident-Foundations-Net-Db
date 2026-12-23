@@ -82,7 +82,7 @@ public sealed class TableDataStoreTests
     public void Insert_AnExplicitNull_IsStoredAsNull()
     {
         using Database db = Sample();
-        TableDataStore store = new TableDataStore(db, "People");
+        TableDataStore store = new TableData.TableDataStore(db, "People");
 
         object?[] stored = store.Insert([null, "Alan", null, "Peru", false]);
 
